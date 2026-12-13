@@ -1,0 +1,4 @@
+# Dominios propios para las aplicaciones de Unbound (§4: dominios separados,
+# denegación por defecto). Solo se activa con UNBOUND_SEPOLICY_CUSTOM_DOMAINS=true.
+user=_app isPrivApp=true seinfo=platform name=com.neomambi.unbound.tunnel domain=unbound_tunnel_app type=app_data_file levelFrom=all
+user=_app isPrivApp=true seinfo=platform name=com.neomambi.unbound.mesh domain=unbound_mesh_app type=app_data_file levelFrom=all

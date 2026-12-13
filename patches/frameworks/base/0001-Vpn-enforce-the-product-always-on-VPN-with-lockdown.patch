@@ -1,0 +1,51 @@
+Subject: Vpn: enforce the product always-on VPN with lockdown on first load
+
+Unbound OS must be fail-closed from the very first boot (spec NET-01): no app
+traffic may leave directly before the user has chosen a transport. When a user
+has never configured an always-on VPN, use the package named by
+ro.unbound.vpn.default_package with lockdown enabled and persist it. Any later
+explicit choice by the user (including turning it off) is respected.
+
+Base: GrapheneOS platform_frameworks_base, branch 17-qpr2.
+Status: written against the upstream source, not yet compiled or run.
+---
+--- a/services/core/java/com/android/server/connectivity/Vpn.java
++++ b/services/core/java/com/android/server/connectivity/Vpn.java
+@@ -119,6 +119,7 @@
+ import android.os.Process;
+ import android.os.RemoteException;
+ import android.os.SystemClock;
++import android.os.SystemProperties;
+ import android.os.UserHandle;
+ import android.os.UserManager;
+ import android.provider.Settings;
+@@ -1117,6 +1118,9 @@
+             Binder.restoreCallingIdentity(token);
+         }
+     }
++
++    /** Product property naming the VPN package enforced with lockdown by default. */
++    private static final String UNBOUND_DEFAULT_VPN_PROPERTY = "ro.unbound.vpn.default_package";
+ 
+     /** Load the always-on package and lockdown config from Settings. */
+     @GuardedBy("this")
+@@ -1131,6 +1135,19 @@
+                     LOCKDOWN_ALLOWLIST_SETTING_NAME, mUserId);
+             final List<String> allowedPackages = TextUtils.isEmpty(allowlistString)
+                     ? Collections.emptyList() : Arrays.asList(allowlistString.split(","));
++            // Unbound OS: on the first load for a user that never configured an
++            // always-on VPN (setting absent, not empty), enforce the product VPN
++            // with lockdown before any app can start, so the device is fail-closed
++            // from the very first boot. An explicit later choice by the user is kept.
++            if (alwaysOnPackage == null) {
++                final String productDefault =
++                        SystemProperties.get(UNBOUND_DEFAULT_VPN_PROPERTY, "");
++                if (!productDefault.isEmpty() && setAlwaysOnPackageInternal(
++                        productDefault, true /* lockdown */, Collections.emptyList())) {
++                    saveAlwaysOnPackage();
++                    return;
++                }
++            }
+             setAlwaysOnPackageInternal(
+                     alwaysOnPackage, alwaysOnLockdown, allowedPackages);
+         } finally {

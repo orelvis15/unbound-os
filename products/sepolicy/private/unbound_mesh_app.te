@@ -1,0 +1,16 @@
+# Aplicación de malla: BLE por Binder hacia el servicio Bluetooth. Sin acceso
+# IP: una app no obtiene salida a través de la malla (§4) y la malla no sale a
+# Internet. Wi-Fi Direct queda fuera de esta versión.
+type unbound_mesh_app, domain, coredomain;
+
+app_domain(unbound_mesh_app)
+
+allow unbound_mesh_app app_api_service:service_manager find;
+allow unbound_mesh_app system_api_service:service_manager find;
+
+allow unbound_mesh_app app_data_file:dir create_dir_perms;
+allow unbound_mesh_app app_data_file:file create_file_perms;
+
+# Denegación explícita de sockets de red.
+neverallow unbound_mesh_app self:{ tcp_socket udp_socket rawip_socket } *;
+neverallow unbound_mesh_app tun_device:chr_file *;

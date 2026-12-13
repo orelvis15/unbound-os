@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Permiso de firma: solo las aplicaciones de Unbound firmadas con la
+         misma clave controlan el túnel y la malla. -->
+    <permission
+        android:name="com.neomambi.unbound.permission.CONTROL"
+        android:protectionLevel="signature" />
+</manifest>

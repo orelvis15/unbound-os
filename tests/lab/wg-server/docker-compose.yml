@@ -1,0 +1,50 @@
+# Servidor WireGuard de laboratorio (§9: "dos salidas VPN de laboratorio").
+# Los emuladores lo alcanzan en 10.0.2.2:51820 (alias del host en la red del
+# emulador). Solo datos sintéticos: no usar para tráfico personal.
+#
+#   docker compose -f tests/lab/wg-server/docker-compose.yml up -d
+#   bash tests/lab/wg-server/make-lab-bundles.sh
+services:
+  wg-lab-1:
+    image: lscr.io/linuxserver/wireguard:latest
+    container_name: unbound-wg-lab-1
+    cap_add:
+      - NET_ADMIN
+    environment:
+      - TZ=Etc/UTC
+      - SERVERURL=10.0.2.2
+      - SERVERPORT=51820
+      - PEERS=3
+      - PEERDNS=auto
+      - INTERNAL_SUBNET=10.66.0.0
+      - ALLOWEDIPS=0.0.0.0/0
+      - LOG_CONFS=false
+    volumes:
+      - ./config/lab-1:/config
+    ports:
+      - "51820:51820/udp"
+    sysctls:
+      - net.ipv4.conf.all.src_valid_mark=1
+    restart: "no"
+
+  wg-lab-2:
+    image: lscr.io/linuxserver/wireguard:latest
+    container_name: unbound-wg-lab-2
+    cap_add:
+      - NET_ADMIN
+    environment:
+      - TZ=Etc/UTC
+      - SERVERURL=10.0.2.2
+      - SERVERPORT=51821
+      - PEERS=3
+      - PEERDNS=auto
+      - INTERNAL_SUBNET=10.67.0.0
+      - ALLOWEDIPS=0.0.0.0/0
+      - LOG_CONFS=false
+    volumes:
+      - ./config/lab-2:/config
+    ports:
+      - "51821:51820/udp"
+    sysctls:
+      - net.ipv4.conf.all.src_valid_mark=1
+    restart: "no"

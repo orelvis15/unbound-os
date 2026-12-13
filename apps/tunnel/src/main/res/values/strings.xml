@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Túnel de Unbound</string>
+    <string name="channel_status">Estado de la protección</string>
+    <string name="channel_status_desc">Muestra siempre si el tráfico está protegido o bloqueado.</string>
+    <string name="notif_title">Unbound: %1$s</string>
+    <string name="session_name">Unbound</string>
+    <string name="cause_line">Causa: %1$s</string>
+    <string name="no_lockdown">Sin bloqueo del sistema: activa «VPN siempre activa» y «Bloquear conexiones sin VPN».</string>
+</resources>

@@ -1,0 +1,21 @@
+# Aplicación de túnel: único dominio que maneja el descriptor TUN de Unbound
+# y que abre sockets de transporte protegidos (WireGuard UDP, TCP de Tor).
+type unbound_tunnel_app, domain, coredomain;
+
+app_domain(unbound_tunnel_app)
+net_domain(unbound_tunnel_app)
+
+allow unbound_tunnel_app app_api_service:service_manager find;
+allow unbound_tunnel_app system_api_service:service_manager find;
+
+# El descriptor TUN lo crea system_server (VpnService.Builder.establish) y lo
+# entrega por Binder; la app solo lee, escribe y consulta.
+allow unbound_tunnel_app tun_device:chr_file { read write getattr ioctl };
+
+# Estado de Arti y de la VPN en almacenamiento de la app (Direct Boot incluido).
+allow unbound_tunnel_app app_data_file:dir create_dir_perms;
+allow unbound_tunnel_app app_data_file:file create_file_perms;
+
+# Sin ejecución de binarios de datos (transportes conectables solo como
+# bibliotecas empaquetadas, nunca descargados).
+neverallow unbound_tunnel_app app_data_file:file { execute execute_no_trans };

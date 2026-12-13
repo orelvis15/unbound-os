@@ -1,0 +1,481 @@
+package com.neomambi.unbound.tunnel;
+
+import android.app.Notification;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ServiceInfo;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.net.NetworkRequest;
+import android.net.VpnService;
+import android.os.Build;
+import android.os.Handler;
+import android.os.HandlerThread;
+import android.os.ParcelFileDescriptor;
+import android.os.RemoteCallbackList;
+import android.os.RemoteException;
+import android.system.OsConstants;
+import android.util.Log;
+
+import com.neomambi.unbound.common.IUnboundTunnelListener;
+import com.neomambi.unbound.common.Unbound;
+import com.neomambi.unbound.common.TunnelStatus;
+import com.neomambi.unbound.tunnel.core.Backoff;
+import com.neomambi.unbound.tunnel.core.ConfigBundle;
+import com.neomambi.unbound.tunnel.core.EngineConfig;
+import com.neomambi.unbound.tunnel.core.TunnelController;
+import com.neomambi.unbound.tunnel.engine.EngineCallbacks;
+import com.neomambi.unbound.tunnel.engine.NativeEngine;
+
+import org.json.JSONObject;
+
+import java.io.File;
+import java.io.IOException;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.security.SecureRandom;
+import java.util.List;
+
+/**
+ * VpnService de Unbound (§5.1). Un único servicio integra los dos motores; no
+ * se apilan aplicaciones VPN.
+ *
+ * <p>Hilos: toda la lógica de control corre en un único hilo ({@link #handler}).
+ * Las llamadas desde el motor nativo solo encolan trabajo y regresan, para que
+ * {@link NativeEngine#stop} nunca espere a un hilo bloqueado en este servicio.
+ *
+ * <p>Bloqueo: desde onCreate se instala una interfaz TUN con rutas 0.0.0.0/0 y
+ * ::/0 que nadie reenvía. Sin motor listo y verificado no sale tráfico de
+ * aplicaciones. El bloqueo del sistema (VPN permanente con bloqueo) mantiene
+ * la denegación aunque este proceso muera o la interfaz desaparezca.
+ */
+public final class TunnelService extends VpnService {
+
+    private static final String TAG = "UnboundTunnel";
+    private static final int NOTIFICATION_ID = 1;
+
+    private static volatile TunnelService instance;
+
+    private final RemoteCallbackList<IUnboundTunnelListener> listeners = new RemoteCallbackList<>();
+    private final SecureRandom random = new SecureRandom();
+
+    private HandlerThread thread;
+    private Handler handler;
+    private TunnelController controller;
+    private PolicyStore policy;
+    private TransportStore transports;
+    private ConnectivityManager connectivity;
+
+    private ParcelFileDescriptor tun;
+    private String tunProfile;
+    private volatile Network underlying;
+    private boolean lockdown;
+    private long stateSince = System.currentTimeMillis();
+
+    private final Runnable retry = () -> controller.onRetry();
+
+    static TunnelService instance() {
+        return instance;
+    }
+
+    /** Arranca el servicio en primer plano si hay consentimiento VPN. */
+    static void start(Context context) {
+        Intent i = new Intent(context, TunnelService.class);
+        try {
+            context.startForegroundService(i);
+        } catch (RuntimeException e) {
+            Log.w(TAG, "no se pudo arrancar el servicio");
+        }
+    }
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        instance = this;
+        policy = new PolicyStore(this);
+        transports = new TransportStore(this);
+        connectivity = getSystemService(ConnectivityManager.class);
+        thread = new HandlerThread("unbound-control");
+        thread.start();
+        handler = new Handler(thread.getLooper());
+        controller = new TunnelController(env, new Backoff(random::nextDouble));
+        startForegroundCompat();
+        handler.post(() -> {
+            lockdown = Lockdown.apply(this) || systemLockdown();
+            controller.start(policy.mode(), underlying != null);
+        });
+        registerNetworkCallback();
+    }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        startForegroundCompat();
+        return START_STICKY;
+    }
+
+    @Override
+    public void onRevoke() {
+        handler.post(() -> {
+            controller.onRevoked();
+            closeTun();
+            stopSelf();
+        });
+    }
+
+    @Override
+    public void onDestroy() {
+        instance = null;
+        try {
+            connectivity.unregisterNetworkCallback(networkCallback);
+        } catch (IllegalArgumentException ignored) {
+            // no registrado
+        }
+        handler.post(() -> {
+            controller.onRevoked();
+            closeTun();
+        });
+        thread.quitSafely();
+        listeners.kill();
+        super.onDestroy();
+    }
+
+    // ---------------------------------------------------------------- control
+
+    /** Cambio de modo validado por ControlService. */
+    void setMode(int mode) {
+        handler.post(() -> {
+            policy.setMode(mode);
+            controller.setMode(mode);
+        });
+    }
+
+    TunnelStatus status() {
+        TunnelStatus s = new TunnelStatus();
+        s.requestedMode = controller.requestedMode();
+        s.state = controller.state();
+        s.cause = controller.cause();
+        s.generation = controller.generation();
+        s.sinceMillis = stateSince;
+        s.lockdown = lockdown || systemLockdown();
+        s.engineAvailable = NativeEngine.load();
+        long h = controller.engineHandle();
+        if (h > 0 && s.engineAvailable) {
+            try {
+                JSONObject st = new JSONObject(NativeEngine.stats(h));
+                s.bytesIn = st.optLong("bytes_in");
+                s.bytesOut = st.optLong("bytes_out");
+                s.droppedPackets = st.optLong("dropped_by_policy") + st.optLong("dropped_udp")
+                        + st.optLong("dropped_icmp");
+                s.perAppIsolation = st.optBoolean("per_app_isolation", false);
+            } catch (Exception ignored) {
+                // contadores no disponibles
+            }
+        }
+        return s;
+    }
+
+    void addListener(IUnboundTunnelListener l) {
+        listeners.register(l);
+    }
+
+    void removeListener(IUnboundTunnelListener l) {
+        listeners.unregister(l);
+    }
+
+    TransportStore transports() {
+        return transports;
+    }
+
+    /** Se volvió a importar el catálogo: reconectar con la configuración nueva. */
+    void configChanged() {
+        handler.post(() -> controller.setMode(controller.requestedMode()));
+    }
+
+    private boolean systemLockdown() {
+        return Build.VERSION.SDK_INT >= 29 && isAlwaysOn() && isLockdownEnabled();
+    }
+
+    // ------------------------------------------------------------------ red
+
+    private void registerNetworkCallback() {
+        NetworkRequest request = new NetworkRequest.Builder()
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+                .build();
+        if (Build.VERSION.SDK_INT >= 31) {
+            connectivity.registerBestMatchingNetworkCallback(request, networkCallback, handler);
+        } else {
+            connectivity.registerNetworkCallback(request, networkCallback, handler);
+        }
+    }
+
+    private final ConnectivityManager.NetworkCallback networkCallback = new ConnectivityManager.NetworkCallback() {
+        @Override
+        public void onAvailable(Network network) {
+            Network previous = underlying;
+            underlying = network;
+            setUnderlyingNetworks(new Network[] {network});
+            if (previous == null) {
+                controller.onNetworkAvailable();
+            } else if (!previous.equals(network)) {
+                controller.onNetworkChanged();
+            }
+        }
+
+        @Override
+        public void onLost(Network network) {
+            if (network.equals(underlying)) {
+                underlying = null;
+                setUnderlyingNetworks(null);
+                controller.onNetworkLost();
+            }
+        }
+    };
+
+    // --------------------------------------------------------------- entorno
+
+    private final TunnelController.Env env = new TunnelController.Env() {
+        @Override
+        public boolean establishTun(int mode) {
+            return establish(mode);
+        }
+
+        @Override
+        public String engineConfig(int mode, long generation) {
+            return buildEngineConfig(mode, generation);
+        }
+
+        @Override
+        public long startEngine(String configJson, long generation) {
+            if (tun == null || !NativeEngine.load()) {
+                return 0;
+            }
+            return NativeEngine.start(tun.getFd(), configJson, callbacks);
+        }
+
+        @Override
+        public void stopEngine(long handle) {
+            if (NativeEngine.isLoaded()) {
+                NativeEngine.stop(handle);
+            }
+        }
+
+        @Override
+        public void scheduleRetry(long delayMillis) {
+            handler.removeCallbacks(retry);
+            handler.postDelayed(retry, delayMillis);
+        }
+
+        @Override
+        public void cancelRetry() {
+            handler.removeCallbacks(retry);
+        }
+
+        @Override
+        public void onStateChanged(int state, String cause, long generation) {
+            stateSince = System.currentTimeMillis();
+            updateNotification();
+            broadcastStatus();
+        }
+    };
+
+    /**
+     * Instala la interfaz del modo. Perfiles: "internal" (bloqueo, Tor y solo
+     * malla comparten direcciones internas) o "vpn:&lt;proveedor&gt;". Si el
+     * perfil no cambia se reutiliza la interfaz vigente.
+     */
+    private boolean establish(int mode) {
+        ConfigBundle.WireGuardProvider provider = null;
+        String profile = "internal";
+        if (mode == TunnelController.MODE_VPN) {
+            ConfigBundle bundle = transports.current();
+            if (bundle == null || bundle.wireguard.isEmpty()) {
+                return false;
+            }
+            provider = bundle.wireguard.get(0);
+            profile = "vpn:" + provider.name + ":" + provider.addresses + ":" + provider.mtu;
+        }
+        if (tun != null && profile.equals(tunProfile)) {
+            return true;
+        }
+        Builder b = new Builder();
+        b.setSession(getString(R.string.session_name));
+        b.setConfigureIntent(settingsIntent());
+        b.setMetered(false);
+        try {
+            if (provider == null) {
+                b.addAddress(EngineConfig.TUN_IPV4, 32);
+                b.addAddress(EngineConfig.TUN_IPV6, 128);
+                b.addDnsServer(EngineConfig.TUN_DNS_V4);
+                b.addDnsServer(EngineConfig.TUN_DNS_V6);
+                b.setMtu(EngineConfig.TOR_MTU);
+            } else {
+                for (String cidr : provider.addresses) {
+                    String[] parts = cidr.split("/");
+                    b.addAddress(parts[0], Integer.parseInt(parts[1]));
+                }
+                for (String dns : provider.dns) {
+                    b.addDnsServer(dns);
+                }
+                b.setMtu(provider.mtu);
+            }
+            // Rutas completas para ambas familias: si la familia no tiene
+            // salida, el motor la descarta (§5.1 punto 3). Sin bypass ni
+            // aplicaciones excluidas.
+            b.addRoute("0.0.0.0", 0);
+            b.addRoute("::", 0);
+            if (underlying != null) {
+                b.setUnderlyingNetworks(new Network[] {underlying});
+            }
+            ParcelFileDescriptor fresh = b.establish();
+            if (fresh == null) {
+                return false;
+            }
+            ParcelFileDescriptor old = tun;
+            tun = fresh;
+            tunProfile = profile;
+            if (old != null) {
+                try {
+                    old.close();
+                } catch (IOException ignored) {
+                    // ya cerrado
+                }
+            }
+            return true;
+        } catch (RuntimeException e) {
+            Log.w(TAG, "no se pudo instalar la interfaz");
+            return false;
+        }
+    }
+
+    private void closeTun() {
+        if (tun != null) {
+            try {
+                tun.close();
+            } catch (IOException ignored) {
+                // ya cerrado
+            }
+            tun = null;
+            tunProfile = null;
+        }
+    }
+
+    private String buildEngineConfig(int mode, long generation) {
+        Context dp = createDeviceProtectedStorageContext();
+        File torState = new File(dp.getNoBackupFilesDir(), "tor-state");
+        File torCache = new File(dp.getCacheDir(), "tor-cache");
+        File vpnState = new File(dp.getNoBackupFilesDir(), "vpn-state");
+        if (mode == TunnelController.MODE_TOR) {
+            ConfigBundle bundle = transports.current();
+            List<String> bridges = bundle == null ? List.of() : bundle.torBridges;
+            boolean useBridges = bundle != null && bundle.torUseBridges;
+            return EngineConfig.tor(generation, torState.getAbsolutePath(), torCache.getAbsolutePath(),
+                    bridges, useBridges);
+        }
+        if (mode == TunnelController.MODE_VPN) {
+            ConfigBundle bundle = transports.current();
+            if (bundle == null || bundle.wireguard.isEmpty()) {
+                return null;
+            }
+            ConfigBundle.WireGuardProvider p = bundle.wireguard.get(0);
+            return EngineConfig.vpn(generation, p, transports.privateKeyFor(p),
+                    vpnState.getAbsolutePath(), torCache.getAbsolutePath());
+        }
+        return null;
+    }
+
+    // ------------------------------------------------------- llamadas nativas
+
+    private final EngineCallbacks callbacks = new EngineCallbacks() {
+        @Override
+        public boolean protect(int fd) {
+            if (!TunnelService.this.protect(fd)) {
+                return false;
+            }
+            Network net = underlying;
+            if (net == null) {
+                return false;
+            }
+            try (ParcelFileDescriptor dup = ParcelFileDescriptor.fromFd(fd)) {
+                net.bindSocket(dup.getFileDescriptor());
+                return true;
+            } catch (IOException | RuntimeException e) {
+                return false;
+            }
+        }
+
+        @Override
+        public int ownerUid(int ipProtocol, String srcAddr, int srcPort, String dstAddr, int dstPort) {
+            try {
+                int proto = ipProtocol == 6 ? OsConstants.IPPROTO_TCP : OsConstants.IPPROTO_UDP;
+                // Literales IP: no hay resolución de nombres.
+                InetSocketAddress local = new InetSocketAddress(InetAddress.getByName(srcAddr), srcPort);
+                InetSocketAddress remote = new InetSocketAddress(InetAddress.getByName(dstAddr), dstPort);
+                return connectivity.getConnectionOwnerUid(proto, local, remote);
+            } catch (Exception e) {
+                return -1;
+            }
+        }
+
+        @Override
+        public void onState(long generation, int state, String cause) {
+            handler.post(() -> controller.onEngineState(generation, state, cause));
+        }
+    };
+
+    // ------------------------------------------------------ notificación/UI
+
+    private PendingIntent settingsIntent() {
+        Intent i = new Intent(Unbound.ACTION_OPEN_SETTINGS).setPackage(Unbound.PKG_SETTINGS)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        return PendingIntent.getActivity(this, 0, i, PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    private Notification buildNotification() {
+        int state = controller == null ? TunnelStatus.STATE_BLOCKED : controller.state();
+        String cause = controller == null ? "" : controller.cause();
+        Notification.Builder nb = new Notification.Builder(this, TunnelApp.CHANNEL_STATUS)
+                .setSmallIcon(R.drawable.ic_shield)
+                .setContentTitle(getString(R.string.notif_title, TunnelStatus.label(state)))
+                .setContentText(lockdown || systemLockdown()
+                        ? getString(R.string.cause_line, cause)
+                        : getString(R.string.no_lockdown))
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                .setShowWhen(false)
+                .setCategory(Notification.CATEGORY_SERVICE)
+                .setContentIntent(settingsIntent());
+        return nb.build();
+    }
+
+    private void startForegroundCompat() {
+        Notification n = buildNotification();
+        if (Build.VERSION.SDK_INT >= 34) {
+            startForeground(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED);
+        } else {
+            startForeground(NOTIFICATION_ID, n);
+        }
+    }
+
+    private void updateNotification() {
+        getSystemService(android.app.NotificationManager.class).notify(NOTIFICATION_ID, buildNotification());
+    }
+
+    private void broadcastStatus() {
+        TunnelStatus s = status();
+        int n = listeners.beginBroadcast();
+        try {
+            for (int i = 0; i < n; i++) {
+                try {
+                    listeners.getBroadcastItem(i).onStatus(s);
+                } catch (RemoteException ignored) {
+                    // cliente desaparecido
+                }
+            }
+        } finally {
+            listeners.finishBroadcast();
+        }
+    }
+}

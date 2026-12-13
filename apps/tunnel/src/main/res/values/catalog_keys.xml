@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Claves públicas de confianza para paquetes de configuración firmados.
+         Formato "key_id:base64(SPKI DER de ECDSA P-256)". Vacío en la base:
+         cada producto lo superpone con sus claves de producción (RRO).
+         Las claves de laboratorio solo existen en la variante debug. -->
+    <string-array name="catalog_trusted_keys" translatable="false" />
+</resources>

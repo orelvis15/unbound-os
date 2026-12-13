@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="com.neomambi.unbound.permission.CONTROL" />
+    <!-- Solo efectivo como aplicación privilegiada de la ROM (privapp-permissions). -->
+    <uses-permission android:name="android.permission.CONTROL_ALWAYS_ON_VPN" />
+
+    <application
+        android:name=".TunnelApp"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/no_backup"
+        android:icon="@drawable/ic_shield"
+        android:label="@string/app_name"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:usesCleartextTraffic="false"
+        android:supportsRtl="true">
+
+        <!-- Un VpnService por usuario activo (§5.1). directBootAware para
+             bloquear desde antes del primer desbloqueo (NET-01). -->
+        <service
+            android:name=".TunnelService"
+            android:directBootAware="true"
+            android:exported="true"
+            android:foregroundServiceType="systemExempted"
+            android:permission="android.permission.BIND_VPN_SERVICE">
+            <intent-filter>
+                <action android:name="android.net.VpnService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.net.VpnService.SUPPORTS_ALWAYS_ON"
+                android:value="true" />
+        </service>
+
+        <!-- Binder/AIDL versionado para UnboundSettings (§4). -->
+        <service
+            android:name=".ControlService"
+            android:directBootAware="true"
+            android:exported="true"
+            android:permission="com.neomambi.unbound.permission.CONTROL">
+            <intent-filter>
+                <action android:name="com.neomambi.unbound.action.BIND_TUNNEL" />
+            </intent-filter>
+        </service>
+
+        <activity
+            android:name=".ConsentActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:permission="com.neomambi.unbound.permission.CONTROL"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="com.neomambi.unbound.action.VPN_CONSENT" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <receiver
+            android:name=".BootReceiver"
+            android:directBootAware="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Administrador de dispositivo: solo para el laboratorio en
+             emuladores de fábrica (dpm set-device-owner), impone VPN permanente
+             con bloqueo, sin configuración de VPN ajena ni tethering. -->
+        <receiver
+            android:name=".AdminReceiver"
+            android:directBootAware="true"
+            android:exported="true"
+            android:permission="android.permission.BIND_DEVICE_ADMIN">
+            <meta-data
+                android:name="android.app.device_admin"
+                android:resource="@xml/device_admin" />
+            <intent-filter>
+                <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+                <action android:name="android.app.action.PROFILE_PROVISIONING_COMPLETE" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

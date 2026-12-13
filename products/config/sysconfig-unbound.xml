@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- El túnel debe seguir vivo en Doze para no dejar al usuario sin
+     protección verificada; la malla respeta el ahorro de energía (§6). -->
+<config>
+    <allow-in-power-save package="com.neomambi.unbound.tunnel" />
+</config>

@@ -1,0 +1,23 @@
+// Módulos de configuración de Unbound OS (vendor/unbound/products).
+
+prebuilt_etc {
+    name: "privapp-permissions-unbound.xml",
+    src: "config/privapp-permissions-unbound.xml",
+    sub_dir: "permissions",
+    system_ext_specific: true,
+}
+
+prebuilt_etc {
+    name: "sysconfig-unbound.xml",
+    src: "config/sysconfig-unbound.xml",
+    sub_dir: "sysconfig",
+    system_ext_specific: true,
+}
+
+runtime_resource_overlay {
+    name: "UnboundTetheringOverlay",
+    manifest: "overlay/tethering/AndroidManifest.xml",
+    resource_dirs: ["overlay/tethering/res"],
+    product_specific: true,
+    sdk_version: "current",
+}

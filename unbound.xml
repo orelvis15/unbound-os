@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Manifiesto de Unbound OS.
+
+  Incluye sin cambios el manifiesto de GrapheneOS (default.xml, AOSP fijado por
+  etiqueta + parches de GrapheneOS) y añade el árbol propio de Unbound en
+  vendor/unbound. Mantener default.xml idéntico al de upstream permite
+  incorporar cada versión de GrapheneOS sin conflictos.
+
+    repo init -u https://github.com/orelvis15/unbound-os -b main -m unbound.xml
+-->
+<manifest>
+  <include name="default.xml"/>
+
+  <remote name="unbound" fetch="https://github.com/orelvis15/"/>
+
+  <project path="vendor/unbound" name="unbound-os" remote="unbound" revision="refs/heads/main"/>
+</manifest>

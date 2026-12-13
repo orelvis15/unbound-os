@@ -1,0 +1,42 @@
+# Herramientas locales
+.claude/
+.idea/
+.vscode/
+*.iml
+.DS_Store
+local.properties
+
+# Gradle / Android
+.gradle/
+build/
+captures/
+*.apk
+*.aab
+!prebuilt/**/*.apk
+.externalNativeBuild/
+.cxx/
+
+# Rust
+net/target/
+**/target/
+
+# Laboratorio: capturas y evidencias nunca se versionan
+avd-run.*/
+tests/lab/out/
+*.pcap
+evidence/
+
+# Claves y secretos
+*.keystore
+*.jks
+*.pk8
+*.x509.pem
+keystore.properties
+*.env
+
+# Clave de laboratorio generada (tests/lab/bundle/make_bundle.py keygen)
+apps/tunnel/src/debug/res/values/catalog_keys.xml
+tests/lab/wg-server/config/
+
+# Prebuilts generados por scripts/build-apks.sh
+prebuilt/
