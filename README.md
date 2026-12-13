@@ -42,12 +42,22 @@ lo que permite probar la política de red hoy, sin compilar la ROM.
 ```bash
 export ANDROID_HOME="$HOME/Library/Android/sdk"     # Linux: $HOME/Android/Sdk
 bash net/scripts/build-android.sh                    # motor Rust → apps/tunnel/src/main/jniLibs
-(cd apps && ./gradlew assembleDebug test)            # APK y pruebas en la JVM
 python3 -I tests/lab/bundle/make_bundle.py keygen    # clave de firma de laboratorio
+(cd apps && ./gradlew assembleDebug test)            # APK y pruebas en la JVM
 cd tests/lab/out && UNBOUND_INSTALL=1 bash ../avd.sh # 3 AVD Android 15 con Unbound instalado
-bash ../run-probe.sh emulator-5560 NET-01            # sonda + captura exterior + veredicto
+cd ../../.. && for s in 5560 5562 5564; do adb -s emulator-$s emu kill; done
+
+# Ensayos con captura completa (arranque en frío, sin Wi-Fi emulado, análisis al cerrar)
+bash tests/lab/trial-protected.sh UnboundLab35_0 5560 apps/tunnel/build/outputs/apk/debug/tunnel-debug.apk
+bash tests/lab/session.sh start UnboundLab35_1 5562  # control negativo: AVD sin túnel
+bash tests/lab/run-probe.sh emulator-5562 CONTROL
+bash tests/lab/session.sh stop emulator-5562          # se espera FAIL
+
+# Malla A → B → C (tres AVD arrancados)
+bash tests/lab/mesh-trial.sh
 ```
 
+Lo verificado hasta hoy (NET-01, Tor, WireGuard, MESH-01) está en [docs/ESTADO.md](docs/ESTADO.md).
 Detalle completo, topología A–B–C de la malla y servidor WireGuard de laboratorio:
 [docs/LABORATORIO.md](docs/LABORATORIO.md).
 
