@@ -1,0 +1,26 @@
+//! Llamadas del motor hacia el servicio VPN (`EngineCallbacks.java`).
+//!
+//! El motor solo conoce este trait; la implementación JNI está en
+//! [`crate::jni_api`] y las pruebas usan implementaciones en memoria.
+
+use std::net::SocketAddr;
+use std::os::fd::RawFd;
+
+use unbound_policy::State;
+
+/// Contrato de `EngineCallbacks`. Se invoca desde hilos del motor; las
+/// implementaciones deben ser rápidas y no lanzar.
+pub trait Callbacks: Send + Sync + 'static {
+    /// Protege un socket de transporte del motor (`VpnService.protect`).
+    ///
+    /// Si devuelve `false` el motor cierra el socket sin enviar nada.
+    fn protect(&self, fd: RawFd) -> bool;
+
+    /// UID propietario de un flujo visto en la TUN, o -1 si no se puede
+    /// atribuir de forma fiable. `ip_protocol` es 6 (TCP) o 17 (UDP).
+    fn owner_uid(&self, ip_protocol: u8, src: SocketAddr, dst: SocketAddr) -> i32;
+
+    /// Cambio de estado para la generación indicada. `cause` es un texto
+    /// corto sin identificadores.
+    fn on_state(&self, generation: u64, state: State, cause: &str);
+}

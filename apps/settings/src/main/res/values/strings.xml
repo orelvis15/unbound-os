@@ -42,4 +42,9 @@
     <string name="needs_consent">Hace falta autorizar la VPN de Unbound.</string>
     <string name="tunnel_missing">El servicio de túnel no está disponible.</string>
     <string name="mesh_title">Malla local</string>
+    <string name="mesh_open">Abrir mensajes locales</string>
+    <string name="mesh_unavailable">Servicio de malla no disponible.</string>
+    <string name="mesh_summary">%1$d contactos verificados. Cola: %2$d propios, %3$d de otros (%4$s). Reenvío para otros: %5$s.</string>
+    <string name="mesh_relay_on">activado</string>
+    <string name="mesh_relay_off">desactivado</string>
 </resources>

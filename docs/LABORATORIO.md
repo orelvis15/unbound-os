@@ -1,0 +1,132 @@
+# Laboratorio de Unbound OS en emuladores
+
+Cómo probar hoy, en un Mac Apple Silicon o en Linux, el comportamiento de red y la malla de Unbound OS
+usando las aplicaciones sobre Android de fábrica (canal "aplicación complementaria", §3). La imagen
+propia del sistema se prueba igual una vez compilada ([COMPILACION.md](COMPILACION.md)).
+
+Reglas del laboratorio (§9, §11, §14): solo datos sintéticos; AVD nuevos y reservados
+(`UnboundLab35_0` a `_2`, puertos 5560–5565); nunca AVD con datos personales; capturas fuera del
+repositorio (`tests/lab/out/`, ignorado por git) y borradas tras el análisis.
+
+## 1. Preparar
+
+```bash
+export ANDROID_HOME="$HOME/Library/Android/sdk"     # Linux: $HOME/Android/Sdk
+bash net/scripts/build-android.sh                    # libunboundnet.so → apps/tunnel/src/main/jniLibs
+python3 -I tests/lab/bundle/make_bundle.py keygen    # clave de firma de laboratorio + recurso debug
+(cd apps && ./gradlew assembleDebug test)
+python3 -I tests/modelo/modelo.py                    # modelo de referencia (§10)
+python3 -I tests/lab/test_leakcheck.py               # pruebas del detector de fugas
+```
+
+Sin `libunboundnet.so` el túnel funciona igual pero queda siempre en BLOCKED: es el caso "bloqueo
+efectivo aun cuando el motor esté detenido" del §15.
+
+## 2. Arrancar los emuladores
+
+```bash
+mkdir -p tests/lab/out && cd tests/lab/out
+UNBOUND_INSTALL=1 bash ../avd.sh                      # 3 AVD Android 15 (google_apis)
+# Para ensayos de fugas usar session.sh (§3): avd.sh arranca con Wi-Fi, que la captura no ve.
+# UNBOUND_COUNT=1 UNBOUND_HEADLESS=1 ... para un único AVD sin ventana
+```
+
+Con `UNBOUND_INSTALL=1`, `tests/lab/install-apps.sh` instala las APK debug y deja cada AVD como lo
+dejará la ROM:
+
+1. UnboundTunnel como **propietario del dispositivo** (`dpm set-device-owner`), lo que le permite
+   prohibir otras VPN y el tethering (`DISALLOW_CONFIG_VPN`, `DISALLOW_CONFIG_TETHERING`).
+2. `always_on_vpn_app=com.neomambi.unbound.tunnel` y `always_on_vpn_lockdown=1`, y reinicio: es
+   lo mismo que hace el parche de `Vpn.java` en el primer arranque de la ROM. El sistema arranca
+   el túnel por sí mismo y bloquea todo lo que no salga por él, incluso si el proceso muere.
+
+## 3. Ensayos de fugas (NET-*)
+
+### Por qué la captura se hace así
+
+El ensayo solo vale si la captura exterior ve **todo** lo que sale del emulador. En el Android
+Emulator 37 el Wi-Fi virtual (virtio-wifi, y por defecto netsim) sale por un camino que
+`-tcpdump` no ve. El control negativo lo demostró: con Wi-Fi activo, una consulta DNS directa a
+8.8.8.8 que la sonda **sí** recibió no aparecía en la captura, y el ensayo daba un PASS falso. La
+consola `network capture` tampoco ve el tráfico unicast. Por eso:
+
+- `tests/lab/session.sh start` arranca **en frío** con `-tcpdump` y sin Wi-Fi
+  (`-feature -WiFiPacketStream -feature -VirtioWifi`). Comprueba que la única red es la móvil
+  (`eth0`, capturada entera) y aborta si aparece Wi-Fi o netsim.
+- La captura solo se analiza **después de cerrar el emulador** (`session.sh stop`), con todas las
+  etiquetas de la sesión. El fichero no es fiable mientras el emulador sigue abierto.
+- Cada sesión deja `exterior.pcap`, `evidencia.json` (§14: caso, hora UTC, resultado, paquetes,
+  fugas, salidas desconocidas, SHA-256), huella del sistema, redes activas y resultados de la sonda.
+
+### Ensayos
+
+```bash
+# Control negativo (§13): AVD sin Unbound. Se espera FAIL.
+bash tests/lab/session.sh start UnboundLab35_1 5562
+bash tests/lab/run-probe.sh emulator-5562 CONTROL
+bash tests/lab/session.sh stop emulator-5562            # FAIL esperado
+
+# Protegido: arranque en frío, APK del túnel, reinicio, NET-01 en bloqueo y sonda en Tor.
+bash tests/lab/trial-protected.sh UnboundLab35_0 5560 apps/tunnel/build/outputs/apk/debug/tunnel-debug.apk
+```
+
+`run-probe.sh` lanza la sonda con una etiqueta aleatoria: DNS del sistema, DNS directo a 8.8.8.8,
+TCP en claro, HTTPS, UDP 443 tipo QUIC, STUN y un socket ligado a la red física. `leakcheck.py`
+da FAIL si la etiqueta aparece en cualquier paquete exterior o si hay tráfico al host de prueba
+fuera de los extremos autorizados (`--allow`). También lista las consultas DNS en claro del
+sistema, que hay que auditar como excepciones (§2): `connectivitycheck.gstatic.com`,
+`www.google.com`, `time.android.com` y el DoT oportunista del emulador a `10.0.2.3:853`.
+
+Cambiar de modo y cargar configuración sin interfaz (solo variante debug):
+
+```bash
+adb -s emulator-5560 push tests/lab/out/lab-1-peer1.unbound \
+    /sdcard/Android/data/com.neomambi.unbound.tunnel/files/bundle.unbound
+adb -s emulator-5560 shell am start -n com.neomambi.unbound.tunnel/.LabControlActivity --ez import true
+adb -s emulator-5560 shell am start -n com.neomambi.unbound.tunnel/.LabControlActivity --ei mode 2   # 0 bloqueo, 1 Tor, 2 VPN, 3 malla
+adb -s emulator-5560 logcat -s UnboundTunnel UnboundLab
+```
+
+### Servidor WireGuard de laboratorio
+
+```bash
+docker compose -f tests/lab/wg-server/docker-compose.yml up -d    # dos salidas: 51820 y 51821/udp
+bash tests/lab/wg-server/make-lab-bundles.sh lab-1                # paquetes firmados por par
+bash tests/lab/run-probe.sh emulator-5560 NET-VPN --allow 10.0.2.2:51820/udp
+```
+
+Los emuladores alcanzan el host en `10.0.2.2`. Los paquetes de laboratorio incluyen la clave privada
+del par (`lab_private_key`) y solo los acepta la variante debug; en producción el teléfono genera su
+propia clave y se da de alta con su clave pública (§5.2).
+
+## 4. Malla A → B → C (MESH-*)
+
+Topología del §11: A = 5560, B = 5562, C = 5564. La red virtual del emulador no impone saltos, así
+que el adaptador de laboratorio de UnboundMesh (solo debug) conecta cada AVD por `adb reverse` al
+simulador `tests/lab/mesh_linksim.py` del host. El simulador permite A–B y luego B–C, **nunca
+A–C**, y cuenta las tramas por enlace. En modo laboratorio BLE queda desactivado: netsim uniría a
+todos los emuladores por Bluetooth y rompería la topología. El adaptador usa el bucle local del
+teléfono, no la red, así que no interfiere con el bloqueo del túnel.
+
+```bash
+(cd apps && ./gradlew :mesh:assembleDebug)
+bash tests/lab/mesh-trial.sh        # tres AVD arrancados
+```
+
+Fases: A y C intercambian tarjetas (verificación en persona simulada), B activa el reenvío. Después:
+`ab` (A entrega a B: `RELAY_ACCEPTED`) → `none` (A se va; B se reinicia y debe conservar el sobre)
+→ `bc` (C lo recibe una sola vez) → `ab` (el recibo de C llega a A por B: `DELIVERED`). Al final se
+comprueba que el simulador no pasó ninguna trama A–C. Evidencia en `tests/lab/out/mesh/<fecha>/`.
+
+Órdenes sueltas para depurar: `tests/lab/mesh_linksim.py --help` y
+`adb shell am start -n com.neomambi.unbound.mesh/.LabMeshActivity --es cmd identity` (ver el
+comentario de `LabMeshActivity.java`).
+
+## 5. Limpieza
+
+```bash
+adb -s emulator-5560 emu avd name   # confirmar identidad antes de cerrar
+adb -s emulator-5560 emu kill        # repetir para 5562 y 5564
+docker compose -f tests/lab/wg-server/docker-compose.yml down
+rm -rf tests/lab/out/avd-run.* tests/lab/out/trials   # tras el análisis
+```

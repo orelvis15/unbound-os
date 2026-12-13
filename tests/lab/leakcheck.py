@@ -127,6 +127,35 @@ def parse_ip(pkt):
     return src, dst, proto, sport, dport, payload
 
 
+# Mensajes de error ICMP que copian la cabecera del paquete que los provocó.
+ICMP4_ERRORS = {3, 4, 5, 11, 12}
+ICMP6_ERRORS = {1, 2, 3, 4}
+
+
+def icmp_related(proto, payload, allowed):
+    """True si es un error ICMP sobre un paquete que vino de un extremo autorizado.
+
+    Ejemplo: el servidor WireGuard envía a un puerto UDP que el motor ya cerró
+    y el núcleo responde "puerto inalcanzable". Ese ICMP no lleva datos de
+    aplicaciones (solo la cabecera del paquete del servidor); se cuenta aparte
+    como tráfico relacionado con el flujo autorizado, igual que el estado
+    RELATED de un cortafuegos.
+    """
+    if proto == 1:
+        errors = ICMP4_ERRORS
+    elif proto == 58:
+        errors = ICMP6_ERRORS
+    else:
+        return False
+    if len(payload) < 8 or payload[0] not in errors:
+        return False
+    inner = parse_ip(payload[8:])
+    if inner is None:
+        return False
+    isrc, _idst, iproto, isport, _idport, _ = inner
+    return (isrc, isport, PROTO.get(iproto, str(iproto))) in allowed
+
+
 def dns_qname(payload):
     """Primer nombre consultado de un mensaje DNS, o None."""
     if len(payload) < 13:
@@ -171,6 +200,7 @@ def main(argv=None):
         allowed.add((host, int(port), proto or "udp"))
 
     leaks = []
+    related = 0
     dests = defaultdict(lambda: [0, 0])
     dns_names = defaultdict(int)
     total = 0
@@ -200,6 +230,9 @@ def main(argv=None):
                                   "proto": pname, "src": src, "dst": dst, "dport": dport})
             for host in probe_hosts:
                 if dst == host and (host, dport, pname) not in allowed:
+                    if icmp_related(proto, payload, allowed):
+                        related += 1
+                        continue
                     leaks.append({"t": ts, "kind": "direct", "proto": pname, "src": src,
                                   "dst": dst, "dport": dport})
     except (OSError, ValueError) as e:
@@ -208,6 +241,8 @@ def main(argv=None):
 
     verdict = "FAIL" if leaks else "PASS"
     print(f"Paquetes: {total}  Fugas: {len(leaks)}  Resultado: {verdict}")
+    if related:
+        print(f"Errores ICMP sobre el flujo autorizado (no son fugas): {related}")
     print("\nDestinos exteriores (proto, destino, puerto, paquetes, bytes):")
     for (pname, dst, dport), (n, b) in sorted(dests.items(), key=lambda kv: -kv[1][0]):
         mark = " <- extremo autorizado" if (dst, dport, pname) in allowed else ""
@@ -226,6 +261,7 @@ def main(argv=None):
             "result": verdict,
             "packets": total,
             "leaks": len(leaks),
+            "related_icmp": related,
             "labels": args.label,
             "allowed": sorted(args.allow),
             "unknown_exits": sorted({f"{p}:{d}:{port}" for (p, d, port) in dests

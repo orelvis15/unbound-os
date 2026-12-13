@@ -40,3 +40,10 @@ tests/lab/wg-server/config/
 
 # Prebuilts generados por scripts/build-apks.sh
 prebuilt/
+
+# Native engine built by net/scripts/build-android.sh (not committed)
+apps/tunnel/src/main/jniLibs/
+# Fuzzing outputs
+net/policy/fuzz/target/
+net/policy/fuzz/corpus/
+net/policy/fuzz/artifacts/

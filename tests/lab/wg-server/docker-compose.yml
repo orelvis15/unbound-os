@@ -20,7 +20,7 @@ services:
       - ALLOWEDIPS=0.0.0.0/0
       - LOG_CONFS=false
     volumes:
-      - ./config/lab-1:/config
+      - ${UNBOUND_WG_CONFIG:-./config}/lab-1:/config
     ports:
       - "51820:51820/udp"
     sysctls:
@@ -42,7 +42,7 @@ services:
       - ALLOWEDIPS=0.0.0.0/0
       - LOG_CONFS=false
     volumes:
-      - ./config/lab-2:/config
+      - ${UNBOUND_WG_CONFIG:-./config}/lab-2:/config
     ports:
       - "51821:51820/udp"
     sysctls:

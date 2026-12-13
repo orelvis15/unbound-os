@@ -1,0 +1,26 @@
+# Espacio de trabajo del motor de red nativo de Unbound OS.
+#
+# - policy: decisiones de política puras, sin dependencias (también se compila
+#   con Soong dentro del árbol AOSP).
+# - engine: libunboundnet.so (JNI, WireGuard con gotatun, Tor con Arti).
+[workspace]
+resolver = "2"
+members = ["policy", "engine"]
+# El objetivo de fuzzing usa nightly y cargo-fuzz; queda fuera del workspace.
+exclude = ["policy/fuzz"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.95"
+publish = false
+
+[profile.release]
+# Tamaño antes que velocidad máxima: el .so viaja en el APK del sistema.
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+# Imprescindible: el motor atrapa pánicos con catch_unwind en la frontera JNI.
+panic = "unwind"
+debug = false
+strip = "symbols"

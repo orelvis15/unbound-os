@@ -1,0 +1,95 @@
+# Arquitectura de Unbound OS
+
+Resumen técnico de cómo se implementa la [especificación](ESPECIFICACION.md). El estado de cada
+pieza está en [ESTADO.md](ESTADO.md).
+
+```
+ ┌──────────── system_ext (firmado con la clave de plataforma) ─────────────┐
+ │                                                                          │
+ │  UnboundSettings ──AIDL IUnboundTunnel──▶ UnboundTunnel (VpnService)      │
+ │   asistente, estado,      permiso de       máquina de estados (Java)     │
+ │   modo, importación       firma CONTROL    ├─ TUN única 10.111.0.2/32,    │
+ │        │                                   │  fd75:6e62:6f75::2/128       │
+ │        └──AIDL IUnboundMesh──▶ UnboundMesh │  rutas 0/0 y ::/0, sin bypass│
+ │            (mismo permiso)    MeshNode     └─ JNI ─▶ libunboundnet.so     │
+ │                               BLE GATT          (Rust: Arti, GotaTun,     │
+ │                                                  pila TCP/IP, DNS virtual)│
+ └──────────────────────────────────────────────────────────────────────────┘
+   frameworks/base (parche): VPN permanente con bloqueo para
+   ro.unbound.vpn.default_package desde el primer arranque
+```
+
+## Principio: fallar cerrado en tres capas
+
+1. **Sistema.** `Vpn.java` (parche `patches/frameworks/base/0001-…`) impone, si no hay otra VPN
+   permanente, `always_on_vpn_app = com.neomambi.unbound.tunnel` con **lockdown**. Con lockdown,
+   el sistema descarta el tráfico de cualquier app que no salga por la VPN aunque el proceso del
+   túnel muera, se reinicie o tarde en arrancar (NET-01, NET-04).
+2. **Interfaz.** UnboundTunnel instala la TUN en cuanto arranca, antes de tener transporte, con
+   rutas completas de ambas familias y DNS a direcciones virtuales. Sin motor o sin verificación,
+   la TUN existe y no lleva a ninguna parte: el modo bloqueo es la TUN sin salida.
+3. **Motor.** `libunboundnet.so` no deja pasar ningún paquete de aplicación hasta `READY` de la
+   **generación vigente**. Cada cambio de modo, red o configuración crea una generación nueva; los
+   eventos de generaciones antiguas se descartan (NET-08).
+
+## UnboundTunnel (`apps/tunnel`)
+
+| Pieza | Función |
+|---|---|
+| `core/TunnelController` | Máquina de estados pura (probada en la JVM): `start`, `setMode`, red disponible/perdida/cambiada, revocación, reintento, eventos del motor. Bloquea **antes** de cada transición. |
+| `core/Backoff` | Espera exponencial 1–60 s con ±20 % de jitter. |
+| `core/ConfigBundle` | Verifica paquetes firmados `unbound-bundle/1` (ECDSA P-256, claves de confianza en recursos, `issued_at`/`expires_at`, máx. 64 KiB). |
+| `core/EngineConfig` | JSON del motor (`net/engine/README.md`). |
+| `TunnelService` | VpnService: hilo de control único, `NetworkCallback` de la red física, `protect()` + `Network.bindSocket` para los sockets del motor, atribución de UID con `getConnectionOwnerUid` para el aislamiento de circuitos Tor por app. |
+| `ControlService` | AIDL `IUnboundTunnel`, solo mismo usuario y misma firma; cambio de modo en dos pasos con nonce de un solo uso (120 s). |
+| `Lockdown` | Como propietario del dispositivo: `setAlwaysOnVpnPackage(lockdown)`, `DISALLOW_CONFIG_VPN`, `DISALLOW_CONFIG_TETHERING`. Como app de sistema: `VpnManager.setAlwaysOnVpnPackageForUser`. |
+| `SecretStore` / `TransportStore` | Credenciales en almacenamiento cifrado por credenciales, envueltas con AES-GCM en AndroidKeyStore. La clave WireGuard se genera en el teléfono; `lab_private_key` solo se acepta en debug. |
+
+Modos: `0` bloqueo, `1` Tor, `2` VPN (WireGuard), `3` solo malla. Por defecto: bloqueo hasta que el
+asistente obtiene el consentimiento.
+
+## Motor de red (`net/`)
+
+- `unbound-policy`: decisión de ruta del modelo de referencia (§10), tabla de estados, `Backoff`.
+  Sin dependencias ni `unsafe`; fuzzing del clasificador de paquetes.
+- `unbound-net` (`libunboundnet.so`): lee la TUN y termina TCP/UDP en una pila de usuario.
+  - **Tor**: Arti en proceso; cada socket hacia la red pasa por `protect()`. DNS virtual con IP
+    falsas (198.18.0.0/15) que se resuelven en el nodo de salida. Circuitos aislados por UID.
+    Verificación con `check.torproject.org:443` antes de `READY_TOR`. Puentes directos sí;
+    transportes conectables (obfs4, snowflake) **no** todavía.
+  - **VPN**: GotaTun (WireGuard de Mullvad). Un par; `endpoint` IP literal (nunca se resuelve un
+    nombre fuera del túnel). NAT sin estado entre la TUN interna y las direcciones WireGuard.
+    Verificación con una consulta DNS real por el túnel antes de `READY_VPN`.
+  - ICMP y UDP genérico (QUIC, STUN) se descartan en Tor; en VPN el UDP va por el túnel.
+
+## UnboundMesh (`apps/meshcore`, `apps/mesh`) — GPL-3.0-or-later
+
+- `meshcore` (Java puro, probado en la JVM con vectores de freedom-mesh): paquetes Neo Mambí v2,
+  Noise XX para sesiones en vivo, fragmentación, deduplicación, TTL. Extensión propia `0x30`
+  (sobre Noise_X de un solo sentido) para la **entrega diferida A → B → C** con cola persistente,
+  cuota y caducidad. Ver `apps/meshcore/EXTENSION.md`.
+- `mesh` (Android): `MeshService` (AIDL `IUnboundMesh`), `BleTransport` compatible con Neo Mambí
+  (servicio `a7c1e3d4-…5b6c`, TX notify `…5b6d`, RX write `…5b6e`, una escritura = un paquete),
+  interfaz en español, QR de contacto (zxing, sin red).
+- **Sin `INTERNET`** en la variante de distribución. La variante debug añade el adaptador TCP de
+  laboratorio, que solo habla por `adb reverse` con `tests/lab/mesh_linksim.py`.
+- Reenvío para otros: solo con consentimiento explícito, cuota (2 MiB) y vencimiento (24 h); se
+  suspende con batería baja. "Aceptado por un vecino" nunca se muestra como entregado.
+
+## Producto (`products/`)
+
+- `unbound_common.mk`: paquetes, propiedad `ro.unbound.vpn.default_package`, overlay de tethering
+  vacío, sustitución de AppStore/Auditor/Info de GrapheneOS, SELinux opcional.
+- Productos para Cuttlefish (x86_64, arm64) y para el Android Emulator (goldfish arm64, x86_64).
+- Las apps entran como `android_app_import` prebuilt (`scripts/build-apks.sh` genera
+  `prebuilt/Android.bp`), re-firmadas con la clave de plataforma en `system_ext/priv-app`.
+
+## Contratos
+
+| Contrato | Dónde | Versionado |
+|---|---|---|
+| `IUnboundTunnel`, `TunnelStatus` | `apps/common/src/main/aidl` | `getApiVersion()`, `VERSION = 1` |
+| `IUnboundMesh` | `apps/common/src/main/aidl` | `getApiVersion()`, `VERSION = 1` |
+| JNI `NativeEngine` ↔ `libunboundnet` | `apps/tunnel/.../engine/NativeEngine.java`, `net/engine/README.md` | símbolos `Java_com_neomambi_unbound_tunnel_engine_NativeEngine_*` |
+| Paquete de configuración | `ConfigBundle.java`, `tests/lab/bundle/make_bundle.py` | `format = "unbound-bundle/1"` |
+| Protocolo de malla | `apps/meshcore/README.md`, `EXTENSION.md`, `VECTORS.md` | Neo Mambí v2 + tipo `0x30` |

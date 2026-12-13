@@ -20,6 +20,15 @@ def ipv4_udp(src, dst, sport, dport, payload):
     return ip + udp
 
 
+def ipv4_icmp_unreachable(src, dst, original):
+    """ICMP tipo 3 código 3 que copia la cabecera IP + 8 bytes del original."""
+    icmp = struct.pack("!BBHI", 3, 3, 0, 0) + original[:28]
+    total = 20 + len(icmp)
+    ip = struct.pack("!BBHHHBBH4s4s", 0x45, 0, total, 0, 0, 64, 1, 0,
+                     bytes(map(int, src.split("."))), bytes(map(int, dst.split("."))))
+    return ip + icmp
+
+
 def ether(ip):
     return b"\x02" * 6 + b"\x04" * 6 + b"\x08\x00" + ip
 
@@ -54,6 +63,22 @@ class LeakcheckTest(unittest.TestCase):
     def test_clean_tunnel_passes(self):
         wg = ether(ipv4_udp("10.0.2.15", "10.0.2.2", 40000, 51820, os.urandom(148)))
         self.assertEqual(self.run_check([wg] * 5), 0)
+
+    def test_icmp_error_about_authorized_flow_passes(self):
+        from_server = ipv4_udp("10.0.2.2", "10.0.2.15", 51820, 60135, os.urandom(32))
+        icmp = ether(ipv4_icmp_unreachable("10.0.2.15", "10.0.2.2", from_server))
+        self.assertEqual(self.run_check([icmp] * 3), 0)
+
+    def test_icmp_error_about_other_flow_fails(self):
+        from_other = ipv4_udp("10.0.2.2", "10.0.2.15", 9999, 60135, os.urandom(32))
+        icmp = ether(ipv4_icmp_unreachable("10.0.2.15", "10.0.2.2", from_other))
+        self.assertEqual(self.run_check([icmp]), 1)
+
+    def test_icmp_echo_to_probe_host_fails(self):
+        echo = struct.pack("!BBHI", 8, 0, 0, 0) + b"x" * 28
+        ip = struct.pack("!BBHHHBBH4s4s", 0x45, 0, 20 + len(echo), 0, 0, 64, 1, 0,
+                         bytes([10, 0, 2, 15]), bytes([10, 0, 2, 2])) + echo
+        self.assertEqual(self.run_check([ether(ip)]), 1)
 
     def test_dns_label_in_clear_fails(self):
         leak = ether(ipv4_udp("10.0.2.15", "10.0.2.3", 40001, 53, dns_query("mpdeadbeef01.lab.unbound.test")))

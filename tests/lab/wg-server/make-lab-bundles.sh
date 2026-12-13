@@ -16,7 +16,8 @@ case "$server" in
   lab-2) port=51821 ;;
   *) echo "Servidor desconocido: $server" >&2; exit 2 ;;
 esac
-cfg="$here/config/$server"
+# Docker Desktop no monta rutas de /Volumes: UNBOUND_WG_CONFIG permite usar otra.
+cfg="${UNBOUND_WG_CONFIG:-$here/config}/$server"
 [[ -d "$cfg/peer1" ]] || { echo "Arrancar antes el servidor (docker compose up -d)" >&2; exit 1; }
 python3 -I "$repo/tests/lab/bundle/make_bundle.py" keygen >/dev/null
 server_pub=$(cat "$cfg/server/publickey-server")

@@ -8,8 +8,8 @@ import org.json.JSONObject;
 
 /**
  * Construye la configuración JSON del motor nativo (net/engine/README.md).
- * Las direcciones de la interfaz en modo Tor son internas y fijas; en modo
- * VPN son las que asigna el proveedor WireGuard.
+ * Las direcciones de la interfaz son internas y fijas en todos los modos; en
+ * modo VPN el motor las traduce a las que asigna el proveedor WireGuard.
  */
 public final class EngineConfig {
 
@@ -17,7 +17,11 @@ public final class EngineConfig {
     public static final String TUN_IPV6 = "fd75:6e62:6f75::2";
     public static final String TUN_DNS_V4 = "10.111.0.53";
     public static final String TUN_DNS_V6 = "fd75:6e62:6f75::53";
-    public static final int TOR_MTU = 1280;
+    /**
+     * MTU único de la interfaz en todos los modos. 1280 es el mínimo de IPv6 y
+     * deja margen para la cabecera WireGuard (80 B) en redes con MTU reducido.
+     */
+    public static final int TUN_MTU = 1280;
     public static final String TOR_VERIFY_TARGET = "check.torproject.org:443";
     public static final String VPN_VERIFY_NAME = "example.com";
 
@@ -26,7 +30,7 @@ public final class EngineConfig {
     public static String tor(long generation, String stateDir, String cacheDir,
                              List<String> bridges, boolean useBridges) {
         try {
-            JSONObject o = base(generation, "TOR", TOR_MTU);
+            JSONObject o = base(generation, "TOR", TUN_MTU);
             o.put("state_dir", stateDir);
             o.put("cache_dir", cacheDir);
             JSONObject tor = new JSONObject();
@@ -52,7 +56,7 @@ public final class EngineConfig {
             return null;
         }
         try {
-            JSONObject o = base(generation, "VPN", p.mtu);
+            JSONObject o = base(generation, "VPN", TUN_MTU);
             o.put("state_dir", stateDir);
             o.put("cache_dir", cacheDir);
             JSONObject wg = new JSONObject();

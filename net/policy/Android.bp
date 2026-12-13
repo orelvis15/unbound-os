@@ -1,0 +1,28 @@
+// Política de red de Unbound OS (crate sin dependencias).
+//
+// Ruta en el árbol AOSP: vendor/unbound/net/policy.
+// Compilar:  m libunbound_policy
+// Probar:    atest unbound_policy_test_host
+
+package {
+    default_applicable_licenses: [],
+}
+
+rust_library {
+    name: "libunbound_policy",
+    crate_name: "unbound_policy",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    host_supported: true,
+    vendor_available: true,
+}
+
+rust_test_host {
+    name: "unbound_policy_test_host",
+    crate_name: "unbound_policy",
+    srcs: ["src/lib.rs"],
+    edition: "2021",
+    test_options: {
+        unit_test: true,
+    },
+}

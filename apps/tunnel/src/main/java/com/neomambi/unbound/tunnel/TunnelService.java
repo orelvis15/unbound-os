@@ -69,7 +69,6 @@ public final class TunnelService extends VpnService {
     private ConnectivityManager connectivity;
 
     private ParcelFileDescriptor tun;
-    private String tunProfile;
     private volatile Network underlying;
     private boolean lockdown;
     private long stateSince = System.currentTimeMillis();
@@ -167,7 +166,7 @@ public final class TunnelService extends VpnService {
                 s.bytesIn = st.optLong("bytes_in");
                 s.bytesOut = st.optLong("bytes_out");
                 s.droppedPackets = st.optLong("dropped_by_policy") + st.optLong("dropped_udp")
-                        + st.optLong("dropped_icmp");
+                        + st.optLong("dropped_icmp") + st.optLong("dropped_overflow");
                 s.perAppIsolation = st.optBoolean("per_app_isolation", false);
             } catch (Exception ignored) {
                 // contadores no disponibles
@@ -276,28 +275,28 @@ public final class TunnelService extends VpnService {
         @Override
         public void onStateChanged(int state, String cause, long generation) {
             stateSince = System.currentTimeMillis();
+            // Sin identificadores: solo estado, causa genérica y generación.
+            Log.i(TAG, "estado " + TunnelStatus.stateName(state) + " gen=" + generation + " causa=" + cause);
             updateNotification();
             broadcastStatus();
         }
     };
 
     /**
-     * Instala la interfaz del modo. Perfiles: "internal" (bloqueo, Tor y solo
-     * malla comparten direcciones internas) o "vpn:&lt;proveedor&gt;". Si el
-     * perfil no cambia se reutiliza la interfaz vigente.
+     * Instala la interfaz. Todos los modos comparten las mismas direcciones
+     * internas y el mismo MTU: el motor traduce entre ellas y las direcciones
+     * WireGuard del proveedor (net/engine/README.md), así que cambiar de modo
+     * nunca reinstala la interfaz ni abre un hueco sin bloqueo. Se reinstala
+     * solo si no existe o si cambia la red subyacente declarada.
      */
     private boolean establish(int mode) {
-        ConfigBundle.WireGuardProvider provider = null;
-        String profile = "internal";
         if (mode == TunnelController.MODE_VPN) {
             ConfigBundle bundle = transports.current();
             if (bundle == null || bundle.wireguard.isEmpty()) {
                 return false;
             }
-            provider = bundle.wireguard.get(0);
-            profile = "vpn:" + provider.name + ":" + provider.addresses + ":" + provider.mtu;
         }
-        if (tun != null && profile.equals(tunProfile)) {
+        if (tun != null) {
             return true;
         }
         Builder b = new Builder();
@@ -305,22 +304,11 @@ public final class TunnelService extends VpnService {
         b.setConfigureIntent(settingsIntent());
         b.setMetered(false);
         try {
-            if (provider == null) {
-                b.addAddress(EngineConfig.TUN_IPV4, 32);
-                b.addAddress(EngineConfig.TUN_IPV6, 128);
-                b.addDnsServer(EngineConfig.TUN_DNS_V4);
-                b.addDnsServer(EngineConfig.TUN_DNS_V6);
-                b.setMtu(EngineConfig.TOR_MTU);
-            } else {
-                for (String cidr : provider.addresses) {
-                    String[] parts = cidr.split("/");
-                    b.addAddress(parts[0], Integer.parseInt(parts[1]));
-                }
-                for (String dns : provider.dns) {
-                    b.addDnsServer(dns);
-                }
-                b.setMtu(provider.mtu);
-            }
+            b.addAddress(EngineConfig.TUN_IPV4, 32);
+            b.addAddress(EngineConfig.TUN_IPV6, 128);
+            b.addDnsServer(EngineConfig.TUN_DNS_V4);
+            b.addDnsServer(EngineConfig.TUN_DNS_V6);
+            b.setMtu(EngineConfig.TUN_MTU);
             // Rutas completas para ambas familias: si la familia no tiene
             // salida, el motor la descarta (§5.1 punto 3). Sin bypass ni
             // aplicaciones excluidas.
@@ -333,16 +321,7 @@ public final class TunnelService extends VpnService {
             if (fresh == null) {
                 return false;
             }
-            ParcelFileDescriptor old = tun;
             tun = fresh;
-            tunProfile = profile;
-            if (old != null) {
-                try {
-                    old.close();
-                } catch (IOException ignored) {
-                    // ya cerrado
-                }
-            }
             return true;
         } catch (RuntimeException e) {
             Log.w(TAG, "no se pudo instalar la interfaz");
@@ -358,7 +337,6 @@ public final class TunnelService extends VpnService {
                 // ya cerrado
             }
             tun = null;
-            tunProfile = null;
         }
     }
 

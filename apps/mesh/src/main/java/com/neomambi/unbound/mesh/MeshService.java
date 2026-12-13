@@ -1,0 +1,423 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package com.neomambi.unbound.mesh;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.PackageManager;
+import android.content.pm.ServiceInfo;
+import android.os.BatteryManager;
+import android.os.Binder;
+import android.os.Build;
+import android.os.Handler;
+import android.os.HandlerThread;
+import android.os.IBinder;
+import android.os.Process;
+import android.os.RemoteCallbackList;
+import android.os.RemoteException;
+import android.util.Log;
+
+import com.neomambi.unbound.common.IUnboundMesh;
+import com.neomambi.unbound.common.IUnboundMeshListener;
+import com.neomambi.unbound.meshcore.MeshConfig;
+import com.neomambi.unbound.meshcore.MeshException;
+import com.neomambi.unbound.meshcore.MeshListener;
+import com.neomambi.unbound.meshcore.MeshNode;
+import com.neomambi.unbound.meshcore.crypto.RandomSource;
+import com.neomambi.unbound.meshcore.store.FileStore;
+import com.neomambi.unbound.meshcore.transport.Transport;
+import com.neomambi.unbound.meshcore.util.Clock;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Servicio de malla local (§6). Una instancia por usuario o perfil: identidad,
+ * contactos, cola e historial viven en el almacenamiento cifrado por
+ * credenciales de ese usuario, sin copia de seguridad.
+ *
+ * Transportes: BLE compatible con Neo Mambí Mesh Chat y, solo en la variante
+ * debug, el adaptador TCP de laboratorio (tests/lab/mesh_linksim.py).
+ * Sin permiso INTERNET en la variante de distribución.
+ */
+public final class MeshService extends Service {
+
+    static final String TAG = "UnboundMesh";
+    private static final String CHANNEL = "mesh";
+    private static final int NOTIFICATION_ID = 1;
+    private static final long TICK_MS = 2_000L;
+
+    private static volatile MeshService instance;
+
+    private HandlerThread thread;
+    private Handler handler;
+    private MeshNode node;
+    private MessageLog log;
+    private final List<Transport> transports = new ArrayList<>();
+    private final RemoteCallbackList<IUnboundMeshListener> listeners = new RemoteCallbackList<>();
+    private boolean foreground;
+
+    /**
+     * Arranca el servicio. En primer plano solo si el sistema lo admitirá
+     * (tipo connectedDevice exige permiso de dispositivos cercanos); si no,
+     * startForegroundService acabaría cerrando la app.
+     */
+    static void start(Context c) {
+        Intent i = new Intent(c, MeshService.class);
+        if (BleTransport.hasPermissions(c)) {
+            c.startForegroundService(i);
+        } else {
+            c.startService(i);
+        }
+    }
+
+    static MeshService instance() {
+        return instance;
+    }
+
+    MeshNode node() {
+        return node;
+    }
+
+    MessageLog log() {
+        return log;
+    }
+
+    // ------------------------------------------------------------ ciclo de vida
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        thread = new HandlerThread("unbound-mesh");
+        thread.start();
+        handler = new Handler(thread.getLooper());
+        try {
+            File dir = new File(getNoBackupFilesDir(), "mesh");
+            MeshConfig cfg = new MeshConfig();
+            String nick = LabTransports.nickname(this);
+            if (nick != null) {
+                cfg.nickname(nick);
+            }
+            node = new MeshNode(cfg, new FileStore(dir.toPath()), Clock.SYSTEM,
+                    RandomSource.secure());
+            log = new MessageLog(new File(getNoBackupFilesDir(), "history"));
+        } catch (IOException e) {
+            Log.e(TAG, "no se pudo abrir el almacén de la malla");
+            node = null;
+            return;
+        }
+        node.addListener(bridge);
+        List<Transport> lab = LabTransports.create(this, handler);
+        // En laboratorio el simulador impone la topología (nunca A–C): BLE
+        // (netsim une a todos los emuladores) solo si lab.json lo pide.
+        if (lab.isEmpty() || LabTransports.bleAllowed(this)) {
+            transports.add(new BleTransport(this, handler));
+        }
+        transports.addAll(lab);
+        for (Transport t : transports) {
+            t.start(node);
+        }
+        registerReceiver(battery, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        handler.postDelayed(tick, TICK_MS);
+        instance = this;
+    }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        if (BleTransport.hasPermissions(this)) {
+            goForeground();
+        }
+        return START_STICKY;
+    }
+
+    @Override
+    public IBinder onBind(Intent intent) {
+        return binder;
+    }
+
+    @Override
+    public void onDestroy() {
+        instance = null;
+        handler.removeCallbacks(tick);
+        if (node != null) {
+            try {
+                unregisterReceiver(battery);
+            } catch (IllegalArgumentException ignored) {
+                // no registrado
+            }
+            for (Transport t : transports) {
+                t.stop();
+            }
+            node.shutdown();
+        }
+        listeners.kill();
+        thread.quitSafely();
+        super.onDestroy();
+    }
+
+    /** Reinicia los transportes, p. ej. tras conceder permisos o encender Bluetooth. */
+    void restartTransports() {
+        handler.post(() -> {
+            for (Transport t : transports) {
+                t.stop();
+                t.start(node);
+            }
+        });
+    }
+
+    private void goForeground() {
+        if (foreground || node == null) {
+            return;
+        }
+        NotificationManager nm = getSystemService(NotificationManager.class);
+        nm.createNotificationChannel(new NotificationChannel(CHANNEL, getString(R.string.notif_channel),
+                NotificationManager.IMPORTANCE_LOW));
+        try {
+            if (Build.VERSION.SDK_INT >= 29) {
+                startForeground(NOTIFICATION_ID, notification(),
+                        ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE);
+            } else {
+                startForeground(NOTIFICATION_ID, notification());
+            }
+            foreground = true;
+        } catch (RuntimeException e) {
+            // Sin permisos de dispositivos cercanos el sistema no admite el tipo
+            // connectedDevice: el servicio sigue mientras haya clientes enlazados.
+            Log.w(TAG, "sin servicio en primer plano: " + e.getClass().getSimpleName());
+        }
+    }
+
+    private Notification notification() {
+        MeshNode.QueueStats q = node.queueStats();
+        PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MeshActivity.class),
+                PendingIntent.FLAG_IMMUTABLE);
+        return new Notification.Builder(this, CHANNEL)
+                .setSmallIcon(R.drawable.ic_mesh)
+                .setContentTitle(getString(R.string.notif_title))
+                .setContentText(getString(R.string.notif_text, q.ownItems, q.relayItems,
+                        getString(q.relaying ? R.string.on : R.string.off)))
+                .setContentIntent(open)
+                .setOngoing(true)
+                .setShowWhen(false)
+                .build();
+    }
+
+    private final Runnable tick = new Runnable() {
+        @Override
+        public void run() {
+            node.tick();
+            if (foreground) {
+                getSystemService(NotificationManager.class).notify(NOTIFICATION_ID, notification());
+            }
+            handler.postDelayed(this, TICK_MS);
+        }
+    };
+
+    private final BroadcastReceiver battery = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            int level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
+            int scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
+            int status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
+            if (level < 0 || scale <= 0) {
+                return;
+            }
+            boolean charging = status == BatteryManager.BATTERY_STATUS_CHARGING
+                    || status == BatteryManager.BATTERY_STATUS_FULL;
+            node.setBatteryLevel(level * 100 / scale, charging);
+        }
+    };
+
+    // ------------------------------------------------------------ avisos
+
+    private final MeshListener bridge = new MeshListener() {
+        @Override
+        public void onMessage(String contactId, String messageId, byte[] body, long sentAtMillis) {
+            log.incoming(contactId, messageId, body, sentAtMillis);
+            broadcast(l -> l.onMessage(contactId, messageId, body, sentAtMillis));
+        }
+
+        @Override
+        public void onMessageState(String messageId, int state) {
+            log.state(messageId, state);
+            broadcast(l -> l.onMessageState(messageId, state));
+        }
+
+        @Override
+        public void onIdentityChanged(String contactId) {
+            broadcast(l -> l.onIdentityChanged(contactId));
+        }
+
+        @Override
+        public void onPublicMessage(String senderPeerIdHex, String nickname, String text) {
+            broadcast(l -> l.onPublicMessage(senderPeerIdHex, nickname, text));
+        }
+    };
+
+    private interface Call {
+        void on(IUnboundMeshListener l) throws RemoteException;
+    }
+
+    private void broadcast(Call call) {
+        synchronized (listeners) {
+            int n = listeners.beginBroadcast();
+            try {
+                for (int i = 0; i < n; i++) {
+                    try {
+                        call.on(listeners.getBroadcastItem(i));
+                    } catch (RemoteException ignored) {
+                        // cliente desaparecido
+                    }
+                }
+            } finally {
+                listeners.finishBroadcast();
+            }
+        }
+    }
+
+    // ------------------------------------------------------------ binder
+
+    /** Mismo usuario y misma firma: Ajustes y esta misma app (§4). */
+    private void enforceCaller() {
+        int uid = Binder.getCallingUid();
+        if (uid == Process.myUid()) {
+            return;
+        }
+        if (uid / 100000 != Process.myUid() / 100000) {
+            throw new SecurityException("otro usuario");
+        }
+        if (getPackageManager().checkSignatures(uid, Process.myUid()) != PackageManager.SIGNATURE_MATCH) {
+            throw new SecurityException("firma distinta");
+        }
+    }
+
+    private MeshNode requireNode() {
+        if (node == null) {
+            throw new IllegalStateException("STORAGE: almacén no disponible");
+        }
+        return node;
+    }
+
+    private final IUnboundMesh.Stub binder = new IUnboundMesh.Stub() {
+        @Override
+        public int getApiVersion() {
+            return VERSION;
+        }
+
+        @Override
+        public String sendLocal(String contactId, byte[] body, long ttlMillis) {
+            enforceCaller();
+            if (contactId == null || body == null || body.length == 0 || body.length > MAX_BODY_BYTES
+                    || ttlMillis <= 0 || ttlMillis > MAX_TTL_MILLIS) {
+                throw new IllegalArgumentException("argumentos");
+            }
+            try {
+                String id = requireNode().sendLocal(contactId, body, ttlMillis);
+                log.outgoing(contactId, id, body, System.currentTimeMillis());
+                log.state(id, node.getMessageState(id));
+                return id;
+            } catch (MeshException e) {
+                if (e.reason == MeshException.Reason.INVALID_ARGUMENT) {
+                    throw new IllegalArgumentException(e.getMessage());
+                }
+                throw new IllegalStateException(e.reason.name() + ": " + e.getMessage());
+            }
+        }
+
+        @Override
+        public int getMessageState(String messageId) {
+            enforceCaller();
+            return requireNode().getMessageState(messageId);
+        }
+
+        @Override
+        public void allowRelay(boolean enabled, long quotaBytes, long expiresAtMillis) {
+            enforceCaller();
+            requireNode().allowRelay(enabled, quotaBytes, expiresAtMillis);
+        }
+
+        @Override
+        public void revokePeer(String contactId) {
+            enforceCaller();
+            requireNode().revokePeer(contactId);
+        }
+
+        @Override
+        public void setDiscoveryEnabled(boolean enabled, long untilMillis) {
+            enforceCaller();
+            requireNode().setDiscoveryEnabled(enabled, untilMillis);
+        }
+
+        @Override
+        public String getIdentityUrl() {
+            enforceCaller();
+            return requireNode().getIdentityUrl();
+        }
+
+        @Override
+        public String getFingerprint() {
+            enforceCaller();
+            return requireNode().fingerprint();
+        }
+
+        @Override
+        public int addContact(String contactUrl) {
+            enforceCaller();
+            return requireNode().addContact(contactUrl);
+        }
+
+        @Override
+        public int addContactAsNew(String contactUrl) {
+            enforceCaller();
+            return requireNode().addContactAsNew(contactUrl);
+        }
+
+        @Override
+        public boolean confirmIdentityChange(String contactId) {
+            enforceCaller();
+            return requireNode().confirmIdentityChange(contactId);
+        }
+
+        @Override
+        public String listContactsJson() {
+            enforceCaller();
+            return requireNode().listContactsJson();
+        }
+
+        @Override
+        public String getQueueStatsJson() {
+            enforceCaller();
+            return requireNode().queueStatsJson();
+        }
+
+        @Override
+        public void purgeQueue() {
+            enforceCaller();
+            requireNode().purgeQueue();
+        }
+
+        @Override
+        public void registerListener(IUnboundMeshListener listener) {
+            enforceCaller();
+            if (listener != null) {
+                listeners.register(listener);
+            }
+        }
+
+        @Override
+        public void unregisterListener(IUnboundMeshListener listener) {
+            enforceCaller();
+            if (listener != null) {
+                listeners.unregister(listener);
+            }
+        }
+    };
+}

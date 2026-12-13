@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# Ensayo protegido de referencia en una sesión capturada (§13):
+#   1. arranque en frío con captura completa
+#   2. instala la APK del túnel indicada y reinicia dentro de la sesión
+#   3. NET-01 en modo bloqueo, 4. sonda en modo Tor tras READY_TOR
+#   5. cierra la sesión y emite el veredicto sobre todas las etiquetas
+#
+#   bash tests/lab/trial-protected.sh UnboundLab35_0 5560 apps/tunnel/build/outputs/apk/debug/tunnel-debug.apk
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+avd="${1:?AVD}"; port="${2:?puerto}"; apk="${3:-}"
+serial="emulator-$port"
+: "${ANDROID_HOME:?Define ANDROID_HOME}"
+export PATH="$ANDROID_HOME/platform-tools:$PATH"
+a() { adb -s "$serial" "$@"; }
+wait_boot() {
+  a wait-for-device
+  for _ in {1..150}; do
+    [[ "$(a shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]] && break
+    sleep 2
+  done
+}
+wait_state() {  # $1 = estado esperado, $2 = segundos
+  for _ in $(seq 1 "$2"); do
+    a logcat -d -s UnboundTunnel | grep -q "estado $1" && return 0
+    sleep 1
+  done
+  return 1
+}
+bash "$here/session.sh" start "$avd" "$port"
+if [[ -n "$apk" ]]; then
+  a install -r -g "$apk" >/dev/null
+  a reboot
+  wait_boot
+fi
+for _ in {1..30}; do a shell ip addr show tun0 >/dev/null 2>&1 && break; sleep 2; done
+echo "lockdown=$(a shell settings get secure always_on_vpn_lockdown | tr -d '\r') tun0=$(a shell ip -4 -o addr show tun0 | awk '{print $4}')"
+a logcat -c
+states="$here/out/sessions/$serial/estados.log"
+save_states() { a logcat -d -s UnboundTunnel | grep estado >> "$states" || true; }
+a shell am start -n com.neomambi.unbound.tunnel/.LabControlActivity --ei mode 0 >/dev/null
+sleep 5
+save_states
+bash "$here/run-probe.sh" "$serial" NET-01-bloqueo
+a logcat -c
+a shell am start -n com.neomambi.unbound.tunnel/.LabControlActivity --ei mode 1 >/dev/null
+if wait_state READY_TOR 240; then
+  echo "READY_TOR verificado"
+  save_states
+  bash "$here/run-probe.sh" "$serial" NET-TOR
+else
+  echo "Tor no llegó a READY en 240 s; estados:"
+  a logcat -d -s UnboundTunnel | grep estado | tail -5
+fi
+save_states
+a shell am start -n com.neomambi.unbound.tunnel/.LabControlActivity --ei mode 0 >/dev/null
+bash "$here/session.sh" stop "$serial"

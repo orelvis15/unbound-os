@@ -1,0 +1,109 @@
+#!/usr/bin/env bash
+# Compila libunboundnet.so (release) para arm64-v8a y x86_64 y la copia en
+# apps/tunnel/src/main/jniLibs/<abi>/.
+#
+# Uso:
+#   bash net/scripts/build-android.sh            # ambas ABI
+#   bash net/scripts/build-android.sh arm64-v8a  # solo una
+#
+# NDK: ANDROID_NDK_HOME (o ANDROID_NDK_ROOT); si no está definido se usa el
+# NDK más reciente bajo $ANDROID_HOME/ndk, $ANDROID_SDK_ROOT/ndk o
+# $HOME/Library/Android/sdk/ndk (macOS) / $HOME/Android/Sdk/ndk (Linux).
+set -euo pipefail
+
+API_LEVEL="${ANDROID_API_LEVEL:-29}"
+
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+net_dir="$(cd "$script_dir/.." && pwd)"
+repo_dir="$(cd "$net_dir/.." && pwd)"
+jni_libs="$repo_dir/apps/tunnel/src/main/jniLibs"
+
+die() { echo "error: $*" >&2; exit 1; }
+
+# --- Localizar el NDK -------------------------------------------------------
+newest_ndk_in() {
+    local base="$1"
+    [[ -d "$base" ]] || return 1
+    # Orden de versiones; el último es el más reciente.
+    local newest
+    newest="$(ls -1 "$base" 2>/dev/null | grep -E '^[0-9]+\.' | sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1)"
+    [[ -n "$newest" && -d "$base/$newest" ]] || return 1
+    echo "$base/$newest"
+}
+
+ndk="${ANDROID_NDK_HOME:-${ANDROID_NDK_ROOT:-}}"
+if [[ -z "$ndk" ]]; then
+    for base in \
+        "${ANDROID_HOME:-}/ndk" \
+        "${ANDROID_SDK_ROOT:-}/ndk" \
+        "$HOME/Library/Android/sdk/ndk" \
+        "$HOME/Android/Sdk/ndk"; do
+        [[ "$base" == "/ndk" ]] && continue
+        if ndk="$(newest_ndk_in "$base")"; then
+            break
+        fi
+        ndk=""
+    done
+fi
+[[ -n "$ndk" && -d "$ndk" ]] || die "no se encontró el NDK; define ANDROID_NDK_HOME"
+
+case "$(uname -s)" in
+    Darwin) host_tag="darwin-x86_64" ;;   # también en Apple Silicon
+    Linux) host_tag="linux-x86_64" ;;
+    *) die "sistema anfitrión no soportado: $(uname -s)" ;;
+esac
+toolchain="$ndk/toolchains/llvm/prebuilt/$host_tag"
+[[ -d "$toolchain/bin" ]] || die "toolchain del NDK no encontrada en $toolchain"
+echo "NDK: $ndk (API $API_LEVEL)"
+
+command -v cargo >/dev/null || die "falta cargo"
+command -v rustup >/dev/null || die "falta rustup"
+
+# --- ABI a compilar ----------------------------------------------------------
+abis=("$@")
+[[ ${#abis[@]} -gt 0 ]] || abis=(arm64-v8a x86_64)
+
+installed_targets="$(rustup target list --installed)"
+
+for abi in "${abis[@]}"; do
+    case "$abi" in
+        arm64-v8a) triple="aarch64-linux-android" ;;
+        x86_64) triple="x86_64-linux-android" ;;
+        *) die "ABI no soportada: $abi (usa arm64-v8a o x86_64)" ;;
+    esac
+    grep -qx "$triple" <<<"$installed_targets" \
+        || die "falta el objetivo de Rust $triple: rustup target add $triple"
+
+    clang="$toolchain/bin/${triple}${API_LEVEL}-clang"
+    [[ -x "$clang" ]] || die "no existe $clang"
+
+    triple_env="$(tr '[:lower:]-' '[:upper:]_' <<<"$triple")"
+    triple_cc="${triple//-/_}"
+
+    echo "==> $abi ($triple)"
+    # Enlazador y compilador C (ring, sqlite y zstd tienen partes en C).
+    export "CARGO_TARGET_${triple_env}_LINKER=$clang"
+    export "CARGO_TARGET_${triple_env}_RUSTFLAGS=-C link-arg=-Wl,-z,max-page-size=16384 -C link-arg=-Wl,-z,common-page-size=16384 -C link-arg=-Wl,--build-id=sha1"
+    export "CC_${triple_cc}=$clang"
+    export "CXX_${triple_cc}=${clang}++"
+    export "AR_${triple_cc}=$toolchain/bin/llvm-ar"
+    export "RANLIB_${triple_cc}=$toolchain/bin/llvm-ranlib"
+
+    (cd "$net_dir" && cargo build --release --locked -p unbound-net --lib --target "$triple")
+
+    so="$net_dir/target/$triple/release/libunboundnet.so"
+    [[ -f "$so" ]] || die "no se generó $so"
+
+    mkdir -p "$jni_libs/$abi"
+    "$toolchain/bin/llvm-strip" --strip-unneeded -o "$jni_libs/$abi/libunboundnet.so" "$so"
+
+    # Comprobaciones mínimas: símbolos JNI exportados y alineación de 16 KB.
+    out="$jni_libs/$abi/libunboundnet.so"
+    exported="$("$toolchain/bin/llvm-readelf" --dyn-syms --wide "$out" | grep -c 'Java_com_neomambi_unbound_tunnel_engine_NativeEngine_' || true)"
+    [[ "$exported" -ge 8 ]] || die "$abi: solo $exported símbolos JNI exportados"
+    if "$toolchain/bin/llvm-readelf" --program-headers --wide "$out" | awk '$1=="LOAD" && $NF!="0x4000" {bad=1} END {exit !bad}'; then
+        die "$abi: algún segmento LOAD no está alineado a 16 KB"
+    fi
+    size="$(wc -c <"$out" | tr -d ' ')"
+    echo "    $out ($size octetos, $exported símbolos JNI)"
+done

@@ -1,0 +1,64 @@
+meshcore — núcleo de UnboundMesh (Unbound OS)
+Copyright (C) 2026 Neo Mambi, LLC
+
+Este programa es software libre: puede redistribuirlo y/o modificarlo bajo los
+términos de la Licencia Pública General de GNU publicada por la Free Software
+Foundation, versión 3 o (a su elección) cualquier versión posterior
+(SPDX: GPL-3.0-or-later). Se distribuye SIN NINGUNA GARANTÍA. Texto completo:
+https://www.gnu.org/licenses/gpl-3.0.html
+
+Créditos
+========
+
+freedom-mesh (Neo Mambi, LLC) — GPL-3.0-or-later
+  https://github.com/NeoMambiOrg/freedom-mesh (Kotlin Multiplatform, versión 0.1.0,
+  commit 57e8332cfb1ab9718e2fbc29e8f0c4e4affc6749)
+  Implementación de referencia del protocolo Neo Mambí Mesh Chat (wire v2).
+  De ella se han portado a Java el formato de paquete, la firma de paquetes,
+  la compresión, TLV, ANNOUNCE/LEAVE, la fragmentación, la URL de contacto, la
+  derivación de PeerID y las reglas de sesión Noise. Los vectores dorados de
+  src/test/resources/vectors/ son salida de esa biblioteca (ver VECTORS.md).
+  Por esa procedencia meshcore se distribuye bajo GPL-3.0-or-later.
+
+bitchat — The Unlicense (dedicación al dominio público)
+  https://github.com/permissionlesstech/bitchat
+  Origen del diseño de malla y del formato binario v2 que freedom-mesh
+  reimplementó (cabecera, flags, tipos, etiquetas TLV, Noise XX, fragmentos).
+
+bitchat-android — GNU GPL versión 3
+  https://github.com/permissionlesstech/bitchat-android
+  Referencia de freedom-mesh para la parte Android y varias correcciones
+  adaptadas (protección de fragmentos, entre otras); ver CREDITS.md de
+  freedom-mesh.
+
+bitchat, bitchat-android y freedom-mesh son proyectos independientes; los dos
+primeros no están afiliados a Neo Mambi, LLC ni respaldan Unbound OS.
+
+Dependencias
+============
+
+Bouncy Castle (org.bouncycastle:bcprov-jdk18on 1.87) — Bouncy Castle Licence
+  (tipo MIT), https://www.bouncycastle.org/licence.html
+  Primitivas criptográficas: X25519, Ed25519, ChaCha20-Poly1305, SHA-256,
+  HMAC, HKDF. meshcore no implementa primitivas propias.
+
+JUnit 4.13.2 (solo pruebas) — Eclipse Public License 1.0
+
+Datos de prueba de terceros
+===========================
+
+cacophony (Haskell Noise) — The Unlicense
+  https://github.com/haskell-cryptography/cacophony
+  src/test/resources/noise/cacophony-subset.json (+ LICENSE-cacophony.txt)
+
+snow (Rust Noise) — Apache-2.0 OR MIT
+  https://github.com/mcginty/snow
+  src/test/resources/noise/snow-subset.json (+ LICENSE-snow-MIT.txt, usado
+  bajo la opción MIT)
+
+Especificaciones
+================
+
+The Noise Protocol Framework (Trevor Perrin, dominio público); RFC 7748
+(X25519), RFC 8032 (Ed25519), RFC 8439 (ChaCha20-Poly1305), RFC 5869 (HKDF),
+RFC 2104 (HMAC), RFC 1951 (DEFLATE).

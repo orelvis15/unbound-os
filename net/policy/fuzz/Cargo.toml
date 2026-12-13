@@ -1,0 +1,25 @@
+# Objetivo de fuzzing del clasificador de paquetes (cargo-fuzz, nightly).
+# Fuera del workspace principal: ver net/Cargo.toml (exclude).
+[package]
+name = "unbound-policy-fuzz"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+unbound-policy = { path = ".." }
+
+[[bin]]
+name = "classify"
+path = "fuzz_targets/classify.rs"
+test = false
+doc = false
+bench = false
+
+# Espacio de trabajo propio para no heredar el perfil del motor.
+[workspace]
+members = ["."]

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Núcleo del protocolo de malla de Manigua OS (ManiguaMesh), Java puro.
+// Núcleo del protocolo de malla de Unbound OS (UnboundMesh), Java puro.
 // Se compila con el JDK disponible apuntando a la API de Java 17 (--release 17),
 // así no hace falta tener instalado un JDK 17 concreto.
 

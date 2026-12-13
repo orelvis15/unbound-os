@@ -1,0 +1,64 @@
+{
+ "source_url": "https://raw.githubusercontent.com/mcginty/snow/main/tests/vectors/snow.txt",
+ "license": "Apache-2.0 OR MIT, https://github.com/mcginty/snow (LICENSE-APACHE, LICENSE-MIT)",
+ "original_sha256": "69da433305fd045f6c9f01b656662a389d022688986fd39fbe7af009cd402fd3",
+ "retrieved": "2026-12-13",
+ "note": "Subconjunto literal: solo las entradas Noise_XX_25519_ChaChaPoly_SHA256 y Noise_X_25519_ChaChaPoly_SHA256, sin modificar.",
+ "vectors": [
+  {
+   "protocol_name": "Noise_X_25519_ChaChaPoly_SHA256",
+   "init_prologue": "5468657265206973206e6f20726967687420616e642077726f6e672e2054686572652773206f6e6c792066756e20616e6420626f72696e672e",
+   "init_psks": [],
+   "init_static": "a86077a7e90ed6f510f46d3aae9c522a11452ee7fae7f1a31f5063f07fa71ea5",
+   "init_ephemeral": "ba1adcceefcc42688a32385f15d8d21d872ffca56121e9e457be7d54143ca7ea",
+   "init_remote_static": "7e980f80a250b729dd36f699274939c309fbfab21ca6ade0677389a726141d1c",
+   "resp_prologue": "5468657265206973206e6f20726967687420616e642077726f6e672e2054686572652773206f6e6c792066756e20616e6420626f72696e672e",
+   "resp_psks": [],
+   "resp_static": "f215818f70d5163ebc2b44501fbbd9c326eb75e277d2c43450465590a6c1a372",
+   "resp_ephemeral": "d12f09d8034286c1bbacac877c85efbb74795dc34e03d4ea6ed22a6a2463bd98",
+   "messages": [
+    {
+     "payload": "42a8ec6059c4db88532da153e56c69e06c031e4ad09f7c94835272f415253ef0",
+     "ciphertext": "0a191bc7600105e5d87a8942ae85ef4e56e00e41f02c56ffddf03f8c4faf38619bacc88d5e258b80654ffedd53e81d24a0d442e8b70d6ded0f45913dc53949b945b4464f7f325d7b66e6609b7dea79cd5b379b135daeeb4e9e95e97ddc507330bbadab51fb70714fe3d7a4c19c6366ecc0838ec96183a3121a662b34e6b061d6"
+    },
+    {
+     "payload": "1c999f353f98fdb30d2b79d871cd64228abbdf47995c9d350ae8fd22fb41216d",
+     "ciphertext": "9a7876965b822b1933535a93ac3d9fd5c495f3027aaafce38ebfe2965da10aa84a0c7c5922831c79931a4dd3846470d4"
+    }
+   ]
+  },
+  {
+   "protocol_name": "Noise_XX_25519_ChaChaPoly_SHA256",
+   "init_prologue": "5468657265206973206e6f20726967687420616e642077726f6e672e2054686572652773206f6e6c792066756e20616e6420626f72696e672e",
+   "init_psks": [],
+   "init_static": "7dec208517a3b81a2861d7a71266d5d6dc944c5a8816634a86fe63198a0148ee",
+   "init_ephemeral": "a32daf21e93c0131495ce1d903181fde81cc46937daaeb990bae7c992709421e",
+   "resp_prologue": "5468657265206973206e6f20726967687420616e642077726f6e672e2054686572652773206f6e6c792066756e20616e6420626f72696e672e",
+   "resp_psks": [],
+   "resp_static": "4d0aed5098e3b4ef20357e9f686ce66204c792b358da2e475017d6c485304881",
+   "resp_ephemeral": "4eece0f195d026db035ff987597c429d3ad3bcc2944df37d649528951b2a27c5",
+   "messages": [
+    {
+     "payload": "d03c489139e645d0711a3c9e810d776b46a84912463fafa87b884eebf242dc34",
+     "ciphertext": "f9fa868ba97ab8a2686deccfaad5a484ee10a5bb85e3d1dce015a84797f92818d03c489139e645d0711a3c9e810d776b46a84912463fafa87b884eebf242dc34"
+    },
+    {
+     "payload": "d8190a92f7dc0c93dbea9118ba8055751fb7c6590c416ffbd419964132b99a85",
+     "ciphertext": "8c4e6fdb7d09d501a86f7eca5c234522751706ed409182c05cdf5f827d4dae47b81c6c5f43b025692c24391eefee725c17d8cb0fbe3e4abb8aedf42c4fd2592d4ea48ac08989d6ae8b4adae08b2c34087c808c7aa55a63c02b0fab9e930612336bd43eaea04d3c670a0a146691aa9cc9d357872320dc735dbc48580cffb553db"
+    },
+    {
+     "payload": "77891b19dcb92ef7c055b672c4a5aa7fdf1c84146b8b303459022729473ce254",
+     "ciphertext": "933ca6b5ed60df3df66121f0ab49a09e49efa45c613a86a3cecbf4c535cef2f83f72b42837b18e3572f2fdc2b74c331e2368a545cef54bdca081678ab0e9dd5348122459e0c034c851984d88ce610963d43cde6cfe73a67fbd5a63e8bfca96d0"
+    },
+    {
+     "payload": "d7efdf988072881941db045a42882433817555128fbf5663e56081712ec7d212",
+     "ciphertext": "54ef0ff0629e1aaa7685a2806ab111cba76b52331f2642276736f415868eacb69ab2577f3bda0cbf72f879685f6ed25f"
+    },
+    {
+     "payload": "dd7bf01a588bafb52c6cfba952e5d8fe35cc2b3f92b4730ae2474615157345ce",
+     "ciphertext": "356be70f110306d5c699bb834bb9d58d909e325924dfbec972e406e6f294dc63e1daebefe8a62a334facc8048ab4ad66"
+    }
+   ]
+  }
+ ]
+}

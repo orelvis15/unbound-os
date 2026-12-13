@@ -1,0 +1,190 @@
+# unbound-net (`libunboundnet.so`)
+
+Motor de red nativo de Unbound OS. Lee y escribe paquetes IP en el
+descriptor TUN que entrega `VpnService` y los envía por **Tor** (Arti en
+proceso) o por **WireGuard** (gotatun). Si no puede, **no los envía**: el
+modo por defecto, y el destino de cualquier error, es BLOCK.
+
+La política pura (rutas, estados, generaciones, espera exponencial,
+clasificación de paquetes) está en `../policy` (`unbound-policy`).
+
+## Contrato JNI
+
+Clase `com.neomambi.unbound.tunnel.engine.NativeEngine`, biblioteca
+`unboundnet`.
+
+| Método | Comportamiento |
+|---|---|
+| `String version()` | JSON con las versiones de los componentes. |
+| `long start(int tunFd, String configJson, EngineCallbacks cb)` | Arranca un motor. Devuelve un identificador `> 0`, o `≤ 0` si falla: `-1` descriptor inválido, `-2` argumentos nulos, `-3` no se pudo crear el runtime, `0` pánico interno. **Una configuración inválida no es un error de `start`**: el motor arranca en BLOCK y notifica `onState(gen, BLOCKED, "invalid-config:<campo>")`. |
+| `void stop(long h)` | Detiene el motor y **bloquea** hasta que ningún hilo usa el descriptor (≤ 5 s). No cierra el descriptor: es del servicio. Identificador desconocido o ya parado: no hace nada. |
+| `String stats(long h)` | JSON de estadísticas (abajo). Identificador desconocido: `"{}"`. |
+| `void networkChanged(long h)` | Cambio de red: BLOCKED `network-changed` y nuevo intento (VPN: socket UDP nuevo y protegido de nuevo; Tor: se avisa a Arti y se vuelve a verificar). |
+| `int route(int requested, int active, boolean verified, int proto)` | Modelo de referencia §10, con los códigos de `NativeEngine.java`. Códigos desconocidos → `ROUTE_BLOCK`. |
+| `String wgKeypair()` | `{"private_key":"<b64>","public_key":"<b64>"}`; X25519 con `getrandom` (CSPRNG del sistema) y recorte (clamping) de WireGuard. |
+| `String wgPublicKey(String privB64)` | Clave pública en base64, o `null` si la entrada no son 32 bytes base64 válidos o es todo ceros. |
+
+Ningún pánico cruza la frontera JNI. Las llamadas a `EngineCallbacks` se
+hacen desde hilos nativos adjuntados a la JVM; una excepción Java en
+`protect` cuenta como `false` y en `ownerUid` como `-1`. `onState` se llama
+en orden y sin el cerrojo de estado tomado, así que puede llamar a `stats()`;
+**no** debe llamar a `stop()` de forma síncrona (que espera a los hilos del
+motor): debe delegarlo a otro hilo.
+
+El motor **no registra** direcciones, puertos, nombres ni UID: solo
+contadores y causas fijas.
+
+## `configJson`
+
+Objeto JSON estricto: cualquier campo desconocido, en cualquier nivel, es
+un error (`invalid-config:json`).
+
+```json
+{
+  "generation": 12,
+  "mode": "BLOCK | TOR | VPN",
+  "mtu": 1280,
+  "tun": {
+    "ipv4": "10.111.0.2",
+    "ipv6": "fd75:6e62:6f75::2",
+    "dns_v4": "10.111.0.53",
+    "dns_v6": "fd75:6e62:6f75::53"
+  },
+  "state_dir": "/data/user/0/<app>/files/tor",
+  "cache_dir": "/data/user/0/<app>/cache/tor",
+  "wireguard": {
+    "private_key": "<base64 32 bytes>",
+    "addresses": ["10.66.0.2/32"],
+    "dns": ["10.66.0.1"],
+    "peers": [{
+      "public_key": "<base64 32 bytes>",
+      "preshared_key": "<base64 32 bytes> | null",
+      "endpoint": "198.51.100.7:51820",
+      "allowed_ips": ["0.0.0.0/0", "::/0"],
+      "persistent_keepalive": 0
+    }],
+    "verify_dns_name": "example.com"
+  },
+  "tor": {
+    "bridges": ["<línea de puente>"],
+    "isolate_by_uid": true,
+    "verify_target": "check.torproject.org:443"
+  },
+  "timeouts": { "handshake_s": 15, "verify_s": 15, "bootstrap_s": 180 }
+}
+```
+
+| Campo | Reglas |
+|---|---|
+| `generation` | Obligatorio, `u64`. Sin él, la generación notificada es `0`. |
+| `mode` | Obligatorio: `"BLOCK"`, `"TOR"` o `"VPN"`, en mayúsculas. Cualquier otro valor → `invalid-config:mode`. |
+| `mtu` | Opcional, 1280–9000 (por defecto 1280). |
+| `tun` | Obligatorio en TOR y VPN. Cuatro direcciones literales, de la familia correcta. `dns_v4`/`dns_v6` son el **resolvedor virtual**: el servicio debe anunciarlos como DNS de la VPN. |
+| `state_dir`, `cache_dir` | Obligatorios en TOR; rutas absolutas. El motor los crea si no existen. |
+| `wireguard` | Obligatorio en VPN. Exactamente **un** par. `endpoint` debe ser una **IP literal** con puerto ≠ 0 (no se resuelven nombres fuera del túnel). `addresses` 1–8 CIDR (se usa la primera de cada familia); `dns` 1–8 direcciones, y debe haber una dirección de la familia del primer DNS (la sonda sale desde ella); el DNS de las apps usa el primero de cada familia; `allowed_ips` no vacío; `verify_dns_name` es un nombre DNS válido. Claves de 32 bytes, la privada distinta de cero. |
+| `tor` | Obligatorio en TOR. `bridges` admite hasta 64 líneas; `isolate_by_uid` vale `true` por defecto; `verify_target` es `host:puerto`. |
+| `timeouts` | **Extensión** opcional (no estaba en el contrato original): segundos 1–600. |
+
+Las secciones de los otros modos pueden venir (se validan como estructura)
+pero se ignoran. Las claves privadas se guardan en `Zeroizing` y no aparecen
+en `Debug`.
+
+## Estados y causas
+
+Los estados y sus códigos son los de `NativeEngine.java`. Transiciones
+aceptadas: `BLOCKED → CONNECTING → VERIFYING → READY_*` y cualquier estado →
+`BLOCKED`. Un READY solo se acepta para la **generación vigente** del
+proceso (NET-08); si llega tarde se notifica `BLOCKED superseded`. Un
+`start` con una generación más antigua que la última vista arranca en
+BLOCK con `stale-generation` y no abre sockets.
+
+| Causa | Significado |
+|---|---|
+| `mode-block` | Modo BLOCK pedido. |
+| `invalid-config:<campo>` | Configuración rechazada; se descarta todo. |
+| `stale-generation` / `superseded` | Generación sustituida. |
+| `handshake` → `dns-probe` → `verified` | Progreso VPN. |
+| `handshake-timeout`, `verify-timeout`, `verify-config`, `wg-expired`, `protect-failed`, `socket-error` | Fallos VPN. |
+| `bootstrap NN%` → `tor-probe` → `verified` | Progreso Tor. |
+| `bootstrap-timeout`, `bootstrap-failed`, `verify-failed`, `verify-timeout`, `verify-config`, `tor-init`, `tor-config`, `tor-storage`, `tor-runtime` | Fallos Tor. |
+| `pt-unavailable` | Hay un puente con transporte conectable (obfs4, snowflake…): no se compila `pt-client` y no se conecta sin él. |
+| `network-changed` | `networkChanged()`; le sigue un intento nuevo. |
+| `tun-error` | Error de lectura irrecuperable en el descriptor. |
+
+Tras un fallo el motor se queda en BLOCKED; los reintentos con espera
+exponencial los decide el servicio Java (`unbound_policy::Backoff` es la
+implementación de referencia).
+
+## Estadísticas (`stats`)
+
+```json
+{"mode":"TOR","state":"READY_TOR","generation":12,
+ "packets_in":0,"packets_out":0,"bytes_in":0,"bytes_out":0,
+ "dropped_by_policy":0,"dropped_udp":0,"dropped_icmp":0,"dropped_overflow":0,
+ "dns_queries":0,"flows_active":0,"protect_failures":0,
+ "per_app_isolation":true,"last_cause":"verified"}
+```
+
+Cada paquete descartado suma en **un** contador: `dropped_icmp` (ICMP),
+`dropped_udp` (UDP genérico, QUIC y STUN, también antes de READY),
+`dropped_by_policy` (TCP y DNS al resolvedor virtual antes de READY,
+paquetes mal formados, IPv6 sin dirección WireGuard, destinos fuera de
+`allowed_ips`, otros protocolos) y `dropped_overflow` (colas llenas). El
+contador se elige por la clase del paquete, no por el motivo.
+`per_app_isolation` solo es `true` en Tor con `isolate_by_uid` y mientras
+**todas** las atribuciones de UID hayan funcionado.
+
+## Modo VPN (WireGuard)
+
+- Un socket UDP (`socket2`) por intento. `protect(fd)` se llama **antes**
+  de `connect` y del primer envío; si devuelve `false` se cierra el socket
+  y se notifica `BLOCKED protect-failed`.
+- `CONNECTING handshake` hasta completar el handshake; `VERIFYING dns-probe`:
+  consulta A real de `verify_dns_name` por el túnel al primer DNS de
+  WireGuard, con la dirección WireGuard como origen, reintentada cada 2 s
+  con id nuevo; solo una respuesta válida (mismo id, misma pregunta,
+  `NOERROR`) da `READY_VPN`.
+- Antes de READY ningún paquete de aplicación entra en el túnel.
+- Traducción de direcciones sin estado: las apps usan las direcciones de la
+  TUN y el túnel las de WireGuard. Saliente: origen TUN → dirección WG de la
+  misma familia; DNS al resolvedor virtual → DNS de WireGuard. Entrante: lo
+  inverso. Sumas de verificación ajustadas de forma incremental (RFC 1624).
+  `allowed_ips` se aplica en ambos sentidos.
+- IPv6 solo si WireGuard tiene dirección IPv6. ICMP se descarta en ambos
+  sentidos.
+
+## Modo TOR (Arti)
+
+- `arti-client 0.49` con tokio, rustls (proveedor `ring`), static-sqlite,
+  compression, onion-service-client y bridge-client. Sin `pt-client`.
+- Runtime compuesto: todo socket TCP de Arti se crea con `socket2`, pasa
+  por `protect(fd)` y luego se conecta; UDP denegado.
+- Pila TCP/IP de usuario (`ipstack`) para los flujos TCP; cada flujo se
+  conecta con `connect_with_prefs`.
+- **DNS virtual** en `tun.dns_v4`/`dns_v6` (UDP y TCP): A → IP ficticia de
+  198.18.0.0/15 (TTL 30 s, tabla acotada a 16384 nombres con reciclado);
+  AAAA y otros tipos → `NOERROR` sin respuestas. Un flujo hacia una IP
+  ficticia se conecta **por nombre** (resolución remota en el nodo de
+  salida). Una IP ficticia desconocida se rechaza. DNS a cualquier otro
+  servidor es UDP genérico y se descarta.
+- UDP, QUIC, STUN e ICMP: descartados y contados.
+- Aislamiento: con `isolate_by_uid`, `ownerUid()` por flujo nuevo y un
+  `IsolationToken` por UID; si devuelve `-1`, token compartido
+  «sin atribuir» y `per_app_isolation:false` desde ese momento.
+- `fs-mistrust` desactivado: los directorios están en el almacenamiento
+  privado de la app, que Android aísla por UID/SELinux, y sus comprobaciones
+  fallan con la jerarquía de `/data`.
+
+## Pruebas
+
+```sh
+cargo test -p unbound-net                 # unidad + integración en el anfitrión
+cargo test -p unbound-net -- --ignored    # arranque real de Tor (red pública)
+```
+
+- `tests/block.rs`: BLOCK, configuración inválida, generación antigua,
+  descriptor TUN real (socketpair) que no se cierra y `stop` < 5 s.
+- `tests/tor_path.rs`: camino Tor con un motor simulado.
+- `tests/wireguard.rs`: WireGuard de extremo a extremo contra un par
+  gotatun en proceso sobre UDP de loopback.
+- `tests/tor_live.rs` (`#[ignore]`): arranque contra la red Tor real.
