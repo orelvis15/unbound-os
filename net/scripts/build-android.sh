@@ -11,7 +11,8 @@
 # $HOME/Library/Android/sdk/ndk (macOS) / $HOME/Android/Sdk/ndk (Linux).
 set -euo pipefail
 
-API_LEVEL="${ANDROID_API_LEVEL:-29}"
+# 26 = Android 8.0, el mínimo de las apps (teléfonos antiguos, docs/DISPOSITIVOS.md).
+API_LEVEL="${ANDROID_API_LEVEL:-26}"
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 net_dir="$(cd "$script_dir/.." && pwd)"
@@ -61,20 +62,22 @@ command -v rustup >/dev/null || die "falta rustup"
 
 # --- ABI a compilar ----------------------------------------------------------
 abis=("$@")
-[[ ${#abis[@]} -gt 0 ]] || abis=(arm64-v8a x86_64)
+# armeabi-v7a: muchos teléfonos de 2 GB usan Android de 32 bits aunque el SoC sea de 64.
+[[ ${#abis[@]} -gt 0 ]] || abis=(arm64-v8a armeabi-v7a x86_64)
 
 installed_targets="$(rustup target list --installed)"
 
 for abi in "${abis[@]}"; do
     case "$abi" in
-        arm64-v8a) triple="aarch64-linux-android" ;;
-        x86_64) triple="x86_64-linux-android" ;;
-        *) die "ABI no soportada: $abi (usa arm64-v8a o x86_64)" ;;
+        arm64-v8a) triple="aarch64-linux-android"; clang_triple="$triple" ;;
+        armeabi-v7a) triple="armv7-linux-androideabi"; clang_triple="armv7a-linux-androideabi" ;;
+        x86_64) triple="x86_64-linux-android"; clang_triple="$triple" ;;
+        *) die "ABI no soportada: $abi (usa arm64-v8a, armeabi-v7a o x86_64)" ;;
     esac
     grep -qx "$triple" <<<"$installed_targets" \
         || die "falta el objetivo de Rust $triple: rustup target add $triple"
 
-    clang="$toolchain/bin/${triple}${API_LEVEL}-clang"
+    clang="$toolchain/bin/${clang_triple}${API_LEVEL}-clang"
     [[ -x "$clang" ]] || die "no existe $clang"
 
     triple_env="$(tr '[:lower:]-' '[:upper:]_' <<<"$triple")"

@@ -44,6 +44,8 @@ use crate::wire;
 
 /// Máximo de flujos TCP simultáneos.
 const MAX_FLOWS: i64 = 2048;
+/// Máximo con el perfil de poca memoria (teléfonos de 2–3 GB).
+const MAX_FLOWS_LOW_MEMORY: i64 = 256;
 /// Plazo para abrir un flujo por Tor.
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(45);
 
@@ -186,6 +188,7 @@ pub(crate) async fn run(mut ctx: Ctx) {
         backend: backend.clone(),
         pool: pool.clone(),
         isolate_by_uid: tcfg.isolate_by_uid,
+        max_flows: if tcfg.low_memory { MAX_FLOWS_LOW_MEMORY } else { MAX_FLOWS },
         vdns,
         cancel: ctx.cancel.clone(),
     };
@@ -361,6 +364,7 @@ struct FlowCtx {
     backend: Arc<dyn TorBackend>,
     pool: Arc<Mutex<FakeIpPool>>,
     isolate_by_uid: bool,
+    max_flows: i64,
     vdns: VirtualDns,
     cancel: CancellationToken,
 }
@@ -369,7 +373,7 @@ async fn accept_loop(mut stack: IpStack, ctx: FlowCtx) {
     loop {
         match stack.accept().await {
             Ok(IpStackStream::Tcp(tcp)) => {
-                if ctx.shared.stats.flows_active.load(Ordering::Relaxed) >= MAX_FLOWS {
+                if ctx.shared.stats.flows_active.load(Ordering::Relaxed) >= ctx.max_flows {
                     Stats::inc(&ctx.shared.stats.dropped_overflow);
                     continue; // se descarta: ipstack envía RST
                 }

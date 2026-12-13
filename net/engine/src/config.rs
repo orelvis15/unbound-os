@@ -60,6 +60,9 @@ struct RawConfig {
     tor: Option<RawTor>,
     #[serde(default)]
     timeouts: Option<RawTimeouts>,
+    /// Perfil de poca memoria (teléfonos de 2–3 GB): cuota de Arti y menos flujos.
+    #[serde(default)]
+    low_memory: bool,
 }
 
 #[derive(Deserialize)]
@@ -281,6 +284,8 @@ pub struct TorConfig {
     pub verify_host: String,
     /// Puerto de la sonda de verificación.
     pub verify_port: u16,
+    /// Perfil de poca memoria: cuota de memoria de Arti y menos flujos simultáneos.
+    pub low_memory: bool,
 }
 
 /// Línea de puente (sin el prefijo `Bridge`).
@@ -376,7 +381,7 @@ fn validate(raw: RawConfig) -> Result<EngineConfig, ConfigError> {
             let tor = raw.tor.ok_or(ConfigError::at("tor"))?;
             let state_dir = validate_dir(raw.state_dir, "state_dir")?;
             let cache_dir = validate_dir(raw.cache_dir, "cache_dir")?;
-            Transport::Tor(validate_tor(tor, state_dir, cache_dir)?)
+            Transport::Tor(validate_tor(tor, state_dir, cache_dir, raw.low_memory)?)
         }
     };
     Ok(EngineConfig {
@@ -532,7 +537,12 @@ fn validate_wg(wg: RawWireguard) -> Result<WgConfig, ConfigError> {
     })
 }
 
-fn validate_tor(t: RawTor, state_dir: PathBuf, cache_dir: PathBuf) -> Result<TorConfig, ConfigError> {
+fn validate_tor(
+    t: RawTor,
+    state_dir: PathBuf,
+    cache_dir: PathBuf,
+    low_memory: bool,
+) -> Result<TorConfig, ConfigError> {
     let (verify_host, verify_port) =
         parse_host_port(&t.verify_target).ok_or(ConfigError::at("tor.verify_target"))?;
     let bridges = t
@@ -550,6 +560,7 @@ fn validate_tor(t: RawTor, state_dir: PathBuf, cache_dir: PathBuf) -> Result<Tor
         isolate_by_uid: t.isolate_by_uid,
         verify_host,
         verify_port,
+        low_memory,
     })
 }
 
@@ -684,6 +695,23 @@ mod tests {
         // Debug no revela claves ni direcciones.
         let dbg = format!("{wg:?}");
         assert!(!dbg.contains("10.66") && !dbg.contains("YH5k"));
+    }
+
+    #[test]
+    fn low_memory_profile() {
+        let Parsed::Ok(cfg) = parse(&tor_json("")) else { panic!() };
+        let Transport::Tor(t) = cfg.transport else { panic!() };
+        assert!(!t.low_memory, "por defecto desactivado");
+
+        let json = tor_json("").replacen(r#""mode":"TOR","#, r#""mode":"TOR","low_memory":true,"#, 1);
+        let Parsed::Ok(cfg) = parse(&json) else { panic!() };
+        let Transport::Tor(t) = cfg.transport else { panic!() };
+        assert!(t.low_memory);
+
+        let bad = tor_json("").replacen(r#""mode":"TOR","#, r#""mode":"TOR","low_memory":"si","#, 1);
+        assert_eq!(invalid_field(&bad), "json");
+        let unknown = tor_json("").replacen(r#""mode":"TOR","#, r#""mode":"TOR","lowmem":true,"#, 1);
+        assert_eq!(invalid_field(&unknown), "json");
     }
 
     #[test]

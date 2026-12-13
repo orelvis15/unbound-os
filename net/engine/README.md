@@ -70,7 +70,8 @@ un error (`invalid-config:json`).
     "isolate_by_uid": true,
     "verify_target": "check.torproject.org:443"
   },
-  "timeouts": { "handshake_s": 15, "verify_s": 15, "bootstrap_s": 180 }
+  "timeouts": { "handshake_s": 15, "verify_s": 15, "bootstrap_s": 180 },
+  "low_memory": false
 }
 ```
 
@@ -83,6 +84,7 @@ un error (`invalid-config:json`).
 | `state_dir`, `cache_dir` | Obligatorios en TOR; rutas absolutas. El motor los crea si no existen. |
 | `wireguard` | Obligatorio en VPN. Exactamente **un** par. `endpoint` debe ser una **IP literal** con puerto ≠ 0 (no se resuelven nombres fuera del túnel). `addresses` 1–8 CIDR (se usa la primera de cada familia); `dns` 1–8 direcciones, y debe haber una dirección de la familia del primer DNS (la sonda sale desde ella); el DNS de las apps usa el primero de cada familia; `allowed_ips` no vacío; `verify_dns_name` es un nombre DNS válido. Claves de 32 bytes, la privada distinta de cero. |
 | `tor` | Obligatorio en TOR. `bridges` admite hasta 64 líneas; `isolate_by_uid` vale `true` por defecto; `verify_target` es `host:puerto`. |
+| `low_memory` | Opcional, `false` por defecto. Perfil para teléfonos de 2–3 GB: en Tor, cuota de memoria de Arti de 48 MiB (vuelve a 36 MiB al liberar) y como máximo 256 flujos TCP simultáneos en vez de 2048. El servicio lo activa si `ActivityManager.isLowRamDevice()` o la RAM total es ≤ 3 GB. |
 | `timeouts` | **Extensión** opcional (no estaba en el contrato original): segundos 1–600. |
 
 Las secciones de los otros modos pueden venir (se validan como estructura)

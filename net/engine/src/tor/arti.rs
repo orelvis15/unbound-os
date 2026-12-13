@@ -45,6 +45,11 @@ impl TorBackendFactory for ArtiFactory {
     }
 }
 
+/// Cuota de memoria de Arti con el perfil de poca memoria.
+const LOW_MEMORY_QUOTA: usize = 48 * 1024 * 1024;
+/// Nivel al que Arti vuelve tras recuperar memoria.
+const LOW_MEMORY_LOW_WATER: usize = 36 * 1024 * 1024;
+
 impl ArtiBackend {
     /// Crea el cliente sin arrancarlo (debe llamarse dentro de tokio).
     pub fn new(cfg: &TorConfig, protector: Protector) -> Result<ArtiBackend, &'static str> {
@@ -58,6 +63,12 @@ impl ArtiBackend {
         // Android ya aísla por UID y SELinux; las comprobaciones de permisos
         // de fs-mistrust fallan con la jerarquía de /data de Android.
         b.storage().permissions().dangerously_trust_everyone();
+        if cfg.low_memory {
+            // Teléfonos de 2–3 GB: Arti libera memoria (cierra circuitos y
+            // colas) al pasar de la cuota, en vez de crecer hasta que Android
+            // mate el proceso del túnel.
+            b.system().memory().max(LOW_MEMORY_QUOTA).low_water(LOW_MEMORY_LOW_WATER);
+        }
         for bridge in &cfg.bridges {
             let bb: BridgeConfigBuilder = bridge
                 .line
@@ -145,5 +156,21 @@ impl TorBackend for ArtiBackend {
             .await
             .map_err(|_| io::Error::from(io::ErrorKind::ConnectionRefused))?;
         Ok(Box::new(stream))
+    }
+}
+
+#[cfg(test)]
+mod low_memory_tests {
+    use super::*;
+
+    /// La cuota del perfil de poca memoria es una configuración válida para Arti.
+    #[test]
+    fn arti_accepts_memory_quota() {
+        let dir = std::env::temp_dir().join(format!("unbound-arti-quota-{}", std::process::id()));
+        let mut b = TorClientConfigBuilder::from_directories(dir.join("state"), dir.join("cache"));
+        b.storage().permissions().dangerously_trust_everyone();
+        b.system().memory().max(LOW_MEMORY_QUOTA).low_water(LOW_MEMORY_LOW_WATER);
+        let cfg = b.build().expect("configuración de Arti válida");
+        assert!(format!("{cfg:?}").contains(&LOW_MEMORY_QUOTA.to_string()), "la cuota queda en la configuración");
     }
 }
