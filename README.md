@@ -12,6 +12,17 @@ conexión.
 > [docs/ESTADO.md](docs/ESTADO.md) para lo verificado y lo pendiente. No usar personas en riesgo para
 > validar prototipos.
 
+## Qué teléfonos
+
+| Nivel | Teléfonos | Seguridad |
+|---|---|---|
+| 1. Unbound OS completo | Pixel 6 en adelante (los que admite GrapheneOS) | Máxima: arranque verificado con claves propias |
+| 2. Imagen genérica (GSI) | Android con Treble y vendor de Android 12+; variante *lite* para 2–3 GB y otra de 32 bits | Media: cargador de arranque desbloqueado |
+| 3. Apps de Unbound | Cualquier Android 8.0 o posterior, también de 2 GB y de 32 bits | Básica: sobre el sistema del fabricante |
+
+`bash scripts/device-tier.sh` dice qué nivel corresponde a un teléfono conectado por `adb`.
+Detalles en [docs/DISPOSITIVOS.md](docs/DISPOSITIVOS.md).
+
 ## Este repositorio
 
 Es un fork de [`GrapheneOS/platform_manifest`](https://github.com/GrapheneOS/platform_manifest). El
@@ -22,16 +33,16 @@ este mismo repositorio, que el manifiesto [`unbound.xml`](unbound.xml) monta en 
 | Ruta | Contenido | Ruta propuesta en la especificación |
 |---|---|---|
 | `unbound.xml` | Manifiesto: `default.xml` + `vendor/unbound` | — |
-| `products/` | Productos AOSP (Cuttlefish y emulador), overlays, permisos, SELinux | `device/freedos/cf/`, `system/sepolicy/` |
+| `products/` | Productos AOSP (Cuttlefish, emulador, GSI normal, lite y 32 bits), overlays, permisos, SELinux | `device/freedos/cf/`, `system/sepolicy/` |
 | `apps/tunnel/` | **UnboundTunnel**: VpnService único, máquina de estados, bloqueo, control AIDL | `packages/apps/FreedTunnel/` |
 | `apps/settings/` | **UnboundSettings**: asistente en español, estado verificado, modo, importación firmada | `packages/apps/FreedSettings/` |
 | `apps/mesh/`, `apps/meshcore/` | **UnboundMesh**: malla BLE compatible con Neo Mambí y entrega diferida A → B → C | `packages/apps/FreedMesh/` |
 | `apps/probe/` | Sonda de fugas (solo laboratorio) | `tests/freedos/` |
 | `apps/common/` | Contrato AIDL versionado y constantes compartidas | — |
 | `net/` | **unbound-net** (Rust): política, motores Tor (Arti) y WireGuard (GotaTun), DNS virtual | `external/freednet/` |
-| `patches/` | Parches mínimos sobre proyectos de GrapheneOS (`frameworks/base`) | `frameworks/base/` |
+| `patches/` | Parches mínimos sobre proyectos de GrapheneOS (`frameworks/base`, `build/make`) | `frameworks/base/` |
 | `tests/` | Modelo de referencia, laboratorio de emuladores, detector de fugas, firma de paquetes | `tests/freedos/` |
-| `scripts/` | Compilación de APK prebuilt para la ROM | — |
+| `scripts/` | Compilación de APK prebuilt para la ROM; `device-tier.sh` | — |
 | `docs/` | Especificación, compilación, laboratorio y estado | — |
 
 ## Probar en emuladores (Mac Apple Silicon o Linux)

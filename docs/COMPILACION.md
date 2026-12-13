@@ -50,9 +50,19 @@ seguridad (`security_bulletin_revision` en `config.yml`).
 | `unbound_cf_arm64_only_phone-cur-userdebug` | `device/google/cuttlefish/vsoc_arm64_only/phone/aosp_cf.mk` | Cuttlefish en hosts ARM64 con KVM |
 | `unbound_sdk_phone64_arm64-cur-userdebug` | `device/generic/goldfish/64bitonly/product/sdk_phone64_arm64.mk` | Imagen del Android Emulator para Mac Apple Silicon |
 | `unbound_sdk_phone64_x86_64-cur-userdebug` | `device/generic/goldfish/64bitonly/product/sdk_phone64_x86_64.mk` | Imagen del Android Emulator x86_64 |
+| `unbound_gsi_arm64-cur-userdebug` | `aosp_arm64.mk` (GSI) | Nivel 2: teléfonos Treble arm64 de 4 GB o más |
+| `unbound_gsi_arm64_lite-cur-userdebug` | ídem + `products/unbound_lowram.mk` | Nivel 2: arm64 de 2–3 GB |
+| `unbound_gsi_arm_lite-cur-userdebug` | `aosp_arm.mk` + `unbound_lowram.mk` | Nivel 2, experimental: Android de 32 bits |
+| `<nombre en clave>-cur-user` (p. ej. `tokay`) | Producto Pixel de GrapheneOS (adevtool) | Nivel 1: Pixel 6 en adelante |
+
+Las variantes por dispositivo, sus requisitos y cómo se instalan están en
+[DISPOSITIVOS.md](DISPOSITIVOS.md).
 
 `cur` es la configuración de versión de GrapheneOS (`build/release/release_configs/cur.textproto`).
-Todos los productos incluyen `products/unbound_common.mk`:
+Todos los productos incluyen `products/unbound_common.mk`. Los de Unbound lo heredan directamente;
+los Pixel, que genera adevtool, lo reciben por el parche
+`patches/build/make/0001-Include-Unbound-OS-in-every-handheld-product.patch`, que lo añade a
+`handheld_product.mk` (sin `vendor/unbound` en el árbol no cambia nada):
 
 - `ro.unbound.vpn.default_package=com.neomambi.unbound.tunnel`, que el parche de `Vpn.java` usa
   para imponer la VPN permanente con bloqueo desde el primer arranque (NET-01).

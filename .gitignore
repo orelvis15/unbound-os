@@ -9,6 +9,8 @@ local.properties
 # Gradle / Android
 .gradle/
 build/
+# Excepción: parches para el proyecto build/make del árbol.
+!/patches/build/
 captures/
 *.apk
 *.aab

@@ -9,10 +9,16 @@ PRODUCT_MAKEFILES := \
     $(LOCAL_DIR)/unbound_cf_x86_64_only_phone.mk \
     $(LOCAL_DIR)/unbound_cf_arm64_only_phone.mk \
     $(LOCAL_DIR)/unbound_sdk_phone64_arm64.mk \
-    $(LOCAL_DIR)/unbound_sdk_phone64_x86_64.mk
+    $(LOCAL_DIR)/unbound_sdk_phone64_x86_64.mk \
+    $(LOCAL_DIR)/unbound_gsi_arm64.mk \
+    $(LOCAL_DIR)/unbound_gsi_arm64_lite.mk \
+    $(LOCAL_DIR)/unbound_gsi_arm_lite.mk
 
 COMMON_LUNCH_CHOICES := \
     unbound_cf_x86_64_only_phone-cur-userdebug \
     unbound_cf_arm64_only_phone-cur-userdebug \
     unbound_sdk_phone64_arm64-cur-userdebug \
-    unbound_sdk_phone64_x86_64-cur-userdebug
+    unbound_sdk_phone64_x86_64-cur-userdebug \
+    unbound_gsi_arm64-cur-userdebug \
+    unbound_gsi_arm64_lite-cur-userdebug \
+    unbound_gsi_arm_lite-cur-userdebug
