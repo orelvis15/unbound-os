@@ -29,8 +29,18 @@ public final class EngineConfig {
 
     public static String tor(long generation, String stateDir, String cacheDir,
                              List<String> bridges, boolean useBridges) {
+        return tor(generation, stateDir, cacheDir, bridges, useBridges, false);
+    }
+
+    /**
+     * @param lowMemory perfil de poca memoria (2–3 GB): el motor limita la
+     *                  memoria de Arti y los flujos simultáneos.
+     */
+    public static String tor(long generation, String stateDir, String cacheDir,
+                             List<String> bridges, boolean useBridges, boolean lowMemory) {
         try {
             JSONObject o = base(generation, "TOR", TUN_MTU);
+            o.put("low_memory", lowMemory);
             o.put("state_dir", stateDir);
             o.put("cache_dir", cacheDir);
             JSONObject tor = new JSONObject();

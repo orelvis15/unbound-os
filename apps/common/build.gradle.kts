@@ -7,7 +7,7 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        minSdk = 29
+        minSdk = rootProject.extra["unboundMinSdk"] as Int
     }
 
     buildFeatures {
@@ -16,7 +16,13 @@ android {
     }
 
     compileOptions {
+        // Java 9+ (List.of, Stream.toList, java.time…) en Android 8–13.
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:" + rootProject.extra["desugarVersion"] as String)
 }

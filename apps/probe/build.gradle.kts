@@ -8,7 +8,7 @@ android {
 
     defaultConfig {
         applicationId = "com.neomambi.unbound.probe"
-        minSdk = 29
+        minSdk = rootProject.extra["unboundMinSdk"] as Int
         targetSdk = 37
         versionCode = rootProject.extra["unboundVersionCode"] as Int
         versionName = rootProject.extra["unboundVersionName"] as String
@@ -21,11 +21,14 @@ android {
     }
 
     compileOptions {
+        // Java 9+ (List.of, Stream.toList, java.time…) en Android 8–13.
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
 }
 
 dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:" + rootProject.extra["desugarVersion"] as String)
     implementation(project(":common"))
 }

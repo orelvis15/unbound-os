@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.os.Bundle;
 import android.util.Log;
 
+import com.neomambi.unbound.common.TunnelStatus;
 import com.neomambi.unbound.tunnel.core.ConfigBundle;
 
 import java.io.File;
@@ -55,7 +56,9 @@ public final class LabControlActivity extends Activity {
         }
         TunnelService s = TunnelService.instance();
         if (s != null) {
-            Log.i(TAG, "status " + s.status().state + " " + s.status().cause);
+            TunnelStatus st = s.status();
+            Log.i(TAG, "status " + st.state + " " + st.cause + " aislamiento_por_app=" + st.perAppIsolation
+                    + " bytes_in=" + st.bytesIn + " bytes_out=" + st.bytesOut);
         }
         finish();
     }

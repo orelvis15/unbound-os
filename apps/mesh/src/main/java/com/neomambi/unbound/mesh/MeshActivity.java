@@ -284,9 +284,35 @@ public final class MeshActivity extends Activity {
             return;
         }
         Uri uri = data.getData();
-        String text = null;
+        // Decodificar fuera del hilo principal: en un teléfono de 2 GB una foto
+        // grande tarda lo bastante como para congelar la interfaz.
+        new Thread(() -> {
+            String text = decodeQr(uri);
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                if (text == null) {
+                    Toast.makeText(this, R.string.no_qr, Toast.LENGTH_LONG).show();
+                } else {
+                    add(text, false);
+                }
+            });
+        }, "unbound-qr").start();
+    }
+
+    private String decodeQr(Uri uri) {
         try {
-            Bitmap b = ImageDecoder.decodeBitmap(ImageDecoder.createSource(getContentResolver(), uri),
+            return Qr.decode(decodeImage(uri));
+        } catch (Exception ignored) {
+            return null; // imagen ilegible
+        }
+    }
+
+    /** Imagen reducida a ≤ 2000 px para no agotar memoria en teléfonos de 2 GB. */
+    private Bitmap decodeImage(Uri uri) throws java.io.IOException {
+        if (Build.VERSION.SDK_INT >= 28) {
+            return ImageDecoder.decodeBitmap(ImageDecoder.createSource(getContentResolver(), uri),
                     (decoder, info, src) -> {
                         decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
                         int max = Math.max(info.getSize().getWidth(), info.getSize().getHeight());
@@ -294,14 +320,17 @@ public final class MeshActivity extends Activity {
                             decoder.setTargetSampleSize(max / 2000 + 1);
                         }
                     });
-            text = Qr.decode(b);
-        } catch (Exception ignored) {
-            // imagen ilegible
         }
-        if (text == null) {
-            Toast.makeText(this, R.string.no_qr, Toast.LENGTH_LONG).show();
-        } else {
-            add(text, false);
+        android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+        o.inJustDecodeBounds = true;
+        try (java.io.InputStream in = getContentResolver().openInputStream(uri)) {
+            android.graphics.BitmapFactory.decodeStream(in, null, o);
+        }
+        int max = Math.max(o.outWidth, o.outHeight);
+        o = new android.graphics.BitmapFactory.Options();
+        o.inSampleSize = max > 2000 ? max / 2000 + 1 : 1;
+        try (java.io.InputStream in = getContentResolver().openInputStream(uri)) {
+            return android.graphics.BitmapFactory.decodeStream(in, null, o);
         }
     }
 

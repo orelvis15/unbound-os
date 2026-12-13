@@ -25,6 +25,7 @@ import com.neomambi.unbound.common.TunnelStatus;
 import com.neomambi.unbound.tunnel.core.Backoff;
 import com.neomambi.unbound.tunnel.core.ConfigBundle;
 import com.neomambi.unbound.tunnel.core.EngineConfig;
+import com.neomambi.unbound.tunnel.core.ProcNetOwner;
 import com.neomambi.unbound.tunnel.core.TunnelController;
 import com.neomambi.unbound.tunnel.engine.EngineCallbacks;
 import com.neomambi.unbound.tunnel.engine.NativeEngine;
@@ -302,7 +303,9 @@ public final class TunnelService extends VpnService {
         Builder b = new Builder();
         b.setSession(getString(R.string.session_name));
         b.setConfigureIntent(settingsIntent());
-        b.setMetered(false);
+        if (Build.VERSION.SDK_INT >= 29) {
+            b.setMetered(false);
+        }
         try {
             b.addAddress(EngineConfig.TUN_IPV4, 32);
             b.addAddress(EngineConfig.TUN_IPV6, 128);
@@ -349,8 +352,10 @@ public final class TunnelService extends VpnService {
             ConfigBundle bundle = transports.current();
             List<String> bridges = bundle == null ? List.of() : bundle.torBridges;
             boolean useBridges = bundle != null && bundle.torUseBridges;
+            boolean lowMemory = DeviceProfile.lowMemory(this);
+            Log.i(TAG, "perfil " + (lowMemory ? "lite" : "normal") + " gen=" + generation);
             return EngineConfig.tor(generation, torState.getAbsolutePath(), torCache.getAbsolutePath(),
-                    bridges, useBridges);
+                    bridges, useBridges, lowMemory);
         }
         if (mode == TunnelController.MODE_VPN) {
             ConfigBundle bundle = transports.current();
@@ -387,12 +392,30 @@ public final class TunnelService extends VpnService {
         @Override
         public int ownerUid(int ipProtocol, String srcAddr, int srcPort, String dstAddr, int dstPort) {
             try {
-                int proto = ipProtocol == 6 ? OsConstants.IPPROTO_TCP : OsConstants.IPPROTO_UDP;
                 // Literales IP: no hay resolución de nombres.
-                InetSocketAddress local = new InetSocketAddress(InetAddress.getByName(srcAddr), srcPort);
-                InetSocketAddress remote = new InetSocketAddress(InetAddress.getByName(dstAddr), dstPort);
-                return connectivity.getConnectionOwnerUid(proto, local, remote);
+                InetAddress src = InetAddress.getByName(srcAddr);
+                InetAddress dst = InetAddress.getByName(dstAddr);
+                if (Build.VERSION.SDK_INT >= 29) {
+                    int proto = ipProtocol == 6 ? OsConstants.IPPROTO_TCP : OsConstants.IPPROTO_UDP;
+                    return connectivity.getConnectionOwnerUid(proto,
+                            new InetSocketAddress(src, srcPort), new InetSocketAddress(dst, dstPort));
+                }
+                // Android 8–9 no tiene getConnectionOwnerUid, pero sí deja leer
+                // /proc/net. Si tampoco así se atribuye, el motor usa un grupo
+                // de circuitos compartido y lo informa (per_app_isolation=false).
+                int uid = ProcNetOwner.lookup(ipProtocol, src, srcPort, dst, dstPort);
+                if (BuildConfig.DEBUG) {
+                    // Solo laboratorio: comprobar la atribución en Android 8–9.
+                    Log.i(TAG, uid < 0
+                            ? "sin atribuir proto=" + ipProtocol + " " + srcAddr + ":" + srcPort
+                                    + " -> " + dstAddr + ":" + dstPort
+                            : "atribuido proto=" + ipProtocol + " uid=" + uid);
+                }
+                return uid;
             } catch (Exception e) {
+                if (BuildConfig.DEBUG) {
+                    Log.i(TAG, "sin atribuir: " + e.getClass().getSimpleName());
+                }
                 return -1;
             }
         }

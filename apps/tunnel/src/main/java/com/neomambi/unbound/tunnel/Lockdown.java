@@ -38,7 +38,11 @@ final class Lockdown {
         if (dpm != null && dpm.isDeviceOwnerApp(pkg)) {
             ComponentName admin = new ComponentName(context, AdminReceiver.class);
             try {
-                dpm.setAlwaysOnVpnPackage(admin, pkg, true, Collections.emptySet());
+                if (Build.VERSION.SDK_INT >= 29) {
+                    dpm.setAlwaysOnVpnPackage(admin, pkg, true, Collections.emptySet());
+                } else {
+                    dpm.setAlwaysOnVpnPackage(admin, pkg, true); // Android 8–9: sin lista de excepciones
+                }
                 dpm.addUserRestriction(admin, UserManager.DISALLOW_CONFIG_VPN);
                 dpm.addUserRestriction(admin, UserManager.DISALLOW_CONFIG_TETHERING);
                 return true;

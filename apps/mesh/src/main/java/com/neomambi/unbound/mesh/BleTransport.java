@@ -14,6 +14,7 @@ import android.bluetooth.BluetoothGattServerCallback;
 import android.bluetooth.BluetoothGattService;
 import android.bluetooth.BluetoothManager;
 import android.bluetooth.BluetoothProfile;
+import android.bluetooth.BluetoothStatusCodes;
 import android.bluetooth.le.AdvertiseCallback;
 import android.bluetooth.le.AdvertiseData;
 import android.bluetooth.le.AdvertiseSettings;
@@ -353,7 +354,7 @@ final class BleTransport implements Transport {
             try {
                 if (Build.VERSION.SDK_INT >= 33) {
                     sent = server.notifyCharacteristicChanged(p.device, serverTx, false, frame)
-                            == BluetoothGatt.GATT_SUCCESS;
+                            == BluetoothStatusCodes.SUCCESS;
                 } else {
                     serverTx.setValue(frame);
                     sent = server.notifyCharacteristicChanged(p.device, serverTx, false);
@@ -530,7 +531,7 @@ final class BleTransport implements Transport {
             try {
                 if (Build.VERSION.SDK_INT >= 33) {
                     ok = gatt.writeCharacteristic(rx, frame, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT)
-                            == BluetoothGatt.GATT_SUCCESS;
+                            == BluetoothStatusCodes.SUCCESS;
                 } else {
                     rx.setWriteType(BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT);
                     rx.setValue(frame);
@@ -635,7 +636,7 @@ final class BleTransport implements Transport {
                     boolean ok;
                     if (Build.VERSION.SDK_INT >= 33) {
                         ok = g.writeDescriptor(cccd, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE)
-                                == BluetoothGatt.GATT_SUCCESS;
+                                == BluetoothStatusCodes.SUCCESS;
                     } else {
                         cccd.setValue(BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE);
                         ok = g.writeDescriptor(cccd);
