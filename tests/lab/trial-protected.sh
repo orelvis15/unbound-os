@@ -35,14 +35,14 @@ if [[ -n "$apk" ]]; then
 fi
 for _ in {1..30}; do a shell ip addr show tun0 >/dev/null 2>&1 && break; sleep 2; done
 echo "lockdown=$(a shell settings get secure always_on_vpn_lockdown | tr -d '\r') tun0=$(a shell ip -4 -o addr show tun0 | awk '{print $4}')"
-a logcat -c
+a logcat -c || true  # Android 8 a veces no puede vaciarlo; se filtra por etiqueta
 states="$here/out/sessions/$serial/estados.log"
-save_states() { a logcat -d -s UnboundTunnel | grep estado >> "$states" || true; }
+save_states() { a logcat -d -s UnboundTunnel | grep -E "estado|perfil" >> "$states" || true; }
 a shell am start -n com.neomambi.unbound.tunnel/.LabControlActivity --ei mode 0 >/dev/null
 sleep 5
 save_states
 bash "$here/run-probe.sh" "$serial" NET-01-bloqueo
-a logcat -c
+a logcat -c || true  # Android 8 a veces no puede vaciarlo; se filtra por etiqueta
 a shell am start -n com.neomambi.unbound.tunnel/.LabControlActivity --ei mode 1 >/dev/null
 if wait_state READY_TOR 240; then
   echo "READY_TOR verificado"

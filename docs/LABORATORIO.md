@@ -53,6 +53,11 @@ consola `network capture` tampoco ve el tráfico unicast. Por eso:
 - `tests/lab/session.sh start` arranca **en frío** con `-tcpdump` y sin Wi-Fi
   (`-feature -WiFiPacketStream -feature -VirtioWifi`). Comprueba que la única red es la móvil
   (`eth0`, capturada entera) y aborta si aparece Wi-Fi o netsim.
+- Excepción: las imágenes de Android 8 y 9 (`default`, `qemu.wifi=1`) simulan el Wi-Fi **dentro**
+  del invitado. `wlan0` y `radio0` terminan en el espacio de red `router`, cuya única salida es
+  `eth0`, la misma virtio-net que captura `-tcpdump`. `session.sh` lo acepta solo si comprueba
+  exactamente eso (con `adb root`) y lo anota en `networks`. El control negativo en Android 8 con
+  el Wi-Fi conectado dio FAIL con 14 fugas: la captura ve ese camino.
 - La captura solo se analiza **después de cerrar el emulador** (`session.sh stop`), con todas las
   etiquetas de la sesión. El fichero no es fiable mientras el emulador sigue abierto.
 - Cada sesión deja `exterior.pcap`, `evidencia.json` (§14: caso, hora UTC, resultado, paquetes,
@@ -68,6 +73,10 @@ bash tests/lab/session.sh stop emulator-5562            # FAIL esperado
 
 # Protegido: arranque en frío, APK del túnel, reinicio, NET-01 en bloqueo y sonda en Tor.
 bash tests/lab/trial-protected.sh UnboundLab35_0 5560 apps/tunnel/build/outputs/apk/debug/tunnel-debug.apk
+
+# Teléfono antiguo: AVD Android 8.0 con 2 GB (system-images;android-26;default;arm64-v8a,
+# hw.ramSize=2048), preparado con install-apps.sh. El túnel registra "perfil lite".
+bash tests/lab/trial-protected.sh UnboundLab26_2gb 5570 apps/tunnel/build/outputs/apk/debug/tunnel-debug.apk
 ```
 
 `run-probe.sh` lanza la sonda con una etiqueta aleatoria: DNS del sistema, DNS directo a 8.8.8.8,

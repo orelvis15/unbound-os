@@ -30,7 +30,7 @@ print(s.makefile().readline().strip())' "$1"
 # lab <serial> <argumentos de am start...>: ejecuta una orden y devuelve su registro
 lab() {
   local s="$1"; shift
-  adb -s "$s" logcat -c
+  adb -s "$s" logcat -c || true  # Android 8 a veces no puede vaciarlo; se filtra por etiqueta
   adb -s "$s" shell am start -n "$pkg/.LabMeshActivity" "$@" >/dev/null
   for _ in {1..20}; do
     sleep 1

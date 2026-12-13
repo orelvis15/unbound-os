@@ -24,7 +24,9 @@ done
 # Propietario del dispositivo: tras el arranque el sistema puede tardar en
 # aceptar dpm ("already some accounts"), así que se reintenta.
 for _ in {1..10}; do
-  if adb_ shell dpm list-owners 2>/dev/null | grep -q "com.neomambi.unbound.tunnel"; then
+  # dumpsys en vez de "dpm list-owners", que no existe en Android 8–9.
+  if adb_ shell dumpsys device_policy 2>/dev/null | grep -A3 -i "device owner" \
+      | grep -q "com.neomambi.unbound.tunnel"; then
     echo "el túnel es propietario del dispositivo"
     break
   fi

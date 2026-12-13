@@ -11,9 +11,9 @@ el uso con personas expuestas.
 | Conjunto | Resultado | Comando |
 |---|---|---|
 | Modelo de referencia (§10) | 7/7 | `python3 -I tests/modelo/modelo.py` |
-| Máquina de estados, espera, paquetes firmados (Java) | 22/22 | `cd apps && ./gradlew :tunnel:testDebugUnitTest` |
+| Máquina de estados, espera, paquetes firmados, configuración del motor, dueño de conexiones en `/proc/net` (Java) | 31/31 | `cd apps && ./gradlew :tunnel:testDebugUnitTest` |
 | Núcleo de malla: vectores Noise oficiales, interoperabilidad con freedom-mesh (bytes idénticos), escenarios MESH | 51/51 | `cd apps && ./gradlew :meshcore:test` |
-| Motor Rust (política, configuración, WireGuard de extremo a extremo en proceso, Tor simulado) | 93/93 (2 ignoradas: requieren red) | `cd net && cargo test --workspace` |
+| Motor Rust (política, configuración, perfil de poca memoria, WireGuard de extremo a extremo en proceso, Tor simulado) | 95/95 (2 ignoradas: requieren red) | `cd net && cargo test --workspace` |
 | `cargo clippy --workspace --all-targets -- -D warnings` | sin avisos | |
 | Fuzzing del clasificador de paquetes | 60 s, 10,5 M entradas, sin fallos | `cargo +nightly fuzz run classify` |
 | Tor real desde el host (`tor_live`) | arranque 30 s; todos los sockets por `protect()`; con `protect=false` no arranca | `cargo test -- --ignored tor_live` |
@@ -37,6 +37,20 @@ propietario del dispositivo y VPN permanente con bloqueo, igual que la ROM la im
 
 Las evidencias (`tests/lab/out/`) no se suben al repositorio: contienen capturas.
 
+## 2 bis. Teléfonos antiguos: Android 8.0 y 9 con 2 GB (`default` arm64)
+
+Nivel 3 de [DISPOSITIVOS.md](DISPOSITIVOS.md): las mismas apps con `minSdk` 26, perfil de poca
+memoria y motor también para `armeabi-v7a`.
+
+| Caso | Resultado | Evidencia |
+|---|---|---|
+| Validez de la captura en Android 8: el Wi-Fi del invitado sale por `eth0` (espacio de red `router`); control negativo sin Unbound con Wi-Fi conectado | **FAIL esperado**, 14 fugas (DNS a 8.8.8.8, TCP y UDP directos) | `out/sessions/emulator-5572` (control) |
+| Android 8, 2 GB: bloqueo desde el arranque, NET-01 en bloqueo y sonda por Tor con `perfil lite` | **PASS**, 0 fugas, 233 paquetes; relés de Tor visibles en la captura | `out/sessions/emulator-5570` |
+| Memoria en `READY_TOR` (Android 8, 2 GB) | túnel ≈ 33 MB de PSS; malla ≈ 23 MB | `dumpsys meminfo` |
+| Aislamiento por app vía `/proc/net` (Android 8 y 9) | conexiones de la sonda atribuidas a su UID; `per_app_isolation=true` en 9 de 9 vueltas con registro | registro debug `atribuido`/`sin atribuir` |
+| UnboundSettings y UnboundMesh en Android 8 | arrancan sin errores; malla en primer plano | |
+| Lint `minSdk` 26 (cinco módulos) | sin errores ni `NewApi` | `./gradlew lintDebug` |
+
 ### Excepciones del sistema observadas fuera del túnel (§2, auditar)
 
 En todas las capturas protegidas aparecen consultas y conexiones del propio Android, no de apps:
@@ -50,6 +64,8 @@ OS validación de red propia o desactivada, DNS privado desactivado y hora sin N
 
 | Área | Situación |
 |---|---|
+| Productos GSI (`unbound_gsi_arm64`, `_lite`, `unbound_gsi_arm_lite`) y Pixel vía el parche de `build/make` | Escritos; el parche aplica limpio sobre 17-qpr2 y `apply.sh` es idempotente. Sin compilar ni arrancar. La GSI de 32 bits es experimental (`hardened_malloc` solo admite 64 bits). |
+| Motor `armeabi-v7a` | Compilado (ELF32 ARM, 8 símbolos JNI); **no ejecutado**: Apple Silicon no ejecuta ARM de 32 bits, hace falta un teléfono. |
 | Compilación de la ROM (`m`), Cuttlefish, imagen del emulador | **No ejecutada.** Requiere host Linux x86_64 (COMPILACION.md). El parche de `Vpn.java` aplica limpio sobre GrapheneOS 17-qpr2 (`git apply --check`); `Android.bp`/makefiles no se han pasado por Soong. |
 | SELinux propio (`products/sepolicy`) | Escrito, desactivado por defecto, sin validar. |
 | OTA, firma de distribución, claves propias | Sin hacer (§7). |
@@ -58,7 +74,7 @@ OS validación de red propia o desactivada, DNS privado desactivado y hora sin N
 | BLE real entre teléfonos e interoperabilidad con la app Neo Mambí Mesh Chat | Protocolo verificado byte a byte contra freedom-mesh; sin probar por radio. |
 | Doze, permisos de dispositivos cercanos en la ROM (MESH-03), MESH-04 | Pendiente en dispositivo. |
 | Perfiles de trabajo y usuarios secundarios | Diseñado (una instancia por usuario), sin ensayo. |
-| Tamaño | `libunboundnet.so` ≈ 10 MB por ABI; UnboundMesh ≈ 8 MB (BouncyCastle sin reducir). |
+| Tamaño | `libunboundnet.so` ≈ 10 MB en arm64, 6,8 MB en armeabi-v7a, 11 MB en x86_64; APK del túnel universal ≈ 28 MB, por ABI 7–11 MB (`-Punbound.abiSplits=true`); UnboundMesh ≈ 3–4 MB. |
 
 ## 4. Riesgos abiertos conocidos
 

@@ -43,10 +43,34 @@ case "$cmd" in
       echo "El Wi-Fi sale por netsim: la captura no sería completa" >&2
       exit 1
     fi
-    adb -s "$serial" shell dumpsys connectivity 2>/dev/null \
-      | grep -oE "^ *NetworkAgentInfo\{.*ni\{[A-Z]+" | grep -oE "[A-Z]+$" | sort -u \
-      | paste -sd, - > "$dir/networks"
-    if grep -q WIFI "$dir/networks"; then
+    # Formato de Android 10+: "ni{WIFI ..."; de Android 8–9: "ni{[type: WIFI[]".
+    # sys.boot_completed llega antes que las redes: se espera hasta 60 s.
+    for _ in {1..30}; do
+      { adb -s "$serial" shell dumpsys connectivity 2>/dev/null \
+          | grep -oE "^ *NetworkAgentInfo\{ *ni\{(\[type: )?[A-Z]+" \
+          | grep -oE "[A-Z]+$" | sort -u | paste -sd, - > "$dir/networks"; } || true
+      [[ -s "$dir/networks" ]] && break
+      sleep 2
+    done
+    [[ -s "$dir/networks" ]] || { echo "No se pudieron leer las redes activas" >&2; exit 1; }
+    # Imágenes Android ≤ 9 con qemu.wifi: el Wi-Fi (wlan0) y la radio (radio0)
+    # terminan en el espacio de red "router" del propio invitado, cuya única
+    # salida es eth0, la virtio-net que -tcpdump captura. Se exige exactamente
+    # eso aunque el Wi-Fi aún no se haya conectado (en Android 8 se conecta
+    # unos segundos después del arranque). El control negativo en Android 8
+    # lo confirmó (docs/LABORATORIO.md).
+    sdk="$(adb -s "$serial" shell getprop ro.build.version.sdk | tr -d '\r')"
+    if [[ "$sdk" -le 28 ]] && grep -q "qemu.wifi=1" "$dir/emulator.log"; then
+      adb -s "$serial" root >/dev/null 2>&1; sleep 3
+      adb -s "$serial" wait-for-device
+      ext="$(adb -s "$serial" shell ip netns exec router ip -o -4 addr 2>/dev/null | tr -d '\r' \
+        | awk '$4 !~ /^(127|192\.168)\./ {print $2}' | sort -u | paste -sd, -)"
+      if [[ "$ext" != eth0 ]]; then
+        echo "Wi-Fi en el invitado sin salida única por eth0 (sdk $sdk, salida: ${ext:-ninguna})" >&2
+        exit 1
+      fi
+      echo "wifi=en-invitado (router → eth0, sdk $sdk)" >> "$dir/networks"
+    elif grep -q WIFI "$dir/networks"; then
       echo "Hay una red Wi-Fi fuera de la captura: $(cat "$dir/networks")" >&2
       exit 1
     fi

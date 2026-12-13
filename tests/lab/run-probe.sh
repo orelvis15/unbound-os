@@ -16,7 +16,7 @@ dir="$here/out/sessions/$serial"
 [[ -f "$dir/pid" ]] || { echo "Abrir antes la sesión con session.sh start" >&2; exit 2; }
 label="mp$(openssl rand -hex 6)"
 adb_() { adb -s "$serial" "$@"; }
-adb_ logcat -c
+adb_ logcat -c || true  # Android 8 a veces no puede vaciarlo; se filtra por etiqueta
 adb_ shell am start -S -n com.neomambi.unbound.probe/.ProbeActivity \
   --es domain lab.unbound.test --es host 10.0.2.2 --es label "$label" --ez auto true >/dev/null
 for _ in $(seq 1 90); do
