@@ -7,8 +7,8 @@
 //! Arti solo envía `unbound=<secreto>.<id>`. La línea que ve Arti no cambia
 //! nunca para un mismo puente (secreto estable, ver [`persistent_token`], e
 //! id derivado del puente, no de su posición): Arti guarda los puentes con
-//! sus argumentos y descarta como caído uno cuyos argumentos cambian. Así el
-//! SOCKS local no sirve a
+//! sus argumentos, y si cambian hay que descartar su muestra de guardias
+//! (`guards.rs`). Así el SOCKS local no sirve a
 //! otras apps del teléfono (no conocen el secreto) ni conecta con destinos
 //! que no sean los puentes configurados.
 //!
@@ -93,12 +93,7 @@ fn split_line(line: &BridgeLine) -> Option<PtBridge> {
 /// la lista ni de los argumentos (un `cert` renovado no cambia la línea de Arti).
 fn bridge_id(pb: &PtBridge) -> String {
     let key = format!("{}|{}|{}", pb.transport, pb.addr, pb.fingerprint.as_deref().unwrap_or(""));
-    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
-    for b in key.bytes() {
-        h ^= u64::from(b);
-        h = h.wrapping_mul(0x0000_0100_0000_01b3);
-    }
-    format!("{h:016x}")
+    format!("{:016x}", super::guards::fnv64(key.as_bytes()))
 }
 
 /// Configuración de la biblioteca y líneas reescritas para Arti.
@@ -184,48 +179,23 @@ const TOKEN_FILE: &str = "unbound-pt-secret";
 /// Secreto del SOCKS local, estable entre arranques.
 ///
 /// Arti guarda en su estado los puentes con sus argumentos PT (y por tanto
-/// el secreto). Un secreto nuevo en cada arranque hace que los puentes
-/// guardados dejen de coincidir con los configurados: Arti los da por
-/// retirados y no vuelve a construir circuitos de salida con la caché
-/// existente. Se genera una vez y se guarda junto al estado de Arti, en el
-/// almacenamiento privado de la app (otras apps no pueden leerlo), con
-/// permisos 0600.
-///
-/// Devuelve también si el secreto es nuevo.
-fn persistent_token(state_dir: &std::path::Path) -> Result<(String, bool), &'static str> {
-    use std::io::Write;
-    use std::os::unix::fs::OpenOptionsExt;
-
+/// el secreto): un secreto nuevo en cada arranque cambiaría el conjunto de
+/// puentes cada vez y obligaría a descartar su muestra de guardias. Se genera
+/// una vez y se guarda junto al estado de Arti, en el almacenamiento privado
+/// de la app (otras apps no pueden leerlo), con permisos 0600. Si se pierde o
+/// se corrompe se crea otro; el conjunto de líneas cambia y `guards.rs`
+/// descarta la muestra vieja.
+fn persistent_token(state_dir: &std::path::Path) -> Result<String, &'static str> {
     let path = state_dir.join(TOKEN_FILE);
     if let Ok(t) = std::fs::read_to_string(&path) {
         let t = t.trim();
         if t.len() == 64 && t.bytes().all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c)) {
-            return Ok((t.to_string(), false));
+            return Ok(t.to_string());
         }
     }
-    std::fs::create_dir_all(state_dir).map_err(|_| "tor-storage")?;
     let token = new_token()?;
-    let tmp = state_dir.join(format!("{TOKEN_FILE}.tmp"));
-    let mut f = std::fs::OpenOptions::new()
-        .write(true)
-        .create(true)
-        .truncate(true)
-        .mode(0o600)
-        .open(&tmp)
-        .map_err(|_| "tor-storage")?;
-    f.write_all(token.as_bytes()).map_err(|_| "tor-storage")?;
-    f.sync_all().map_err(|_| "tor-storage")?;
-    std::fs::rename(&tmp, &path).map_err(|_| "tor-storage")?;
-    Ok((token, true))
-}
-
-/// Con un secreto nuevo, los puentes que Arti tenga guardados llevan otro y
-/// quedarían como caídos sin remedio: se descarta su estado de guardias para
-/// que los vuelva a elegir. Solo ocurre al usar puentes con transporte por
-/// primera vez o si el fichero del secreto se pierde o se corrompe. Si Arti
-/// cambia la ubicación del fichero, esto no hace nada.
-fn forget_stale_bridge_guards(state_dir: &std::path::Path) {
-    let _ = std::fs::remove_file(state_dir.join("state").join("guards.json"));
+    super::guards::write_private(state_dir, TOKEN_FILE, token.as_bytes())?;
+    Ok(token)
 }
 
 type ProtectFn = extern "C" fn(c_int) -> c_int;
@@ -304,11 +274,8 @@ impl Drop for Running {
 
 /// Arranca los transportes y devuelve la configuración Tor que Arti debe usar.
 pub(crate) fn launch(cfg: &TorConfig, protector: Protector) -> Result<(Running, TorConfig), &'static str> {
-    let (token, created) = persistent_token(&cfg.state_dir)?;
+    let token = persistent_token(&cfg.state_dir)?;
     let plan = plan(&cfg.bridges, &token, cfg.low_memory)?;
-    if created {
-        forget_stale_bridge_guards(&cfg.state_dir);
-    }
     let api = api().ok_or("pt-unavailable")?;
     let config = CString::new(plan.config_json).map_err(|_| "pt-config")?;
     set_protector(Some(protector));
@@ -422,14 +389,12 @@ mod tests {
         use std::os::unix::fs::PermissionsExt;
         let dir = std::env::temp_dir().join(format!("unbound-pt-token-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
-        let (a, created) = persistent_token(&dir).unwrap();
-        assert!(created);
-        assert_eq!(persistent_token(&dir).unwrap(), (a.clone(), false), "estable entre arranques");
+        let a = persistent_token(&dir).unwrap();
+        assert_eq!(persistent_token(&dir).unwrap(), a, "estable entre arranques");
         let mode = std::fs::metadata(dir.join(TOKEN_FILE)).unwrap().permissions().mode() & 0o777;
         assert_eq!(mode, 0o600);
         std::fs::write(dir.join(TOKEN_FILE), "no-es-un-secreto").unwrap();
-        let (b, created) = persistent_token(&dir).unwrap();
-        assert!(created);
+        let b = persistent_token(&dir).unwrap();
         assert_ne!(b, a);
         assert_eq!(b.len(), 64);
         let _ = std::fs::remove_dir_all(&dir);

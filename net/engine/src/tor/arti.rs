@@ -59,6 +59,9 @@ impl ArtiBackend {
         for dir in [&cfg.state_dir, &cfg.cache_dir] {
             std::fs::create_dir_all(dir).map_err(|_| "tor-storage")?;
         }
+        // Puentes distintos de los del arranque anterior: Arti no los probaría
+        // mientras conserve la muestra vieja (ver guards.rs).
+        super::guards::sync_bridge_state(&cfg.state_dir, cfg.bridges.iter().map(|b| b.line.as_str()))?;
         let mut b = TorClientConfigBuilder::from_directories(&cfg.state_dir, &cfg.cache_dir);
         // Los directorios están en el almacenamiento privado de la app, que
         // Android ya aísla por UID y SELinux; las comprobaciones de permisos
