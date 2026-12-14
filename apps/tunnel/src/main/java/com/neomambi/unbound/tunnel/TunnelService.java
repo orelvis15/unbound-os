@@ -2,17 +2,21 @@ package com.neomambi.unbound.tunnel;
 
 import android.app.Notification;
 import android.app.PendingIntent;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.ServiceConnection;
 import android.content.pm.ServiceInfo;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.NetworkRequest;
 import android.net.VpnService;
+import android.os.Binder;
 import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
+import android.os.IBinder;
 import android.os.ParcelFileDescriptor;
 import android.system.OsConstants;
 import android.util.Log;
@@ -112,8 +116,29 @@ public final class TunnelService extends VpnService {
         startForegroundCompat();
         return START_STICKY;
     }
+        // Vigía en otro proceso: rearranca el túnel si este proceso muere
+        // sin pararse (GuardService explica por qué hace falta).
+        bindService(new Intent(this, GuardService.class), guardConnection, BIND_AUTO_CREATE);
 
     @Override
+    /** Ficha cuya muerte vigila GuardService. */
+    private final Binder guardToken = new Binder();
+    private IBinder guard;
+    private final ServiceConnection guardConnection = new ServiceConnection() {
+        @Override
+        public void onServiceConnected(ComponentName name, IBinder service) {
+            guard = service;
+            GuardService.watch(service, guardToken);
+        }
+
+        @Override
+        public void onServiceDisconnected(ComponentName name) {
+            // El vigía murió; Android lo vuelve a crear (BIND_AUTO_CREATE) y
+            // onServiceConnected le pasa otra vez la ficha.
+            guard = null;
+        }
+    };
+
     public void onRevoke() {
         handler.post(() -> {
             controller.onRevoked();
@@ -132,6 +157,13 @@ public final class TunnelService extends VpnService {
         }
         handler.post(() -> {
             controller.onRevoked();
+        // Parada normal: que el vigía no la tome por una muerte.
+        GuardService.release(guard);
+        try {
+            unbindService(guardConnection);
+        } catch (IllegalArgumentException ignored) {
+            // no vinculado
+        }
             closeTun();
             // Lo último que oyen los suscriptores: el servicio está parado.
             StatusListeners.broadcast(ControlService.stoppedStatus(this));

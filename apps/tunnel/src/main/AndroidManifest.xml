@@ -43,6 +43,14 @@
                 android:value="true" />
         </service>
 
+        <!-- Vigía del túnel en su propio proceso: lo rearranca si el proceso
+             del túnel muere sin pararse (NET-02, R-10; ver GuardService). -->
+        <service
+            android:name=".GuardService"
+            android:directBootAware="true"
+            android:exported="false"
+            android:process=":guard" />
+
         <!-- Binder/AIDL versionado para UnboundSettings (§4). -->
         <service
             android:name=".ControlService"
