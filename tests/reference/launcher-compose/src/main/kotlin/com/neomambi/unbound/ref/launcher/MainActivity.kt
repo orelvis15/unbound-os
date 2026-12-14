@@ -55,6 +55,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
@@ -266,6 +267,8 @@ private fun AppRow(
                 onLongClick = { toggle(app) },
                 onClick = { open(app) },
             )
+            // Lo que anuncia Launcher3: «Work Camera», «Se inhabilitó …».
+            .then(app.description?.let { d -> Modifier.semantics { contentDescription = d } } ?: Modifier)
             .padding(horizontal = 16.dp)
             .testTag(prefix + app.key),
         verticalAlignment = Alignment.CenterVertically,

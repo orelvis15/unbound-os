@@ -48,6 +48,56 @@ public final class Driver extends Instrumentation {
             // Compose dejaría de emitir eventos semánticos.
             UiAutomation ua = getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES);
             String cmd = args.getString("cmd", "dump");
+            if (cmd.equals("badged")) {
+                // getUserBadgedLabel de una etiqueta para un perfil: lo que
+                // Launcher3 pone como contentDescription (BaseIconCache).
+                // -e user N -e b64 etiqueta
+                int user = Integer.parseInt(args.getString("user", "-1"));
+                String label = new String(android.util.Base64.decode(args.getString("b64", ""), 0),
+                        java.nio.charset.StandardCharsets.UTF_8);
+                android.os.UserManager um = getContext().getSystemService(android.os.UserManager.class);
+                android.os.UserHandle h = null;
+                for (android.os.UserHandle u : um.getUserProfiles()) {
+                    if (u.hashCode() == user) {
+                        h = u;
+                    }
+                }
+                if (h == null) {
+                    throw new IllegalArgumentException("no es un perfil de este usuario: " + user);
+                }
+                CharSequence badged = getContext().getPackageManager().getUserBadgedLabel(label, h);
+                out.putString("badged", android.util.Base64.encodeToString(
+                        badged.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8), android.util.Base64.NO_WRAP));
+                finish(code, out);
+                return;
+            }
+            if (cmd.equals("quiet")) {
+                // Pausar o reanudar un perfil de trabajo como el botón de
+                // Launcher3 (R-04): con la identidad del shell, que tiene
+                // MODIFY_QUIET_MODE. -e user N -e on true|false
+                int user = Integer.parseInt(args.getString("user", "-1"));
+                boolean on = Boolean.parseBoolean(args.getString("on", "true"));
+                ua.adoptShellPermissionIdentity("android.permission.MODIFY_QUIET_MODE");
+                try {
+                    android.os.UserManager um = getContext().getSystemService(android.os.UserManager.class);
+                    // UserHandle.of es API de sistema; hashCode() es el id del usuario.
+                    android.os.UserHandle h = null;
+                    for (android.os.UserHandle u : um.getUserProfiles()) {
+                        if (u.hashCode() == user) {
+                            h = u;
+                        }
+                    }
+                    if (h == null) {
+                        throw new IllegalArgumentException("no es un perfil de este usuario: " + user);
+                    }
+                    boolean changed = um.requestQuietModeEnabled(on, h);
+                    out.putString("quiet", "changed=" + changed + " now=" + um.isQuietModeEnabled(h));
+                } finally {
+                    ua.dropShellPermissionIdentity();
+                }
+                finish(code, out);
+                return;
+            }
             AccessibilityServiceInfo info = ua.getServiceInfo();
             info.flags |= AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS
                     | AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS;

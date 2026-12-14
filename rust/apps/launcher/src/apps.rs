@@ -70,10 +70,24 @@ impl AppEntry {
         v
     }
 
-    /// Lo que se anuncia: con el perfil si es de otro (como
-    /// `BubbleTextView` de Launcher3).
-    pub fn spoken(&self) -> &str {
-        self.badged.as_deref().unwrap_or(&self.label)
+    /// Lo que anuncia TalkBack, como Launcher3: la etiqueta con el perfil
+    /// (`BaseIconCache.getUserBadgedLabel` → `contentDescription`) y, si la
+    /// app está desactivada, envuelta en `disabled_app_label`
+    /// (`BubbleTextView.applyLabel`).
+    pub fn spoken(&self) -> String {
+        let name = self.badged.as_deref().unwrap_or(&self.label);
+        if self.enabled {
+            name.to_string()
+        } else {
+            crate::strings::disabled_app(name)
+        }
+    }
+
+    /// Descripción para la fila: solo cuando no coincide con la etiqueta
+    /// visible (con la misma, TalkBack diría lo mismo sin ella).
+    pub fn description(&self) -> Option<String> {
+        let s = self.spoken();
+        (s != self.label).then_some(s)
     }
 }
 
@@ -256,8 +270,33 @@ pub(crate) mod tests {
         assert_eq!(clock.badged, None);
         let chrome = &c.apps[1];
         assert!(!chrome.own_user && !chrome.enabled && !chrome.searchable);
-        assert_eq!(chrome.spoken(), "Chrome de trabajo");
+        // Perfil en pausa: desactivada, y así lo anuncia Launcher3.
+        assert_eq!(chrome.spoken(), "Se inhabilitó Chrome de trabajo");
+        assert_eq!(
+            chrome.description().as_deref(),
+            Some("Se inhabilitó Chrome de trabajo")
+        );
+        assert_eq!(clock.spoken(), "Reloj");
+        assert_eq!(clock.description(), None);
         assert_eq!(chrome.icon_key(), "app:com.android.chrome/Main#10");
+    }
+
+    #[test]
+    fn an_active_work_app_is_announced_with_its_profile() {
+        let b = encode(
+            &[(0, 0b011), (10, 0b010)],
+            &[(
+                "Chrome",
+                "com.android.chrome",
+                "Main",
+                10,
+                "Chrome de trabajo",
+            )],
+        );
+        let chrome = &decode(&b).unwrap().apps[0];
+        assert!(chrome.enabled);
+        assert_eq!(chrome.spoken(), "Chrome de trabajo");
+        assert_eq!(chrome.description().as_deref(), Some("Chrome de trabajo"));
     }
 
     #[test]

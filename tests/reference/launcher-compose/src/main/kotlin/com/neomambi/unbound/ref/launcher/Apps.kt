@@ -24,6 +24,13 @@ data class LauncherApp(
     val serial: Long,
     val enabled: Boolean,
     val searchable: Boolean,
+    /**
+     * Lo que anuncia TalkBack si no es la etiqueta: Launcher3 pone
+     * `contentDescription = getUserBadgedLabel(title, user)`
+     * (BaseIconCache) y, si la app está desactivada, la envuelve en
+     * `disabled_app_label` (BubbleTextView.applyLabel).
+     */
+    val description: String? = null,
 ) {
     val key: String get() = "${component.packageName}/${component.className}#$serial"
 }
@@ -60,6 +67,9 @@ fun trim(s: CharSequence?): String =
 
 /** DefaultAppSearchAlgorithm.MAX_RESULTS_COUNT. */
 const val MAX_RESULTS = 5
+
+/** `disabled_app_label` de Launcher3 (values-es-rUS). */
+const val DISABLED_APP_LABEL = "Se inhabilitó %1\$s"
 
 /**
  * DefaultAppSearchAlgorithm.getTitleMatchResult sobre las apps que admiten
@@ -157,13 +167,17 @@ class AppsRepository(private val context: Context, private val onApps: (List<Lau
             val quiet = !own && um.isQuietModeEnabled(u)
             val unlocked = um.isUserUnlocked(u)
             for (info in la.getActivityList(null, u)) {
+                val label = trim(info.label)
+                val badged = context.packageManager.getUserBadgedLabel(info.label, u).toString()
+                val spoken = if (quiet) DISABLED_APP_LABEL.format(badged) else badged
                 val app = LauncherApp(
-                    label = trim(info.label),
+                    label = label,
                     component = info.componentName,
                     user = u,
                     serial = serial,
                     enabled = !quiet,
                     searchable = own || (unlocked && !quiet),
+                    description = spoken.takeIf { it != label && it != info.label.toString() },
                 )
                 if (seen.add(app.key)) out.add(app)
             }

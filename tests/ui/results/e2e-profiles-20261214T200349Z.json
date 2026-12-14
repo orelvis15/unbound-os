@@ -1,0 +1,953 @@
+{
+ "checks": {
+  "compose": [
+   {
+    "name": "lanzador del sistema",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "name": "aparecen las apps del perfil nuevo",
+    "ok": true,
+    "detail": "['com.android.camera2/com.android.camera.CameraLauncher', 'com.android.chrome/com.google.android.apps.chrome.Main', 'com.google.android.apps.docs/com.google.android.apps.docs.app.NewMainProxyActivity', 'com.google.android.apps.maps/com.google.android.maps.MapsActivity', 'com.google.android.apps.messaging/com.google.android.apps.messaging.ui.ConversationListActivity', 'com.google.android.apps.photos/com.google.android.apps.photos.home.HomeActivity', 'com.google.android.apps.safetyhub/com.google.android.apps.safetyhub.LauncherActivity', 'com.google.android.apps.youtube.music/com.google.android.apps.youtube.music.activities.MusicActivity', 'com.google.android.calendar/com.android.calendar.AllInOneActivity', 'com.google.android.contacts/com.android.contacts.activities.PeopleActivity', 'com.google.android.deskclock/com.android.deskclock.DeskClock', 'com.google.android.dialer/com.google.android.dialer.extensions.GoogleDialtactsActivity', 'com.google.android.documentsui/com.android.documentsui.LauncherActivity', 'com.google.android.gm/com.google.android.gm.ConversationListActivityGmail', 'com.google.android.googlequicksearchbox/com.google.android.googlequicksearchbox.SearchActivity', 'com.google.android.googlequicksearchbox/com.google.android.googlequicksearchbox.VoiceSearchActivity', 'com.google.android.youtube/com.google.android.youtube.app.honeycomb.Shell$HomeActivity'] ≠ ['com.android.camera2/com.android.camera.CameraLauncher', 'com.android.chrome/com.google.android.apps.chrome.Main', 'com.google.android.apps.docs/com.google.android.apps.docs.app.NewMainProxyActivity', 'com.google.android.apps.maps/com.google.android.maps.MapsActivity', 'com.google.android.apps.messaging/com.google.android.apps.messaging.ui.ConversationListActivity', 'com.google.android.apps.photos/com.google.android.apps.photos.home.HomeActivity', 'com.google.android.apps.safetyhub/com.google.android.apps.safetyhub.LauncherActivity', 'com.google.android.apps.youtube.music/com.google.android.apps.youtube.music.activities.MusicActivity', 'com.google.android.calendar/com.android.calendar.AllInOneActivity', 'com.google.android.contacts/com.android.contacts.activities.PeopleActivity', 'com.google.android.deskclock/com.android.deskclock.DeskClock', 'com.google.android.dialer/com.google.android.dialer.extensions.GoogleDialtactsActivity', 'com.google.android.documentsui/com.android.documentsui.LauncherActivity', 'com.google.android.gm/com.google.android.gm.ConversationListActivityGmail', 'com.google.android.googlequicksearchbox/com.google.android.googlequicksearchbox.SearchActivity', 'com.google.android.googlequicksearchbox/com.google.android.googlequicksearchbox.VoiceSearchActivity', 'com.google.android.youtube/com.google.android.youtube.app.honeycomb.Shell$HomeActivity']"
+   },
+   {
+    "name": "activas",
+    "ok": true,
+    "detail": "{'app-com.google.android.calendar/com.android.calendar.AllInOneActivity#24': {'text': 'Calendar', 'desc': 'Work Calendar', 'desc_on_row': False, 'enabled': True, 'actionClick': True}, 'app-com.android.camera2/com.android.camera.CameraLauncher#24': {'text': 'Camera', 'desc': 'Work Camera', 'desc_on_row': False, 'enabled': True, 'actionClick': True}, 'app-com.android.chrome/com.google.android.apps.chrome.Main#24': {'text': 'Chrome', 'desc': 'Work Chrome', 'desc_on_row': False, 'enabled': True, 'actionClick': True}, 'app-com.google.android.deskclock/com.android.deskclock.DeskClock#24': {'text': 'Clock', 'desc': 'Work Clock', 'desc_on_row': False, 'enabled': True, 'actionClick': True}, 'app-com.google.android.contacts/com.android.contacts.activities.PeopleActivity#24': {'text': 'Contacts', 'desc': 'Work Contacts', 'desc_on_row': False, 'enabled': True, 'actionClick': True}, 'app-com.google.android.apps.docs/com.google.android.apps.docs.app.NewMainProxyActivity#24': {'text': 'Drive', 'desc': 'Work Drive', 'desc_on_row': False, 'enabled': True, 'actionClick': True}, 'app-com.google.android.documentsui/com.android.documentsui.LauncherActivity#24': {'text': 'Files', 'desc': 'Work Files', 'desc_on_row': False, 'enabled': True, 'actionClick': True}, 'app-com.google.android.gm/com.google.android.gm.ConversationListActivityGmail#24': {'text': 'Gmail', 'desc': 'Work Gmail', 'desc_on_row': False, 'enabled': True, 'actionClick': True}, 'app-com.google.android.googlequicksearchbox/com.google.android.googlequicksearchbox.SearchActivity#24': {'text': 'Google', 'desc': 'Work Google', 'desc_on_row': False, 'enabled': True, 'actionClick': True}, 'app-com.google.android.apps.maps/com.google.android.maps.MapsActivity#24': {'text': 'Maps', 'desc': 'Work Maps', 'desc_on_row': False, 'enabled': True, 'actionClick': True}, 'app-com.google.android.apps.messaging/com.google.android.apps.messaging.ui.ConversationListActivity#24': {'text': 'Messages', 'desc': 'Work Messages', 'desc_on_row': False, 'enabled': True, 'actionClick': True}, 'app-com.google.android.dialer/com.google.android.dialer.extensions.GoogleDialtactsActivity#24': {'text': 'Phone', 'desc': 'Work Phone', 'desc_on_row': False, 'enabled': True, 'actionClick': True}, 'app-com.google.android.apps.photos/com.google.android.apps.photos.home.HomeActivity#24': {'text': 'Photos', 'desc': 'Work Photos', 'desc_on_row': False, 'enabled': True, 'actionClick': True}, 'app-com.google.android.apps.safetyhub/com.google.android.apps.safetyhub.LauncherActivity#24': {'text': 'Safety', 'desc': 'Work Safety', 'desc_on_row': False, 'enabled': True, 'actionClick': True}, 'app-com.google.android.googlequicksearchbox/com.google.android.googlequicksearchbox.VoiceSearchActivity#24': {'text': 'Voice Search', 'desc': 'Work Voice Search', 'desc_on_row': False, 'enabled': True, 'actionClick': True}, 'app-com.google.android.youtube/com.google.android.youtube.app.honeycomb.Shell$HomeActivity#24': {'text': 'YouTube', 'desc': 'Work YouTube', 'desc_on_row': False, 'enabled': True, 'actionClick': True}, 'app-com.google.android.apps.youtube.music/com.google.android.apps.youtube.music.activities.MusicActivity#24': {'text': 'YT Music', 'desc': 'Work YT Music', 'desc_on_row': False, 'enabled': True, 'actionClick': True}}"
+   },
+   {
+    "name": "anunciadas con el perfil (getUserBadgedLabel)",
+    "ok": true,
+    "detail": "{'app-com.google.android.calendar': ('Work Calendar', 'Work Calendar'), 'app-com.android.camera2': ('Work Camera', 'Work Camera'), 'app-com.android.chrome': ('Work Chrome', 'Work Chrome')}"
+   },
+   {
+    "name": "la búsqueda las encuentra",
+    "ok": true,
+    "detail": "['app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A147#0', 'app-com.android.camera2/com.android.camera.CameraLauncher#0', 'app-com.android.camera2/com.android.camera.CameraLauncher#24']"
+   },
+   {
+    "name": "en pausa siguen en la lista",
+    "ok": true,
+    "detail": "['app-com.android.camera2/com.android.camera.CameraLauncher#24', 'app-com.android.chrome/com.google.android.apps.chrome.Main#24', 'app-com.google.android.apps.docs/com.google.android.apps.docs.app.NewMainProxyActivity#24', 'app-com.google.android.apps.maps/com.google.android.maps.MapsActivity#24', 'app-com.google.android.apps.messaging/com.google.android.apps.messaging.ui.ConversationListActivity#24', 'app-com.google.android.apps.photos/com.google.android.apps.photos.home.HomeActivity#24', 'app-com.google.android.apps.safetyhub/com.google.android.apps.safetyhub.LauncherActivity#24', 'app-com.google.android.apps.youtube.music/com.google.android.apps.youtube.music.activities.MusicActivity#24', 'app-com.google.android.calendar/com.android.calendar.AllInOneActivity#24', 'app-com.google.android.contacts/com.android.contacts.activities.PeopleActivity#24', 'app-com.google.android.deskclock/com.android.deskclock.DeskClock#24', 'app-com.google.android.dialer/com.google.android.dialer.extensions.GoogleDialtactsActivity#24', 'app-com.google.android.documentsui/com.android.documentsui.LauncherActivity#24', 'app-com.google.android.gm/com.google.android.gm.ConversationListActivityGmail#24', 'app-com.google.android.googlequicksearchbox/com.google.android.googlequicksearchbox.SearchActivity#24', 'app-com.google.android.googlequicksearchbox/com.google.android.googlequicksearchbox.VoiceSearchActivity#24', 'app-com.google.android.youtube/com.google.android.youtube.app.honeycomb.Shell$HomeActivity#24']"
+   },
+   {
+    "name": "en pausa, desactivadas",
+    "ok": true,
+    "detail": "{'app-com.google.android.calendar/com.android.calendar.AllInOneActivity#24': {'text': 'Calendar', 'desc': 'Se inhabilitó Work Calendar', 'desc_on_row': False, 'enabled': False, 'actionClick': False}, 'app-com.android.camera2/com.android.camera.CameraLauncher#24': {'text': 'Camera', 'desc': 'Se inhabilitó Work Camera', 'desc_on_row': False, 'enabled': False, 'actionClick': False}, 'app-com.android.chrome/com.google.android.apps.chrome.Main#24': {'text': 'Chrome', 'desc': 'Se inhabilitó Work Chrome', 'desc_on_row': False, 'enabled': False, 'actionClick': False}, 'app-com.google.android.deskclock/com.android.deskclock.DeskClock#24': {'text': 'Clock', 'desc': 'Se inhabilitó Work Clock', 'desc_on_row': False, 'enabled': False, 'actionClick': False}, 'app-com.google.android.contacts/com.android.contacts.activities.PeopleActivity#24': {'text': 'Contacts', 'desc': 'Se inhabilitó Work Contacts', 'desc_on_row': False, 'enabled': False, 'actionClick': False}, 'app-com.google.android.apps.docs/com.google.android.apps.docs.app.NewMainProxyActivity#24': {'text': 'Drive', 'desc': 'Se inhabilitó Work Drive', 'desc_on_row': False, 'enabled': False, 'actionClick': False}, 'app-com.google.android.documentsui/com.android.documentsui.LauncherActivity#24': {'text': 'Files', 'desc': 'Se inhabilitó Work Files', 'desc_on_row': False, 'enabled': False, 'actionClick': False}, 'app-com.google.android.gm/com.google.android.gm.ConversationListActivityGmail#24': {'text': 'Gmail', 'desc': 'Se inhabilitó Work Gmail', 'desc_on_row': False, 'enabled': False, 'actionClick': False}, 'app-com.google.android.googlequicksearchbox/com.google.android.googlequicksearchbox.SearchActivity#24': {'text': 'Google', 'desc': 'Se inhabilitó Work Google', 'desc_on_row': False, 'enabled': False, 'actionClick': False}, 'app-com.google.android.apps.maps/com.google.android.maps.MapsActivity#24': {'text': 'Maps', 'desc': 'Se inhabilitó Work Maps', 'desc_on_row': False, 'enabled': False, 'actionClick': False}, 'app-com.google.android.apps.messaging/com.google.android.apps.messaging.ui.ConversationListActivity#24': {'text': 'Messages', 'desc': 'Se inhabilitó Work Messages', 'desc_on_row': False, 'enabled': False, 'actionClick': False}, 'app-com.google.android.dialer/com.google.android.dialer.extensions.GoogleDialtactsActivity#24': {'text': 'Phone', 'desc': 'Se inhabilitó Work Phone', 'desc_on_row': False, 'enabled': False, 'actionClick': False}, 'app-com.google.android.apps.photos/com.google.android.apps.photos.home.HomeActivity#24': {'text': 'Photos', 'desc': 'Se inhabilitó Work Photos', 'desc_on_row': False, 'enabled': False, 'actionClick': False}, 'app-com.google.android.apps.safetyhub/com.google.android.apps.safetyhub.LauncherActivity#24': {'text': 'Safety', 'desc': 'Se inhabilitó Work Safety', 'desc_on_row': False, 'enabled': False, 'actionClick': False}, 'app-com.google.android.googlequicksearchbox/com.google.android.googlequicksearchbox.VoiceSearchActivity#24': {'text': 'Voice Search', 'desc': 'Se inhabilitó Work Voice Search', 'desc_on_row': False, 'enabled': False, 'actionClick': False}, 'app-com.google.android.youtube/com.google.android.youtube.app.honeycomb.Shell$HomeActivity#24': {'text': 'YouTube', 'desc': 'Se inhabilitó Work YouTube', 'desc_on_row': False, 'enabled': False, 'actionClick': False}, 'app-com.google.android.apps.youtube.music/com.google.android.apps.youtube.music.activities.MusicActivity#24': {'text': 'YT Music', 'desc': 'Se inhabilitó Work YT Music', 'desc_on_row': False, 'enabled': False, 'actionClick': False}}"
+   },
+   {
+    "name": "en pausa, «Se inhabilitó …» con el perfil (disabled_app_label)",
+    "ok": true,
+    "detail": "{'app-com.google.android.calendar': 'Se inhabilitó Work Calendar', 'app-com.android.camera2': 'Se inhabilitó Work Camera', 'app-com.android.chrome': 'Se inhabilitó Work Chrome'}"
+   },
+   {
+    "name": "en pausa, la búsqueda no las ofrece",
+    "ok": true,
+    "detail": "['app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A147#0', 'app-com.android.camera2/com.android.camera.CameraLauncher#0']"
+   },
+   {
+    "name": "reanudado, activas otra vez",
+    "ok": true,
+    "detail": "{'app-com.google.android.calendar/com.android.calendar.AllInOneActivity#24': {'text': 'Calendar', 'desc': 'Work Calendar', 'desc_on_row': False, 'enabled': True, 'actionClick': True}, 'app-com.android.camera2/com.android.camera.CameraLauncher#24': {'text': 'Camera', 'desc': 'Work Camera', 'desc_on_row': False, 'enabled': True, 'actionClick': True}, 'app-com.android.chrome/com.google.android.apps.chrome.Main#24': {'text': 'Chrome', 'desc': 'Work Chrome', 'desc_on_row': False, 'enabled': True, 'actionClick': True}, 'app-com.google.android.deskclock/com.android.deskclock.DeskClock#24': {'text': 'Clock', 'desc': 'Work Clock', 'desc_on_row': False, 'enabled': True, 'actionClick': True}, 'app-com.google.android.contacts/com.android.contacts.activities.PeopleActivity#24': {'text': 'Contacts', 'desc': 'Work Contacts', 'desc_on_row': False, 'enabled': True, 'actionClick': True}, 'app-com.google.android.apps.docs/com.google.android.apps.docs.app.NewMainProxyActivity#24': {'text': 'Drive', 'desc': 'Work Drive', 'desc_on_row': False, 'enabled': True, 'actionClick': True}, 'app-com.google.android.documentsui/com.android.documentsui.LauncherActivity#24': {'text': 'Files', 'desc': 'Work Files', 'desc_on_row': False, 'enabled': True, 'actionClick': True}, 'app-com.google.android.gm/com.google.android.gm.ConversationListActivityGmail#24': {'text': 'Gmail', 'desc': 'Work Gmail', 'desc_on_row': False, 'enabled': True, 'actionClick': True}, 'app-com.google.android.googlequicksearchbox/com.google.android.googlequicksearchbox.SearchActivity#24': {'text': 'Google', 'desc': 'Work Google', 'desc_on_row': False, 'enabled': True, 'actionClick': True}, 'app-com.google.android.apps.maps/com.google.android.maps.MapsActivity#24': {'text': 'Maps', 'desc': 'Work Maps', 'desc_on_row': False, 'enabled': True, 'actionClick': True}, 'app-com.google.android.apps.messaging/com.google.android.apps.messaging.ui.ConversationListActivity#24': {'text': 'Messages', 'desc': 'Work Messages', 'desc_on_row': False, 'enabled': True, 'actionClick': True}, 'app-com.google.android.dialer/com.google.android.dialer.extensions.GoogleDialtactsActivity#24': {'text': 'Phone', 'desc': 'Work Phone', 'desc_on_row': False, 'enabled': True, 'actionClick': True}, 'app-com.google.android.apps.photos/com.google.android.apps.photos.home.HomeActivity#24': {'text': 'Photos', 'desc': 'Work Photos', 'desc_on_row': False, 'enabled': True, 'actionClick': True}, 'app-com.google.android.apps.safetyhub/com.google.android.apps.safetyhub.LauncherActivity#24': {'text': 'Safety', 'desc': 'Work Safety', 'desc_on_row': False, 'enabled': True, 'actionClick': True}, 'app-com.google.android.googlequicksearchbox/com.google.android.googlequicksearchbox.VoiceSearchActivity#24': {'text': 'Voice Search', 'desc': 'Work Voice Search', 'desc_on_row': False, 'enabled': True, 'actionClick': True}, 'app-com.google.android.youtube/com.google.android.youtube.app.honeycomb.Shell$HomeActivity#24': {'text': 'YouTube', 'desc': 'Work YouTube', 'desc_on_row': False, 'enabled': True, 'actionClick': True}, 'app-com.google.android.apps.youtube.music/com.google.android.apps.youtube.music.activities.MusicActivity#24': {'text': 'YT Music', 'desc': 'Work YT Music', 'desc_on_row': False, 'enabled': True, 'actionClick': True}}"
+   },
+   {
+    "name": "reanudado, otra vez solo con el perfil",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "name": "reanudado, la búsqueda las encuentra",
+    "ok": true,
+    "detail": "['app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A147#0', 'app-com.android.camera2/com.android.camera.CameraLauncher#0', 'app-com.android.camera2/com.android.camera.CameraLauncher#24']"
+   },
+   {
+    "name": "tocarla abre la app en el perfil de trabajo",
+    "ok": true,
+    "detail": "com.android.camera2/com.android.camera.CameraLauncher"
+   },
+   {
+    "name": "al quitar el perfil desaparecen sus filas",
+    "ok": true,
+    "detail": "{}"
+   }
+  ],
+  "rust": [
+   {
+    "name": "lanzador del sistema",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "name": "aparecen las apps del perfil nuevo",
+    "ok": true,
+    "detail": "['com.android.camera2/com.android.camera.CameraLauncher', 'com.android.chrome/com.google.android.apps.chrome.Main', 'com.google.android.apps.docs/com.google.android.apps.docs.app.NewMainProxyActivity', 'com.google.android.apps.maps/com.google.android.maps.MapsActivity', 'com.google.android.apps.messaging/com.google.android.apps.messaging.ui.ConversationListActivity', 'com.google.android.apps.photos/com.google.android.apps.photos.home.HomeActivity', 'com.google.android.apps.safetyhub/com.google.android.apps.safetyhub.LauncherActivity', 'com.google.android.apps.youtube.music/com.google.android.apps.youtube.music.activities.MusicActivity', 'com.google.android.calendar/com.android.calendar.AllInOneActivity', 'com.google.android.contacts/com.android.contacts.activities.PeopleActivity', 'com.google.android.deskclock/com.android.deskclock.DeskClock', 'com.google.android.dialer/com.google.android.dialer.extensions.GoogleDialtactsActivity', 'com.google.android.documentsui/com.android.documentsui.LauncherActivity', 'com.google.android.gm/com.google.android.gm.ConversationListActivityGmail', 'com.google.android.googlequicksearchbox/com.google.android.googlequicksearchbox.SearchActivity', 'com.google.android.googlequicksearchbox/com.google.android.googlequicksearchbox.VoiceSearchActivity', 'com.google.android.youtube/com.google.android.youtube.app.honeycomb.Shell$HomeActivity'] ≠ ['com.android.camera2/com.android.camera.CameraLauncher', 'com.android.chrome/com.google.android.apps.chrome.Main', 'com.google.android.apps.docs/com.google.android.apps.docs.app.NewMainProxyActivity', 'com.google.android.apps.maps/com.google.android.maps.MapsActivity', 'com.google.android.apps.messaging/com.google.android.apps.messaging.ui.ConversationListActivity', 'com.google.android.apps.photos/com.google.android.apps.photos.home.HomeActivity', 'com.google.android.apps.safetyhub/com.google.android.apps.safetyhub.LauncherActivity', 'com.google.android.apps.youtube.music/com.google.android.apps.youtube.music.activities.MusicActivity', 'com.google.android.calendar/com.android.calendar.AllInOneActivity', 'com.google.android.contacts/com.android.contacts.activities.PeopleActivity', 'com.google.android.deskclock/com.android.deskclock.DeskClock', 'com.google.android.dialer/com.google.android.dialer.extensions.GoogleDialtactsActivity', 'com.google.android.documentsui/com.android.documentsui.LauncherActivity', 'com.google.android.gm/com.google.android.gm.ConversationListActivityGmail', 'com.google.android.googlequicksearchbox/com.google.android.googlequicksearchbox.SearchActivity', 'com.google.android.googlequicksearchbox/com.google.android.googlequicksearchbox.VoiceSearchActivity', 'com.google.android.youtube/com.google.android.youtube.app.honeycomb.Shell$HomeActivity']"
+   },
+   {
+    "name": "activas",
+    "ok": true,
+    "detail": "{'app-com.google.android.calendar/com.android.calendar.AllInOneActivity#25': {'text': 'Calendar', 'desc': 'Work Calendar', 'desc_on_row': True, 'enabled': True, 'actionClick': True}, 'app-com.android.camera2/com.android.camera.CameraLauncher#25': {'text': 'Camera', 'desc': 'Work Camera', 'desc_on_row': True, 'enabled': True, 'actionClick': True}, 'app-com.android.chrome/com.google.android.apps.chrome.Main#25': {'text': 'Chrome', 'desc': 'Work Chrome', 'desc_on_row': True, 'enabled': True, 'actionClick': True}, 'app-com.google.android.deskclock/com.android.deskclock.DeskClock#25': {'text': 'Clock', 'desc': 'Work Clock', 'desc_on_row': True, 'enabled': True, 'actionClick': True}, 'app-com.google.android.contacts/com.android.contacts.activities.PeopleActivity#25': {'text': 'Contacts', 'desc': 'Work Contacts', 'desc_on_row': True, 'enabled': True, 'actionClick': True}, 'app-com.google.android.apps.docs/com.google.android.apps.docs.app.NewMainProxyActivity#25': {'text': 'Drive', 'desc': 'Work Drive', 'desc_on_row': True, 'enabled': True, 'actionClick': True}, 'app-com.google.android.documentsui/com.android.documentsui.LauncherActivity#25': {'text': 'Files', 'desc': 'Work Files', 'desc_on_row': True, 'enabled': True, 'actionClick': True}, 'app-com.google.android.gm/com.google.android.gm.ConversationListActivityGmail#25': {'text': 'Gmail', 'desc': 'Work Gmail', 'desc_on_row': True, 'enabled': True, 'actionClick': True}, 'app-com.google.android.googlequicksearchbox/com.google.android.googlequicksearchbox.SearchActivity#25': {'text': 'Google', 'desc': 'Work Google', 'desc_on_row': True, 'enabled': True, 'actionClick': True}, 'app-com.google.android.apps.maps/com.google.android.maps.MapsActivity#25': {'text': 'Maps', 'desc': 'Work Maps', 'desc_on_row': True, 'enabled': True, 'actionClick': True}, 'app-com.google.android.apps.messaging/com.google.android.apps.messaging.ui.ConversationListActivity#25': {'text': 'Messages', 'desc': 'Work Messages', 'desc_on_row': True, 'enabled': True, 'actionClick': True}, 'app-com.google.android.dialer/com.google.android.dialer.extensions.GoogleDialtactsActivity#25': {'text': 'Phone', 'desc': 'Work Phone', 'desc_on_row': True, 'enabled': True, 'actionClick': True}, 'app-com.google.android.apps.photos/com.google.android.apps.photos.home.HomeActivity#25': {'text': 'Photos', 'desc': 'Work Photos', 'desc_on_row': True, 'enabled': True, 'actionClick': True}, 'app-com.google.android.apps.safetyhub/com.google.android.apps.safetyhub.LauncherActivity#25': {'text': 'Safety', 'desc': 'Work Safety', 'desc_on_row': True, 'enabled': True, 'actionClick': True}, 'app-com.google.android.googlequicksearchbox/com.google.android.googlequicksearchbox.VoiceSearchActivity#25': {'text': 'Voice Search', 'desc': 'Work Voice Search', 'desc_on_row': True, 'enabled': True, 'actionClick': True}, 'app-com.google.android.youtube/com.google.android.youtube.app.honeycomb.Shell$HomeActivity#25': {'text': 'YouTube', 'desc': 'Work YouTube', 'desc_on_row': True, 'enabled': True, 'actionClick': True}, 'app-com.google.android.apps.youtube.music/com.google.android.apps.youtube.music.activities.MusicActivity#25': {'text': 'YT Music', 'desc': 'Work YT Music', 'desc_on_row': True, 'enabled': True, 'actionClick': True}}"
+   },
+   {
+    "name": "anunciadas con el perfil (getUserBadgedLabel)",
+    "ok": true,
+    "detail": "{'app-com.google.android.calendar': ('Work Calendar', 'Work Calendar'), 'app-com.android.camera2': ('Work Camera', 'Work Camera'), 'app-com.android.chrome': ('Work Chrome', 'Work Chrome')}"
+   },
+   {
+    "name": "la búsqueda las encuentra",
+    "ok": true,
+    "detail": "['app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A147#0', 'app-com.android.camera2/com.android.camera.CameraLauncher#0', 'app-com.android.camera2/com.android.camera.CameraLauncher#25']"
+   },
+   {
+    "name": "en pausa siguen en la lista",
+    "ok": true,
+    "detail": "['app-com.android.camera2/com.android.camera.CameraLauncher#25', 'app-com.android.chrome/com.google.android.apps.chrome.Main#25', 'app-com.google.android.apps.docs/com.google.android.apps.docs.app.NewMainProxyActivity#25', 'app-com.google.android.apps.maps/com.google.android.maps.MapsActivity#25', 'app-com.google.android.apps.messaging/com.google.android.apps.messaging.ui.ConversationListActivity#25', 'app-com.google.android.apps.photos/com.google.android.apps.photos.home.HomeActivity#25', 'app-com.google.android.apps.safetyhub/com.google.android.apps.safetyhub.LauncherActivity#25', 'app-com.google.android.apps.youtube.music/com.google.android.apps.youtube.music.activities.MusicActivity#25', 'app-com.google.android.calendar/com.android.calendar.AllInOneActivity#25', 'app-com.google.android.contacts/com.android.contacts.activities.PeopleActivity#25', 'app-com.google.android.deskclock/com.android.deskclock.DeskClock#25', 'app-com.google.android.dialer/com.google.android.dialer.extensions.GoogleDialtactsActivity#25', 'app-com.google.android.documentsui/com.android.documentsui.LauncherActivity#25', 'app-com.google.android.gm/com.google.android.gm.ConversationListActivityGmail#25', 'app-com.google.android.googlequicksearchbox/com.google.android.googlequicksearchbox.SearchActivity#25', 'app-com.google.android.googlequicksearchbox/com.google.android.googlequicksearchbox.VoiceSearchActivity#25', 'app-com.google.android.youtube/com.google.android.youtube.app.honeycomb.Shell$HomeActivity#25']"
+   },
+   {
+    "name": "en pausa, desactivadas",
+    "ok": true,
+    "detail": "{'app-com.google.android.calendar/com.android.calendar.AllInOneActivity#25': {'text': 'Calendar', 'desc': 'Se inhabilitó Work Calendar', 'desc_on_row': True, 'enabled': False, 'actionClick': False}, 'app-com.android.camera2/com.android.camera.CameraLauncher#25': {'text': 'Camera', 'desc': 'Se inhabilitó Work Camera', 'desc_on_row': True, 'enabled': False, 'actionClick': False}, 'app-com.android.chrome/com.google.android.apps.chrome.Main#25': {'text': 'Chrome', 'desc': 'Se inhabilitó Work Chrome', 'desc_on_row': True, 'enabled': False, 'actionClick': False}, 'app-com.google.android.deskclock/com.android.deskclock.DeskClock#25': {'text': 'Clock', 'desc': 'Se inhabilitó Work Clock', 'desc_on_row': True, 'enabled': False, 'actionClick': False}, 'app-com.google.android.contacts/com.android.contacts.activities.PeopleActivity#25': {'text': 'Contacts', 'desc': 'Se inhabilitó Work Contacts', 'desc_on_row': True, 'enabled': False, 'actionClick': False}, 'app-com.google.android.apps.docs/com.google.android.apps.docs.app.NewMainProxyActivity#25': {'text': 'Drive', 'desc': 'Se inhabilitó Work Drive', 'desc_on_row': True, 'enabled': False, 'actionClick': False}, 'app-com.google.android.documentsui/com.android.documentsui.LauncherActivity#25': {'text': 'Files', 'desc': 'Se inhabilitó Work Files', 'desc_on_row': True, 'enabled': False, 'actionClick': False}, 'app-com.google.android.gm/com.google.android.gm.ConversationListActivityGmail#25': {'text': 'Gmail', 'desc': 'Se inhabilitó Work Gmail', 'desc_on_row': True, 'enabled': False, 'actionClick': False}, 'app-com.google.android.googlequicksearchbox/com.google.android.googlequicksearchbox.SearchActivity#25': {'text': 'Google', 'desc': 'Se inhabilitó Work Google', 'desc_on_row': True, 'enabled': False, 'actionClick': False}, 'app-com.google.android.apps.maps/com.google.android.maps.MapsActivity#25': {'text': 'Maps', 'desc': 'Se inhabilitó Work Maps', 'desc_on_row': True, 'enabled': False, 'actionClick': False}, 'app-com.google.android.apps.messaging/com.google.android.apps.messaging.ui.ConversationListActivity#25': {'text': 'Messages', 'desc': 'Se inhabilitó Work Messages', 'desc_on_row': True, 'enabled': False, 'actionClick': False}, 'app-com.google.android.dialer/com.google.android.dialer.extensions.GoogleDialtactsActivity#25': {'text': 'Phone', 'desc': 'Se inhabilitó Work Phone', 'desc_on_row': True, 'enabled': False, 'actionClick': False}, 'app-com.google.android.apps.photos/com.google.android.apps.photos.home.HomeActivity#25': {'text': 'Photos', 'desc': 'Se inhabilitó Work Photos', 'desc_on_row': True, 'enabled': False, 'actionClick': False}, 'app-com.google.android.apps.safetyhub/com.google.android.apps.safetyhub.LauncherActivity#25': {'text': 'Safety', 'desc': 'Se inhabilitó Work Safety', 'desc_on_row': True, 'enabled': False, 'actionClick': False}, 'app-com.google.android.googlequicksearchbox/com.google.android.googlequicksearchbox.VoiceSearchActivity#25': {'text': 'Voice Search', 'desc': 'Se inhabilitó Work Voice Search', 'desc_on_row': True, 'enabled': False, 'actionClick': False}, 'app-com.google.android.youtube/com.google.android.youtube.app.honeycomb.Shell$HomeActivity#25': {'text': 'YouTube', 'desc': 'Se inhabilitó Work YouTube', 'desc_on_row': True, 'enabled': False, 'actionClick': False}, 'app-com.google.android.apps.youtube.music/com.google.android.apps.youtube.music.activities.MusicActivity#25': {'text': 'YT Music', 'desc': 'Se inhabilitó Work YT Music', 'desc_on_row': True, 'enabled': False, 'actionClick': False}}"
+   },
+   {
+    "name": "en pausa, «Se inhabilitó …» con el perfil (disabled_app_label)",
+    "ok": true,
+    "detail": "{'app-com.google.android.calendar': 'Se inhabilitó Work Calendar', 'app-com.android.camera2': 'Se inhabilitó Work Camera', 'app-com.android.chrome': 'Se inhabilitó Work Chrome'}"
+   },
+   {
+    "name": "en pausa, la búsqueda no las ofrece",
+    "ok": true,
+    "detail": "['app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A147#0', 'app-com.android.camera2/com.android.camera.CameraLauncher#0']"
+   },
+   {
+    "name": "reanudado, activas otra vez",
+    "ok": true,
+    "detail": "{'app-com.google.android.calendar/com.android.calendar.AllInOneActivity#25': {'text': 'Calendar', 'desc': 'Work Calendar', 'desc_on_row': True, 'enabled': True, 'actionClick': True}, 'app-com.android.camera2/com.android.camera.CameraLauncher#25': {'text': 'Camera', 'desc': 'Work Camera', 'desc_on_row': True, 'enabled': True, 'actionClick': True}, 'app-com.android.chrome/com.google.android.apps.chrome.Main#25': {'text': 'Chrome', 'desc': 'Work Chrome', 'desc_on_row': True, 'enabled': True, 'actionClick': True}, 'app-com.google.android.deskclock/com.android.deskclock.DeskClock#25': {'text': 'Clock', 'desc': 'Work Clock', 'desc_on_row': True, 'enabled': True, 'actionClick': True}, 'app-com.google.android.contacts/com.android.contacts.activities.PeopleActivity#25': {'text': 'Contacts', 'desc': 'Work Contacts', 'desc_on_row': True, 'enabled': True, 'actionClick': True}, 'app-com.google.android.apps.docs/com.google.android.apps.docs.app.NewMainProxyActivity#25': {'text': 'Drive', 'desc': 'Work Drive', 'desc_on_row': True, 'enabled': True, 'actionClick': True}, 'app-com.google.android.documentsui/com.android.documentsui.LauncherActivity#25': {'text': 'Files', 'desc': 'Work Files', 'desc_on_row': True, 'enabled': True, 'actionClick': True}, 'app-com.google.android.gm/com.google.android.gm.ConversationListActivityGmail#25': {'text': 'Gmail', 'desc': 'Work Gmail', 'desc_on_row': True, 'enabled': True, 'actionClick': True}, 'app-com.google.android.googlequicksearchbox/com.google.android.googlequicksearchbox.SearchActivity#25': {'text': 'Google', 'desc': 'Work Google', 'desc_on_row': True, 'enabled': True, 'actionClick': True}, 'app-com.google.android.apps.maps/com.google.android.maps.MapsActivity#25': {'text': 'Maps', 'desc': 'Work Maps', 'desc_on_row': True, 'enabled': True, 'actionClick': True}, 'app-com.google.android.apps.messaging/com.google.android.apps.messaging.ui.ConversationListActivity#25': {'text': 'Messages', 'desc': 'Work Messages', 'desc_on_row': True, 'enabled': True, 'actionClick': True}, 'app-com.google.android.dialer/com.google.android.dialer.extensions.GoogleDialtactsActivity#25': {'text': 'Phone', 'desc': 'Work Phone', 'desc_on_row': True, 'enabled': True, 'actionClick': True}, 'app-com.google.android.apps.photos/com.google.android.apps.photos.home.HomeActivity#25': {'text': 'Photos', 'desc': 'Work Photos', 'desc_on_row': True, 'enabled': True, 'actionClick': True}, 'app-com.google.android.apps.safetyhub/com.google.android.apps.safetyhub.LauncherActivity#25': {'text': 'Safety', 'desc': 'Work Safety', 'desc_on_row': True, 'enabled': True, 'actionClick': True}, 'app-com.google.android.googlequicksearchbox/com.google.android.googlequicksearchbox.VoiceSearchActivity#25': {'text': 'Voice Search', 'desc': 'Work Voice Search', 'desc_on_row': True, 'enabled': True, 'actionClick': True}, 'app-com.google.android.youtube/com.google.android.youtube.app.honeycomb.Shell$HomeActivity#25': {'text': 'YouTube', 'desc': 'Work YouTube', 'desc_on_row': True, 'enabled': True, 'actionClick': True}, 'app-com.google.android.apps.youtube.music/com.google.android.apps.youtube.music.activities.MusicActivity#25': {'text': 'YT Music', 'desc': 'Work YT Music', 'desc_on_row': True, 'enabled': True, 'actionClick': True}}"
+   },
+   {
+    "name": "reanudado, otra vez solo con el perfil",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "name": "reanudado, la búsqueda las encuentra",
+    "ok": true,
+    "detail": "['app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A147#0', 'app-com.android.camera2/com.android.camera.CameraLauncher#0', 'app-com.android.camera2/com.android.camera.CameraLauncher#25']"
+   },
+   {
+    "name": "tocarla abre la app en el perfil de trabajo",
+    "ok": true,
+    "detail": "com.android.camera2/com.android.camera.CameraLauncher"
+   },
+   {
+    "name": "al quitar el perfil desaparecen sus filas",
+    "ok": true,
+    "detail": "{}"
+   }
+  ]
+ },
+ "records": {
+  "compose": {
+   "serial": "24",
+   "rows_active": {
+    "app-com.google.android.calendar/com.android.calendar.AllInOneActivity#24": {
+     "text": "Calendar",
+     "desc": "Work Calendar",
+     "desc_on_row": false,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.android.camera2/com.android.camera.CameraLauncher#24": {
+     "text": "Camera",
+     "desc": "Work Camera",
+     "desc_on_row": false,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.android.chrome/com.google.android.apps.chrome.Main#24": {
+     "text": "Chrome",
+     "desc": "Work Chrome",
+     "desc_on_row": false,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.deskclock/com.android.deskclock.DeskClock#24": {
+     "text": "Clock",
+     "desc": "Work Clock",
+     "desc_on_row": false,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.contacts/com.android.contacts.activities.PeopleActivity#24": {
+     "text": "Contacts",
+     "desc": "Work Contacts",
+     "desc_on_row": false,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.apps.docs/com.google.android.apps.docs.app.NewMainProxyActivity#24": {
+     "text": "Drive",
+     "desc": "Work Drive",
+     "desc_on_row": false,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.documentsui/com.android.documentsui.LauncherActivity#24": {
+     "text": "Files",
+     "desc": "Work Files",
+     "desc_on_row": false,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.gm/com.google.android.gm.ConversationListActivityGmail#24": {
+     "text": "Gmail",
+     "desc": "Work Gmail",
+     "desc_on_row": false,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.googlequicksearchbox/com.google.android.googlequicksearchbox.SearchActivity#24": {
+     "text": "Google",
+     "desc": "Work Google",
+     "desc_on_row": false,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.apps.maps/com.google.android.maps.MapsActivity#24": {
+     "text": "Maps",
+     "desc": "Work Maps",
+     "desc_on_row": false,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.apps.messaging/com.google.android.apps.messaging.ui.ConversationListActivity#24": {
+     "text": "Messages",
+     "desc": "Work Messages",
+     "desc_on_row": false,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.dialer/com.google.android.dialer.extensions.GoogleDialtactsActivity#24": {
+     "text": "Phone",
+     "desc": "Work Phone",
+     "desc_on_row": false,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.apps.photos/com.google.android.apps.photos.home.HomeActivity#24": {
+     "text": "Photos",
+     "desc": "Work Photos",
+     "desc_on_row": false,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.apps.safetyhub/com.google.android.apps.safetyhub.LauncherActivity#24": {
+     "text": "Safety",
+     "desc": "Work Safety",
+     "desc_on_row": false,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.googlequicksearchbox/com.google.android.googlequicksearchbox.VoiceSearchActivity#24": {
+     "text": "Voice Search",
+     "desc": "Work Voice Search",
+     "desc_on_row": false,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.youtube/com.google.android.youtube.app.honeycomb.Shell$HomeActivity#24": {
+     "text": "YouTube",
+     "desc": "Work YouTube",
+     "desc_on_row": false,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.apps.youtube.music/com.google.android.apps.youtube.music.activities.MusicActivity#24": {
+     "text": "YT Music",
+     "desc": "Work YT Music",
+     "desc_on_row": false,
+     "enabled": true,
+     "actionClick": true
+    }
+   },
+   "badged": {
+    "app-com.google.android.calendar/com.android.calendar.AllInOneActivity#24": "Work Calendar",
+    "app-com.android.camera2/com.android.camera.CameraLauncher#24": "Work Camera",
+    "app-com.android.chrome/com.google.android.apps.chrome.Main#24": "Work Chrome",
+    "app-com.google.android.deskclock/com.android.deskclock.DeskClock#24": "Work Clock",
+    "app-com.google.android.contacts/com.android.contacts.activities.PeopleActivity#24": "Work Contacts",
+    "app-com.google.android.apps.docs/com.google.android.apps.docs.app.NewMainProxyActivity#24": "Work Drive",
+    "app-com.google.android.documentsui/com.android.documentsui.LauncherActivity#24": "Work Files",
+    "app-com.google.android.gm/com.google.android.gm.ConversationListActivityGmail#24": "Work Gmail",
+    "app-com.google.android.googlequicksearchbox/com.google.android.googlequicksearchbox.SearchActivity#24": "Work Google",
+    "app-com.google.android.apps.maps/com.google.android.maps.MapsActivity#24": "Work Maps",
+    "app-com.google.android.apps.messaging/com.google.android.apps.messaging.ui.ConversationListActivity#24": "Work Messages",
+    "app-com.google.android.dialer/com.google.android.dialer.extensions.GoogleDialtactsActivity#24": "Work Phone",
+    "app-com.google.android.apps.photos/com.google.android.apps.photos.home.HomeActivity#24": "Work Photos",
+    "app-com.google.android.apps.safetyhub/com.google.android.apps.safetyhub.LauncherActivity#24": "Work Safety",
+    "app-com.google.android.googlequicksearchbox/com.google.android.googlequicksearchbox.VoiceSearchActivity#24": "Work Voice Search",
+    "app-com.google.android.youtube/com.google.android.youtube.app.honeycomb.Shell$HomeActivity#24": "Work YouTube",
+    "app-com.google.android.apps.youtube.music/com.google.android.apps.youtube.music.activities.MusicActivity#24": "Work YT Music"
+   },
+   "search_active": [
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A147#0",
+    "app-com.android.camera2/com.android.camera.CameraLauncher#0",
+    "app-com.android.camera2/com.android.camera.CameraLauncher#24"
+   ],
+   "quiet_on": "changed=true now=true",
+   "rows_paused": {
+    "app-com.google.android.calendar/com.android.calendar.AllInOneActivity#24": {
+     "text": "Calendar",
+     "desc": "Se inhabilitó Work Calendar",
+     "desc_on_row": false,
+     "enabled": false,
+     "actionClick": false
+    },
+    "app-com.android.camera2/com.android.camera.CameraLauncher#24": {
+     "text": "Camera",
+     "desc": "Se inhabilitó Work Camera",
+     "desc_on_row": false,
+     "enabled": false,
+     "actionClick": false
+    },
+    "app-com.android.chrome/com.google.android.apps.chrome.Main#24": {
+     "text": "Chrome",
+     "desc": "Se inhabilitó Work Chrome",
+     "desc_on_row": false,
+     "enabled": false,
+     "actionClick": false
+    },
+    "app-com.google.android.deskclock/com.android.deskclock.DeskClock#24": {
+     "text": "Clock",
+     "desc": "Se inhabilitó Work Clock",
+     "desc_on_row": false,
+     "enabled": false,
+     "actionClick": false
+    },
+    "app-com.google.android.contacts/com.android.contacts.activities.PeopleActivity#24": {
+     "text": "Contacts",
+     "desc": "Se inhabilitó Work Contacts",
+     "desc_on_row": false,
+     "enabled": false,
+     "actionClick": false
+    },
+    "app-com.google.android.apps.docs/com.google.android.apps.docs.app.NewMainProxyActivity#24": {
+     "text": "Drive",
+     "desc": "Se inhabilitó Work Drive",
+     "desc_on_row": false,
+     "enabled": false,
+     "actionClick": false
+    },
+    "app-com.google.android.documentsui/com.android.documentsui.LauncherActivity#24": {
+     "text": "Files",
+     "desc": "Se inhabilitó Work Files",
+     "desc_on_row": false,
+     "enabled": false,
+     "actionClick": false
+    },
+    "app-com.google.android.gm/com.google.android.gm.ConversationListActivityGmail#24": {
+     "text": "Gmail",
+     "desc": "Se inhabilitó Work Gmail",
+     "desc_on_row": false,
+     "enabled": false,
+     "actionClick": false
+    },
+    "app-com.google.android.googlequicksearchbox/com.google.android.googlequicksearchbox.SearchActivity#24": {
+     "text": "Google",
+     "desc": "Se inhabilitó Work Google",
+     "desc_on_row": false,
+     "enabled": false,
+     "actionClick": false
+    },
+    "app-com.google.android.apps.maps/com.google.android.maps.MapsActivity#24": {
+     "text": "Maps",
+     "desc": "Se inhabilitó Work Maps",
+     "desc_on_row": false,
+     "enabled": false,
+     "actionClick": false
+    },
+    "app-com.google.android.apps.messaging/com.google.android.apps.messaging.ui.ConversationListActivity#24": {
+     "text": "Messages",
+     "desc": "Se inhabilitó Work Messages",
+     "desc_on_row": false,
+     "enabled": false,
+     "actionClick": false
+    },
+    "app-com.google.android.dialer/com.google.android.dialer.extensions.GoogleDialtactsActivity#24": {
+     "text": "Phone",
+     "desc": "Se inhabilitó Work Phone",
+     "desc_on_row": false,
+     "enabled": false,
+     "actionClick": false
+    },
+    "app-com.google.android.apps.photos/com.google.android.apps.photos.home.HomeActivity#24": {
+     "text": "Photos",
+     "desc": "Se inhabilitó Work Photos",
+     "desc_on_row": false,
+     "enabled": false,
+     "actionClick": false
+    },
+    "app-com.google.android.apps.safetyhub/com.google.android.apps.safetyhub.LauncherActivity#24": {
+     "text": "Safety",
+     "desc": "Se inhabilitó Work Safety",
+     "desc_on_row": false,
+     "enabled": false,
+     "actionClick": false
+    },
+    "app-com.google.android.googlequicksearchbox/com.google.android.googlequicksearchbox.VoiceSearchActivity#24": {
+     "text": "Voice Search",
+     "desc": "Se inhabilitó Work Voice Search",
+     "desc_on_row": false,
+     "enabled": false,
+     "actionClick": false
+    },
+    "app-com.google.android.youtube/com.google.android.youtube.app.honeycomb.Shell$HomeActivity#24": {
+     "text": "YouTube",
+     "desc": "Se inhabilitó Work YouTube",
+     "desc_on_row": false,
+     "enabled": false,
+     "actionClick": false
+    },
+    "app-com.google.android.apps.youtube.music/com.google.android.apps.youtube.music.activities.MusicActivity#24": {
+     "text": "YT Music",
+     "desc": "Se inhabilitó Work YT Music",
+     "desc_on_row": false,
+     "enabled": false,
+     "actionClick": false
+    }
+   },
+   "search_paused": [
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A147#0",
+    "app-com.android.camera2/com.android.camera.CameraLauncher#0"
+   ],
+   "quiet_off": "changed=true now=false",
+   "rows_resumed": {
+    "app-com.google.android.calendar/com.android.calendar.AllInOneActivity#24": {
+     "text": "Calendar",
+     "desc": "Work Calendar",
+     "desc_on_row": false,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.android.camera2/com.android.camera.CameraLauncher#24": {
+     "text": "Camera",
+     "desc": "Work Camera",
+     "desc_on_row": false,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.android.chrome/com.google.android.apps.chrome.Main#24": {
+     "text": "Chrome",
+     "desc": "Work Chrome",
+     "desc_on_row": false,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.deskclock/com.android.deskclock.DeskClock#24": {
+     "text": "Clock",
+     "desc": "Work Clock",
+     "desc_on_row": false,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.contacts/com.android.contacts.activities.PeopleActivity#24": {
+     "text": "Contacts",
+     "desc": "Work Contacts",
+     "desc_on_row": false,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.apps.docs/com.google.android.apps.docs.app.NewMainProxyActivity#24": {
+     "text": "Drive",
+     "desc": "Work Drive",
+     "desc_on_row": false,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.documentsui/com.android.documentsui.LauncherActivity#24": {
+     "text": "Files",
+     "desc": "Work Files",
+     "desc_on_row": false,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.gm/com.google.android.gm.ConversationListActivityGmail#24": {
+     "text": "Gmail",
+     "desc": "Work Gmail",
+     "desc_on_row": false,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.googlequicksearchbox/com.google.android.googlequicksearchbox.SearchActivity#24": {
+     "text": "Google",
+     "desc": "Work Google",
+     "desc_on_row": false,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.apps.maps/com.google.android.maps.MapsActivity#24": {
+     "text": "Maps",
+     "desc": "Work Maps",
+     "desc_on_row": false,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.apps.messaging/com.google.android.apps.messaging.ui.ConversationListActivity#24": {
+     "text": "Messages",
+     "desc": "Work Messages",
+     "desc_on_row": false,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.dialer/com.google.android.dialer.extensions.GoogleDialtactsActivity#24": {
+     "text": "Phone",
+     "desc": "Work Phone",
+     "desc_on_row": false,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.apps.photos/com.google.android.apps.photos.home.HomeActivity#24": {
+     "text": "Photos",
+     "desc": "Work Photos",
+     "desc_on_row": false,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.apps.safetyhub/com.google.android.apps.safetyhub.LauncherActivity#24": {
+     "text": "Safety",
+     "desc": "Work Safety",
+     "desc_on_row": false,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.googlequicksearchbox/com.google.android.googlequicksearchbox.VoiceSearchActivity#24": {
+     "text": "Voice Search",
+     "desc": "Work Voice Search",
+     "desc_on_row": false,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.youtube/com.google.android.youtube.app.honeycomb.Shell$HomeActivity#24": {
+     "text": "YouTube",
+     "desc": "Work YouTube",
+     "desc_on_row": false,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.apps.youtube.music/com.google.android.apps.youtube.music.activities.MusicActivity#24": {
+     "text": "YT Music",
+     "desc": "Work YT Music",
+     "desc_on_row": false,
+     "enabled": true,
+     "actionClick": true
+    }
+   },
+   "search_resumed": [
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A147#0",
+    "app-com.android.camera2/com.android.camera.CameraLauncher#0",
+    "app-com.android.camera2/com.android.camera.CameraLauncher#24"
+   ]
+  },
+  "rust": {
+   "serial": "25",
+   "rows_active": {
+    "app-com.google.android.calendar/com.android.calendar.AllInOneActivity#25": {
+     "text": "Calendar",
+     "desc": "Work Calendar",
+     "desc_on_row": true,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.android.camera2/com.android.camera.CameraLauncher#25": {
+     "text": "Camera",
+     "desc": "Work Camera",
+     "desc_on_row": true,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.android.chrome/com.google.android.apps.chrome.Main#25": {
+     "text": "Chrome",
+     "desc": "Work Chrome",
+     "desc_on_row": true,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.deskclock/com.android.deskclock.DeskClock#25": {
+     "text": "Clock",
+     "desc": "Work Clock",
+     "desc_on_row": true,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.contacts/com.android.contacts.activities.PeopleActivity#25": {
+     "text": "Contacts",
+     "desc": "Work Contacts",
+     "desc_on_row": true,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.apps.docs/com.google.android.apps.docs.app.NewMainProxyActivity#25": {
+     "text": "Drive",
+     "desc": "Work Drive",
+     "desc_on_row": true,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.documentsui/com.android.documentsui.LauncherActivity#25": {
+     "text": "Files",
+     "desc": "Work Files",
+     "desc_on_row": true,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.gm/com.google.android.gm.ConversationListActivityGmail#25": {
+     "text": "Gmail",
+     "desc": "Work Gmail",
+     "desc_on_row": true,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.googlequicksearchbox/com.google.android.googlequicksearchbox.SearchActivity#25": {
+     "text": "Google",
+     "desc": "Work Google",
+     "desc_on_row": true,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.apps.maps/com.google.android.maps.MapsActivity#25": {
+     "text": "Maps",
+     "desc": "Work Maps",
+     "desc_on_row": true,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.apps.messaging/com.google.android.apps.messaging.ui.ConversationListActivity#25": {
+     "text": "Messages",
+     "desc": "Work Messages",
+     "desc_on_row": true,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.dialer/com.google.android.dialer.extensions.GoogleDialtactsActivity#25": {
+     "text": "Phone",
+     "desc": "Work Phone",
+     "desc_on_row": true,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.apps.photos/com.google.android.apps.photos.home.HomeActivity#25": {
+     "text": "Photos",
+     "desc": "Work Photos",
+     "desc_on_row": true,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.apps.safetyhub/com.google.android.apps.safetyhub.LauncherActivity#25": {
+     "text": "Safety",
+     "desc": "Work Safety",
+     "desc_on_row": true,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.googlequicksearchbox/com.google.android.googlequicksearchbox.VoiceSearchActivity#25": {
+     "text": "Voice Search",
+     "desc": "Work Voice Search",
+     "desc_on_row": true,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.youtube/com.google.android.youtube.app.honeycomb.Shell$HomeActivity#25": {
+     "text": "YouTube",
+     "desc": "Work YouTube",
+     "desc_on_row": true,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.apps.youtube.music/com.google.android.apps.youtube.music.activities.MusicActivity#25": {
+     "text": "YT Music",
+     "desc": "Work YT Music",
+     "desc_on_row": true,
+     "enabled": true,
+     "actionClick": true
+    }
+   },
+   "badged": {
+    "app-com.google.android.calendar/com.android.calendar.AllInOneActivity#25": "Work Calendar",
+    "app-com.android.camera2/com.android.camera.CameraLauncher#25": "Work Camera",
+    "app-com.android.chrome/com.google.android.apps.chrome.Main#25": "Work Chrome",
+    "app-com.google.android.deskclock/com.android.deskclock.DeskClock#25": "Work Clock",
+    "app-com.google.android.contacts/com.android.contacts.activities.PeopleActivity#25": "Work Contacts",
+    "app-com.google.android.apps.docs/com.google.android.apps.docs.app.NewMainProxyActivity#25": "Work Drive",
+    "app-com.google.android.documentsui/com.android.documentsui.LauncherActivity#25": "Work Files",
+    "app-com.google.android.gm/com.google.android.gm.ConversationListActivityGmail#25": "Work Gmail",
+    "app-com.google.android.googlequicksearchbox/com.google.android.googlequicksearchbox.SearchActivity#25": "Work Google",
+    "app-com.google.android.apps.maps/com.google.android.maps.MapsActivity#25": "Work Maps",
+    "app-com.google.android.apps.messaging/com.google.android.apps.messaging.ui.ConversationListActivity#25": "Work Messages",
+    "app-com.google.android.dialer/com.google.android.dialer.extensions.GoogleDialtactsActivity#25": "Work Phone",
+    "app-com.google.android.apps.photos/com.google.android.apps.photos.home.HomeActivity#25": "Work Photos",
+    "app-com.google.android.apps.safetyhub/com.google.android.apps.safetyhub.LauncherActivity#25": "Work Safety",
+    "app-com.google.android.googlequicksearchbox/com.google.android.googlequicksearchbox.VoiceSearchActivity#25": "Work Voice Search",
+    "app-com.google.android.youtube/com.google.android.youtube.app.honeycomb.Shell$HomeActivity#25": "Work YouTube",
+    "app-com.google.android.apps.youtube.music/com.google.android.apps.youtube.music.activities.MusicActivity#25": "Work YT Music"
+   },
+   "search_active": [
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A147#0",
+    "app-com.android.camera2/com.android.camera.CameraLauncher#0",
+    "app-com.android.camera2/com.android.camera.CameraLauncher#25"
+   ],
+   "quiet_on": "changed=true now=true",
+   "rows_paused": {
+    "app-com.google.android.calendar/com.android.calendar.AllInOneActivity#25": {
+     "text": "Calendar",
+     "desc": "Se inhabilitó Work Calendar",
+     "desc_on_row": true,
+     "enabled": false,
+     "actionClick": false
+    },
+    "app-com.android.camera2/com.android.camera.CameraLauncher#25": {
+     "text": "Camera",
+     "desc": "Se inhabilitó Work Camera",
+     "desc_on_row": true,
+     "enabled": false,
+     "actionClick": false
+    },
+    "app-com.android.chrome/com.google.android.apps.chrome.Main#25": {
+     "text": "Chrome",
+     "desc": "Se inhabilitó Work Chrome",
+     "desc_on_row": true,
+     "enabled": false,
+     "actionClick": false
+    },
+    "app-com.google.android.deskclock/com.android.deskclock.DeskClock#25": {
+     "text": "Clock",
+     "desc": "Se inhabilitó Work Clock",
+     "desc_on_row": true,
+     "enabled": false,
+     "actionClick": false
+    },
+    "app-com.google.android.contacts/com.android.contacts.activities.PeopleActivity#25": {
+     "text": "Contacts",
+     "desc": "Se inhabilitó Work Contacts",
+     "desc_on_row": true,
+     "enabled": false,
+     "actionClick": false
+    },
+    "app-com.google.android.apps.docs/com.google.android.apps.docs.app.NewMainProxyActivity#25": {
+     "text": "Drive",
+     "desc": "Se inhabilitó Work Drive",
+     "desc_on_row": true,
+     "enabled": false,
+     "actionClick": false
+    },
+    "app-com.google.android.documentsui/com.android.documentsui.LauncherActivity#25": {
+     "text": "Files",
+     "desc": "Se inhabilitó Work Files",
+     "desc_on_row": true,
+     "enabled": false,
+     "actionClick": false
+    },
+    "app-com.google.android.gm/com.google.android.gm.ConversationListActivityGmail#25": {
+     "text": "Gmail",
+     "desc": "Se inhabilitó Work Gmail",
+     "desc_on_row": true,
+     "enabled": false,
+     "actionClick": false
+    },
+    "app-com.google.android.googlequicksearchbox/com.google.android.googlequicksearchbox.SearchActivity#25": {
+     "text": "Google",
+     "desc": "Se inhabilitó Work Google",
+     "desc_on_row": true,
+     "enabled": false,
+     "actionClick": false
+    },
+    "app-com.google.android.apps.maps/com.google.android.maps.MapsActivity#25": {
+     "text": "Maps",
+     "desc": "Se inhabilitó Work Maps",
+     "desc_on_row": true,
+     "enabled": false,
+     "actionClick": false
+    },
+    "app-com.google.android.apps.messaging/com.google.android.apps.messaging.ui.ConversationListActivity#25": {
+     "text": "Messages",
+     "desc": "Se inhabilitó Work Messages",
+     "desc_on_row": true,
+     "enabled": false,
+     "actionClick": false
+    },
+    "app-com.google.android.dialer/com.google.android.dialer.extensions.GoogleDialtactsActivity#25": {
+     "text": "Phone",
+     "desc": "Se inhabilitó Work Phone",
+     "desc_on_row": true,
+     "enabled": false,
+     "actionClick": false
+    },
+    "app-com.google.android.apps.photos/com.google.android.apps.photos.home.HomeActivity#25": {
+     "text": "Photos",
+     "desc": "Se inhabilitó Work Photos",
+     "desc_on_row": true,
+     "enabled": false,
+     "actionClick": false
+    },
+    "app-com.google.android.apps.safetyhub/com.google.android.apps.safetyhub.LauncherActivity#25": {
+     "text": "Safety",
+     "desc": "Se inhabilitó Work Safety",
+     "desc_on_row": true,
+     "enabled": false,
+     "actionClick": false
+    },
+    "app-com.google.android.googlequicksearchbox/com.google.android.googlequicksearchbox.VoiceSearchActivity#25": {
+     "text": "Voice Search",
+     "desc": "Se inhabilitó Work Voice Search",
+     "desc_on_row": true,
+     "enabled": false,
+     "actionClick": false
+    },
+    "app-com.google.android.youtube/com.google.android.youtube.app.honeycomb.Shell$HomeActivity#25": {
+     "text": "YouTube",
+     "desc": "Se inhabilitó Work YouTube",
+     "desc_on_row": true,
+     "enabled": false,
+     "actionClick": false
+    },
+    "app-com.google.android.apps.youtube.music/com.google.android.apps.youtube.music.activities.MusicActivity#25": {
+     "text": "YT Music",
+     "desc": "Se inhabilitó Work YT Music",
+     "desc_on_row": true,
+     "enabled": false,
+     "actionClick": false
+    }
+   },
+   "search_paused": [
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A147#0",
+    "app-com.android.camera2/com.android.camera.CameraLauncher#0"
+   ],
+   "quiet_off": "changed=true now=false",
+   "rows_resumed": {
+    "app-com.google.android.calendar/com.android.calendar.AllInOneActivity#25": {
+     "text": "Calendar",
+     "desc": "Work Calendar",
+     "desc_on_row": true,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.android.camera2/com.android.camera.CameraLauncher#25": {
+     "text": "Camera",
+     "desc": "Work Camera",
+     "desc_on_row": true,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.android.chrome/com.google.android.apps.chrome.Main#25": {
+     "text": "Chrome",
+     "desc": "Work Chrome",
+     "desc_on_row": true,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.deskclock/com.android.deskclock.DeskClock#25": {
+     "text": "Clock",
+     "desc": "Work Clock",
+     "desc_on_row": true,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.contacts/com.android.contacts.activities.PeopleActivity#25": {
+     "text": "Contacts",
+     "desc": "Work Contacts",
+     "desc_on_row": true,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.apps.docs/com.google.android.apps.docs.app.NewMainProxyActivity#25": {
+     "text": "Drive",
+     "desc": "Work Drive",
+     "desc_on_row": true,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.documentsui/com.android.documentsui.LauncherActivity#25": {
+     "text": "Files",
+     "desc": "Work Files",
+     "desc_on_row": true,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.gm/com.google.android.gm.ConversationListActivityGmail#25": {
+     "text": "Gmail",
+     "desc": "Work Gmail",
+     "desc_on_row": true,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.googlequicksearchbox/com.google.android.googlequicksearchbox.SearchActivity#25": {
+     "text": "Google",
+     "desc": "Work Google",
+     "desc_on_row": true,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.apps.maps/com.google.android.maps.MapsActivity#25": {
+     "text": "Maps",
+     "desc": "Work Maps",
+     "desc_on_row": true,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.apps.messaging/com.google.android.apps.messaging.ui.ConversationListActivity#25": {
+     "text": "Messages",
+     "desc": "Work Messages",
+     "desc_on_row": true,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.dialer/com.google.android.dialer.extensions.GoogleDialtactsActivity#25": {
+     "text": "Phone",
+     "desc": "Work Phone",
+     "desc_on_row": true,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.apps.photos/com.google.android.apps.photos.home.HomeActivity#25": {
+     "text": "Photos",
+     "desc": "Work Photos",
+     "desc_on_row": true,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.apps.safetyhub/com.google.android.apps.safetyhub.LauncherActivity#25": {
+     "text": "Safety",
+     "desc": "Work Safety",
+     "desc_on_row": true,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.googlequicksearchbox/com.google.android.googlequicksearchbox.VoiceSearchActivity#25": {
+     "text": "Voice Search",
+     "desc": "Work Voice Search",
+     "desc_on_row": true,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.youtube/com.google.android.youtube.app.honeycomb.Shell$HomeActivity#25": {
+     "text": "YouTube",
+     "desc": "Work YouTube",
+     "desc_on_row": true,
+     "enabled": true,
+     "actionClick": true
+    },
+    "app-com.google.android.apps.youtube.music/com.google.android.apps.youtube.music.activities.MusicActivity#25": {
+     "text": "YT Music",
+     "desc": "Work YT Music",
+     "desc_on_row": true,
+     "enabled": true,
+     "actionClick": true
+    }
+   },
+   "search_resumed": [
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A147#0",
+    "app-com.android.camera2/com.android.camera.CameraLauncher#0",
+    "app-com.android.camera2/com.android.camera.CameraLauncher#25"
+   ]
+  }
+ },
+ "failures": []
+}

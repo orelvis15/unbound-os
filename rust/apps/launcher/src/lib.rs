@@ -449,35 +449,40 @@ fn header(ui: &mut Ui<Msg>, tag: &'static str, text: &str) {
 /// de `padding` en Compose); la interior, el relleno.
 fn app_row(ui: &mut Ui<Msg>, app: &AppEntry, favorite: bool, tag_prefix: &str) {
     let id = app.id();
-    ui.row("row", |ui| {
-        ui.row("content", |ui| {
-            ui.image("icon", app.icon_key())
-                .modifier(Modifier::new().size(48.0, 48.0));
-            ui.text("label", app.label.clone())
-                .style(TextStyle::Body)
-                .max_lines(1)
-                .modifier(
-                    Modifier::new()
-                        .weight(1.0)
-                        .padding_each(16.0, 0.0, 0.0, 0.0),
-                );
+    let row = ui
+        .row("row", |ui| {
+            ui.row("content", |ui| {
+                ui.image("icon", app.icon_key())
+                    .modifier(Modifier::new().size(48.0, 48.0));
+                ui.text("label", app.label.clone())
+                    .style(TextStyle::Body)
+                    .max_lines(1)
+                    .modifier(
+                        Modifier::new()
+                            .weight(1.0)
+                            .padding_each(16.0, 0.0, 0.0, 0.0),
+                    );
+            })
+            .modifier(Modifier::new().fill_max_size().padding_xy(16.0, 0.0))
+            .vertical(Vertical::CenterVertically);
         })
-        .modifier(Modifier::new().fill_max_size().padding_xy(16.0, 0.0))
-        .vertical(Vertical::CenterVertically);
-    })
-    .modifier(Modifier::new().fill_max_width().height(64.0))
-    .enabled(app.enabled)
-    .on_click(Msg::Open(id.clone()))
-    .on_long_click(Msg::ToggleFavorite(id))
-    .long_click_label(if favorite {
-        strings::REMOVE_FAVORITE
-    } else {
-        strings::ADD_FAVORITE
-    })
-    .test_tag(format!(
-        "{tag_prefix}{}/{}#{}",
-        app.package, app.class, app.serial
-    ));
+        .modifier(Modifier::new().fill_max_width().height(64.0))
+        .enabled(app.enabled)
+        .on_click(Msg::Open(id.clone()))
+        .on_long_click(Msg::ToggleFavorite(id))
+        .long_click_label(if favorite {
+            strings::REMOVE_FAVORITE
+        } else {
+            strings::ADD_FAVORITE
+        })
+        .test_tag(format!(
+            "{tag_prefix}{}/{}#{}",
+            app.package, app.class, app.serial
+        ));
+    // Apps de otro perfil o en pausa: «… de trabajo», «Se inhabilitó …».
+    if let Some(d) = app.description() {
+        row.description(d);
+    }
 }
 
 unbound_ui_android::export_app!(Launcher);

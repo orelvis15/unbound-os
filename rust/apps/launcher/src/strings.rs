@@ -16,6 +16,12 @@ pub const REMOVE_FAVORITE: &str = "Quitar de favoritas";
 /// Propio: acceso a la elección de lanzador del sistema.
 pub const CHOOSE_LAUNCHER: &str = "Elegir otro lanzador";
 
+/// `disabled_app_label`: lo que anuncia `BubbleTextView.applyLabel` de una
+/// app desactivada (perfil en pausa).
+pub fn disabled_app(name: &str) -> String {
+    format!("Se inhabilitó {name}")
+}
+
 /// `all_apps_no_search_results`.
 pub fn no_results(query: &str) -> String {
     format!("No hay apps que coincidan con \"{query}\"")
