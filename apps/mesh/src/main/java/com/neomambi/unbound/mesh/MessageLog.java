@@ -73,6 +73,24 @@ final class MessageLog {
         return new ArrayList<>(load(contactId));
     }
 
+    /** Historial de un contacto con el formato del fichero (IUnboundMesh.getConversationJson). */
+    synchronized String json(String contactId) {
+        try {
+            return toJson(load(contactId)).toString();
+        } catch (JSONException e) {
+            return "[]";
+        }
+    }
+
+    private static JSONArray toJson(List<Entry> list) throws JSONException {
+        JSONArray a = new JSONArray();
+        for (Entry e : list) {
+            a.put(new JSONObject().put("id", e.id).put("out", e.outgoing).put("text", e.text)
+                    .put("at", e.at).put("state", e.state));
+        }
+        return a;
+    }
+
     void incoming(String contactId, String messageId, byte[] body, long sentAt) {
         add(contactId, new Entry(messageId, false, new String(body, StandardCharsets.UTF_8), sentAt, 0));
     }
@@ -175,11 +193,7 @@ final class MessageLog {
             return;
         }
         try {
-            JSONArray a = new JSONArray();
-            for (Entry e : list) {
-                a.put(new JSONObject().put("id", e.id).put("out", e.outgoing).put("text", e.text)
-                        .put("at", e.at).put("state", e.state));
-            }
+            JSONArray a = toJson(list);
             File tmp = new File(dir, f.getName() + ".tmp");
             Files.write(tmp.toPath(), a.toString().getBytes(StandardCharsets.UTF_8));
             Files.move(tmp.toPath(), f.toPath(), StandardCopyOption.REPLACE_EXISTING,

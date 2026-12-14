@@ -1,0 +1,16 @@
+[package]
+name = "unbound-app-mesh"
+description = "APP-7: mensajes locales por la malla (pantallas de apps/mesh en Rust)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+unbound-ui = { path = "../../ui/core" }
+unbound-ui-android = { path = "../../ui/android" }
+unbound-qr = { path = "../../qr" }
+serde_json = "1"

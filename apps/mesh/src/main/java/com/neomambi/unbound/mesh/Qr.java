@@ -43,6 +43,38 @@ final class Qr {
         }
     }
 
+    /** Lado máximo al decodificar: no agota la memoria en teléfonos de 2 GB. */
+    static final int MAX_SIDE = 2000;
+
+    /**
+     * Imagen en memoria reducida a ≤ {@link #MAX_SIDE} px, como hace
+     * MeshActivity con la elegida en el selector; {@code null} si es ilegible.
+     */
+    static Bitmap decodeImage(byte[] data) {
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 28) {
+                return android.graphics.ImageDecoder.decodeBitmap(
+                        android.graphics.ImageDecoder.createSource(java.nio.ByteBuffer.wrap(data)),
+                        (decoder, info, src) -> {
+                            decoder.setAllocator(android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE);
+                            int max = Math.max(info.getSize().getWidth(), info.getSize().getHeight());
+                            if (max > MAX_SIDE) {
+                                decoder.setTargetSampleSize(max / MAX_SIDE + 1);
+                            }
+                        });
+            }
+            android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+            o.inJustDecodeBounds = true;
+            android.graphics.BitmapFactory.decodeByteArray(data, 0, data.length, o);
+            int max = Math.max(o.outWidth, o.outHeight);
+            o = new android.graphics.BitmapFactory.Options();
+            o.inSampleSize = max > MAX_SIDE ? max / MAX_SIDE + 1 : 1;
+            return android.graphics.BitmapFactory.decodeByteArray(data, 0, data.length, o);
+        } catch (java.io.IOException | RuntimeException e) {
+            return null;
+        }
+    }
+
     /** Lee un QR de una imagen (captura o foto). Devuelve null si no hay. */
     static String decode(Bitmap bitmap) {
         int w = bitmap.getWidth();

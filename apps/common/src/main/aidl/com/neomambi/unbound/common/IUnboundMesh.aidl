@@ -16,7 +16,8 @@ import com.neomambi.unbound.common.IUnboundMeshListener;
  * (UNKNOWN_CONTACT, IDENTITY_CHANGED, QUEUE_FULL, STORAGE).
  */
 interface IUnboundMesh {
-    const int VERSION = 1;
+    /** 2: historial, estado para la interfaz y aviso de permisos. */
+    const int VERSION = 2;
 
     // Estados de un mensaje propio (getMessageState / onMessageState).
     const int STATE_UNKNOWN = 0;
@@ -61,7 +62,10 @@ interface IUnboundMesh {
      */
     void allowRelay(boolean enabled, long quotaBytes, long expiresAtMillis);
 
-    /** Revoca un contacto: cancela sesiones y purga sus mensajes pendientes. */
+    /**
+     * Revoca un contacto: cancela sesiones y purga sus mensajes pendientes. Desde la
+     * versión 2 también borra su historial, como hacía la pantalla de la malla.
+     */
     void revokePeer(String contactId);
 
     /** Descubrimiento temporal (emisión de ANNOUNCE) hasta untilMillis. */
@@ -100,4 +104,24 @@ interface IUnboundMesh {
 
     void registerListener(IUnboundMeshListener listener);
     void unregisterListener(IUnboundMeshListener listener);
+
+    // ---- Versión 2. Al final: los códigos de transacción de la 1 no cambian.
+
+    /**
+     * Historial con un contacto, del más antiguo al más reciente, como array JSON:
+     * [{"id","out":bool,"text","at":ms,"state":STATE_*}]. Hasta 500 mensajes por
+     * contacto; "[]" si no hay historial. Los recibidos llevan state 0.
+     */
+    String getConversationJson(String contactId);
+    /**
+     * Estado para la interfaz: {"permissions":bool (permisos de dispositivos
+     * cercanos de esta app), "discoveryActive":bool, "discoveryUntil":ms (0 si no
+     * se pidió)}.
+     */
+    String getStatusJson();
+    /**
+     * La app de malla pidió permisos (concedidos o no): reinicia los transportes y
+     * pasa a primer plano si ya puede, como tras onRequestPermissionsResult.
+     */
+    void permissionsChanged();
 }

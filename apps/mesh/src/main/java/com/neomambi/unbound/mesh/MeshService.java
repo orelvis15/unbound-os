@@ -18,6 +18,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.IBinder;
+import android.os.Looper;
 import android.os.Process;
 import android.os.RemoteCallbackList;
 import android.os.RemoteException;
@@ -35,6 +36,9 @@ import com.neomambi.unbound.meshcore.crypto.RandomSource;
 import com.neomambi.unbound.meshcore.store.FileStore;
 import com.neomambi.unbound.meshcore.transport.Transport;
 import com.neomambi.unbound.meshcore.util.Clock;
+
+import org.json.JSONException;
+import org.json.JSONObject;
 
 import java.io.File;
 import java.io.IOException;
@@ -66,6 +70,8 @@ public final class MeshService extends Service {
     private final List<Transport> transports = new ArrayList<>();
     private final RemoteCallbackList<IUnboundMeshListener> listeners = new RemoteCallbackList<>();
     private boolean foreground;
+    /** Hasta cuándo se pidió ser visible (0 si nunca): lo muestran las pantallas. */
+    private volatile long discoveryUntil;
 
     /**
      * Arranca el servicio. En primer plano solo si el sistema lo admitirá
@@ -91,6 +97,42 @@ public final class MeshService extends Service {
 
     MessageLog log() {
         return log;
+    }
+
+    /** Descubrimiento hasta {@code until}: lo pide la pantalla y lo recuerda el servicio. */
+    void discover(long until) {
+        discoveryUntil = until;
+        node.setDiscoveryEnabled(true, until);
+    }
+
+    long discoveryUntil() {
+        return discoveryUntil;
+    }
+
+    /** Revoca el contacto y borra su historial. */
+    void revoke(String contactId) {
+        node.revokePeer(contactId);
+        log.forget(contactId);
+    }
+
+    /** Tras pedir permisos (concedidos o no), como onRequestPermissionsResult. */
+    void onPermissionsChanged() {
+        restartTransports();
+        if (BleTransport.hasPermissions(this)) {
+            new Handler(Looper.getMainLooper()).post(this::goForeground);
+        }
+    }
+
+    String statusJson() {
+        try {
+            return new JSONObject()
+                    .put("permissions", BleTransport.hasPermissions(this))
+                    .put("discoveryActive", node.isDiscoveryActive())
+                    .put("discoveryUntil", discoveryUntil)
+                    .toString();
+        } catch (JSONException e) {
+            return "{}";
+        }
     }
 
     // ------------------------------------------------------------ ciclo de vida
@@ -355,13 +397,20 @@ public final class MeshService extends Service {
         @Override
         public void revokePeer(String contactId) {
             enforceCaller();
-            requireNode().revokePeer(contactId);
+            requireNode();
+            revoke(contactId);
         }
 
         @Override
         public void setDiscoveryEnabled(boolean enabled, long untilMillis) {
             enforceCaller();
-            requireNode().setDiscoveryEnabled(enabled, untilMillis);
+            requireNode();
+            if (enabled) {
+                discover(untilMillis);
+            } else {
+                discoveryUntil = 0;
+                node.setDiscoveryEnabled(false, untilMillis);
+            }
         }
 
         @Override
@@ -426,6 +475,27 @@ public final class MeshService extends Service {
             if (listener != null) {
                 listeners.unregister(listener);
             }
+        }
+
+        @Override
+        public String getConversationJson(String contactId) {
+            enforceCaller();
+            requireNode();
+            return log.json(contactId);
+        }
+
+        @Override
+        public String getStatusJson() {
+            enforceCaller();
+            requireNode();
+            return statusJson();
+        }
+
+        @Override
+        public void permissionsChanged() {
+            enforceCaller();
+            requireNode();
+            onPermissionsChanged();
         }
     };
 }

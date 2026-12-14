@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Compila las apps de unbound-ui (rust/apps/<app>, cdylib) para Android y
-# copia libunbound_app_<app>.so en apps/ui-<app>/src/main/jniLibs/<abi>/.
+# copia libunbound_app_<app>.so en apps/ui-<app>/src/main/jniLibs/<abi>/ (o en
+# apps/<app>/ si la app no tiene módulo ui-<app> propio).
 #
 # Uso:
 #   bash rust/scripts/build-ui-apps.sh counter                 # todas las ABI
@@ -23,7 +24,14 @@ shift
 [[ -f "$rust_dir/apps/$app/Cargo.toml" ]] || die "no existe rust/apps/$app"
 crate="unbound-app-$app"
 lib="libunbound_app_${app//-/_}.so"
-jni_libs="$repo_dir/apps/ui-$app/src/main/jniLibs"
+# Una app que comparte proceso con su servicio (la malla) vive en apps/<app>.
+if [[ -d "$repo_dir/apps/ui-$app" ]]; then
+    jni_libs="$repo_dir/apps/ui-$app/src/main/jniLibs"
+elif [[ -d "$repo_dir/apps/$app" ]]; then
+    jni_libs="$repo_dir/apps/$app/src/main/jniLibs"
+else
+    die "no existe apps/ui-$app ni apps/$app"
+fi
 
 newest_ndk_in() {
     local base="$1"

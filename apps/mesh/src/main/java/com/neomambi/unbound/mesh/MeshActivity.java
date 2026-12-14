@@ -55,7 +55,6 @@ public final class MeshActivity extends Activity {
     private Switch relay;
     private TextView queue;
     private Button discovery;
-    private long discoveryUntil;
     private boolean updating;
 
     @Override
@@ -77,10 +76,10 @@ public final class MeshActivity extends Activity {
         findViewById(R.id.add_text).setOnClickListener(v -> pasteCard());
         findViewById(R.id.purge).setOnClickListener(v -> confirmPurge());
         discovery.setOnClickListener(v -> {
-            MeshNodeApi n = node();
-            if (n != null) {
-                discoveryUntil = System.currentTimeMillis() + DISCOVERY_DURATION;
-                n.setDiscoveryEnabled(true, discoveryUntil);
+            MeshService s = MeshService.instance();
+            if (s != null && s.node() != null) {
+                // El servicio recuerda el plazo: sobrevive a rotar la pantalla.
+                s.discover(System.currentTimeMillis() + DISCOVERY_DURATION);
                 refresh();
             }
         });
@@ -174,9 +173,10 @@ public final class MeshActivity extends Activity {
         updating = false;
         queue.setText(getString(R.string.queue, q.ownItems, q.relayItems,
                 Formatter.formatShortFileSize(this, q.totalBytes)));
-        if (n.isDiscoveryActive() && discoveryUntil > System.currentTimeMillis()) {
+        long until = MeshService.instance() == null ? 0 : MeshService.instance().discoveryUntil();
+        if (n.isDiscoveryActive() && until > System.currentTimeMillis()) {
             discovery.setText(getString(R.string.discovery_active,
-                    DateFormat.getTimeFormat(this).format(discoveryUntil)));
+                    DateFormat.getTimeFormat(this).format(until)));
         } else {
             discovery.setText(R.string.discovery);
         }
@@ -422,8 +422,7 @@ public final class MeshActivity extends Activity {
                 .setPositiveButton(R.string.revoke, (d, w) -> {
                     MeshService s = MeshService.instance();
                     if (s != null && s.node() != null) {
-                        s.node().revokePeer(id);
-                        s.log().forget(id);
+                        s.revoke(id);
                         refresh();
                     }
                 })

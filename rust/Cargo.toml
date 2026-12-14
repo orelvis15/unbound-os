@@ -8,7 +8,7 @@
 # - apps/*: aplicaciones escritas en Rust (bibliotecas cdylib por app).
 [workspace]
 resolver = "3"
-members = ["mesh", "qr", "ui/layout", "ui/core", "ui/android", "apps/counter", "apps/settings", "apps/appearance", "apps/peers", "apps/chat", "apps/launcher"]
+members = ["mesh", "qr", "ui/layout", "ui/core", "ui/android", "apps/counter", "apps/settings", "apps/appearance", "apps/peers", "apps/chat", "apps/launcher", "apps/mesh"]
 
 [workspace.package]
 version = "0.1.0"

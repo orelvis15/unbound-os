@@ -21,6 +21,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * Adaptador de laboratorio (solo debug, §11): sustituye a BLE en emuladores.
@@ -49,6 +51,13 @@ final class LabTcpTransport implements Transport {
     private volatile OutputStream out;
     private Thread reader;
     private final Set<String> up = new HashSet<>();
+    /**
+     * Las tramas se escriben en un hilo propio y en orden, como BleTransport
+     * las encola: quien envía (el nodo, a veces desde el hilo principal) no
+     * espera a la red.
+     */
+    private final ExecutorService writer =
+            Executors.newSingleThreadExecutor(r -> new Thread(r, "unbound-mesh-lab-write"));
 
     LabTcpTransport(String node, int port, Handler handler) {
         this.node = node;
@@ -182,17 +191,23 @@ final class LabTcpTransport implements Transport {
             if (frame == null || frame.length > MAX_FRAME) {
                 return false;
             }
+            if (out == null) {
+                return false;
+            }
             byte[] name = peer.getBytes(StandardCharsets.UTF_8);
             byte[] head = new byte[2 + name.length];
             head[0] = 'F';
             head[1] = (byte) name.length;
             System.arraycopy(name, 0, head, 2, name.length);
-            try {
-                write(concat(head, frame));
-                return true;
-            } catch (IOException e) {
-                return false;
-            }
+            byte[] f = concat(head, frame);
+            writer.execute(() -> {
+                try {
+                    write(f);
+                } catch (IOException e) {
+                    // enlace caído: el bucle de lectura avisa al nodo
+                }
+            });
+            return true;
         }
     }
 }

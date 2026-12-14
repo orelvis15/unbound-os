@@ -890,6 +890,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "unbound-app-mesh"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "unbound-qr",
+ "unbound-ui",
+ "unbound-ui-android",
+]
+
+[[package]]
 name = "unbound-app-peers"
 version = "0.1.0"
 dependencies = [

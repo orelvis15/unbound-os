@@ -48,12 +48,25 @@ android {
             excludes += setOf("META-INF/versions/9/OSGI-INF/MANIFEST.MF", "META-INF/DEPENDENCIES")
         }
     }
+
+    testOptions {
+        unitTests.all {
+            // Matrices del codificador QR en Rust (rust/qr) que QrGoldenTest
+            // compara con ZXing. Entrada de la tarea: si cambia, se repite.
+            val qrGolden = rootProject.file("../rust/qr/tests/golden/zxing-matrices.txt")
+            it.inputs.file(qrGolden)
+            it.systemProperty("unbound.qrGolden", qrGolden.absolutePath)
+        }
+    }
 }
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:" + rootProject.extra["desugarVersion"] as String)
     implementation(project(":common"))
     implementation(project(":meshcore"))
+    // Anfitrión de las pantallas en Rust (rust/apps/mesh).
+    implementation(project(":uihost"))
     // Solo codificación y lectura de QR (Apache-2.0, Java puro, sin red).
     implementation("com.google.zxing:core:3.5.4")
+    testImplementation("junit:junit:4.13.2")
 }
