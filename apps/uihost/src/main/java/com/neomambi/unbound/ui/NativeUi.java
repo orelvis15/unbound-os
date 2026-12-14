@@ -1,0 +1,52 @@
+package com.neomambi.unbound.ui;
+
+/**
+ * Frontera JNI con la app en Rust. Cada APK trae su propia biblioteca (la app
+ * más el núcleo de unbound-ui), que exporta estas funciones con
+ * {@code unbound_ui_android::export_app!}.
+ *
+ * <p>Todas las llamadas se hacen en el hilo principal. Las que cambian el estado
+ * devuelven las órdenes pendientes (formato de {@link Commands}) o {@code null}.
+ */
+final class NativeUi {
+
+    /** Clases de evento ({@code EventKind} en Rust). */
+    static final int EVENT_CLICK = 1;
+    static final int EVENT_TOGGLE = 2;
+
+    /** Eventos de plataforma ({@code PlatformEvent} en Rust). */
+    static final int PLATFORM_DATA = 1;
+    static final int PLATFORM_LOST = 2;
+
+    private NativeUi() {}
+
+    /**
+     * Crea la ventana. {@code measureOut} es un búfer de 4 enteros que el
+     * anfitrión rellena en {@link UnboundHost#measureLeaf}: ancho, alto, primera
+     * y última línea base (-1 si no hay).
+     */
+    static native long create(
+            UnboundHost host, byte[] saved, float density, float fontScale, boolean rtl, int[] measureOut);
+
+    /** Órdenes pendientes tras crear (primera composición). */
+    static native byte[] take(long handle);
+
+    static native byte[] event(long handle, long target, int kind, boolean value);
+
+    static native byte[] platform(long handle, long subscription, int kind, byte[] data);
+
+    /** Recoge resultados de efectos (tras {@link UnboundHost#requestDrain}). */
+    static native byte[] drain(long handle);
+
+    /**
+     * Mide y coloca el árbol con las restricciones dadas (píxeles;
+     * {@link Integer#MAX_VALUE} = sin límite). Devuelve
+     * {@code [ancho, alto, (índice, generación, x, y, w, h, wContenido, hContenido)*]};
+     * x e y son relativas al contenido del padre.
+     */
+    static native int[] layout(long handle, int minW, int maxW, int minH, int maxH);
+
+    static native byte[] save(long handle);
+
+    static native void destroy(long handle);
+}

@@ -1,0 +1,121 @@
+"""Acceso al emulador por adb para las pruebas de interfaz (sin dependencias)."""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+import time
+from dataclasses import dataclass
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+SDK = Path(os.environ.get("ANDROID_HOME", Path.home() / "Library/Android/sdk"))
+ADB = str(SDK / "platform-tools" / "adb")
+DRIVER = "com.neomambi.unbound.uidriver/.Driver"
+
+
+@dataclass(frozen=True)
+class Variant:
+    """Una implementación de la misma pantalla."""
+
+    name: str
+    package: str
+    activity: str
+    apk: Path
+    log_tag: str
+
+
+VARIANTS = {
+    "counter": {
+        # A: referencia oficial (Jetpack Compose + Material 3).
+        "compose": Variant(
+            "compose",
+            "com.neomambi.unbound.ref.counter",
+            "com.neomambi.unbound.ref.counter/.MainActivity",
+            REPO / "tests/reference/counter-compose/build/outputs/apk/release/counter-compose-release.apk",
+            "UnboundRef",
+        ),
+        # B: unbound-ui (Rust) dibujado con vistas de Android.
+        "rust": Variant(
+            "rust",
+            "com.neomambi.unbound.counter",
+            "com.neomambi.unbound.counter/com.neomambi.unbound.ui.UnboundActivity",
+            REPO / "apps/ui-counter/build/outputs/apk/release/ui-counter-release.apk",
+            "UnboundUi",
+        ),
+    },
+}
+
+
+class Device:
+    def __init__(self, serial: str):
+        self.serial = serial
+
+    def adb(self, *args: str, check: bool = True, timeout: float = 120) -> str:
+        r = subprocess.run(
+            [ADB, "-s", self.serial, *args], capture_output=True, text=True, timeout=timeout
+        )
+        if check and r.returncode != 0:
+            raise RuntimeError(f"adb {' '.join(args)}: {r.stderr.strip() or r.stdout.strip()}")
+        return r.stdout
+
+    def sh(self, cmd: str, check: bool = True, timeout: float = 120) -> str:
+        return self.adb("shell", cmd, check=check, timeout=timeout)
+
+    def density(self) -> float:
+        out = self.sh("wm density")
+        m = re.findall(r"density: (\d+)", out)
+        return int(m[-1]) / 160.0
+
+    def install(self, apk: Path) -> None:
+        if not apk.exists():
+            raise FileNotFoundError(apk)
+        self.adb("install", "-r", "-d", str(apk), timeout=300)
+
+    def start(self, v: Variant) -> dict:
+        out = self.sh(f"am start -W -n {v.activity}")
+        vals = dict(re.findall(r"^(\w+): (.*)$", out, re.M))
+        return vals
+
+    def pid(self, package: str) -> str | None:
+        out = self.sh(f"pidof {package}", check=False).strip()
+        return out or None
+
+    def dump(self) -> list[dict]:
+        out = self.sh(f"am instrument -w -e cmd dump {DRIVER}", timeout=60)
+        m = re.search(r"INSTRUMENTATION_RESULT: nodes=(.*?)\nINSTRUMENTATION_CODE", out, re.S)
+        if not m:
+            raise RuntimeError(f"volcado fallido: {out[-400:]}")
+        return [json.loads(line) for line in m.group(1).splitlines() if line.strip()]
+
+    def a11y_click(self, res: str) -> bool:
+        out = self.sh(f"am instrument -w -e cmd click -e res {res} {DRIVER}", timeout=60)
+        return "clicked=true" in out
+
+    def kill_background(self, package: str, timeout: float = 8.0) -> bool:
+        """Mata el proceso en segundo plano como lo haría el sistema por falta de
+        memoria: `am kill` (solo actúa en segundo plano) y, si el proceso sigue
+        siendo perceptible, SIGKILL con su (imágenes google_apis de laboratorio)."""
+        end = time.time() + timeout
+        while time.time() < end:
+            self.sh(f"am kill {package}", check=False)
+            time.sleep(0.5)
+            if self.pid(package) is None:
+                return True
+        pid = self.pid(package)
+        if pid:
+            self.sh(f"su 0 kill -9 {pid}", check=False)
+            time.sleep(0.5)
+        return self.pid(package) is None
+
+    def tap(self, x: int, y: int) -> None:
+        self.sh(f"input tap {x} {y}")
+
+    def rotate(self, quarter_turns: int) -> None:
+        self.sh("settings put system accelerometer_rotation 0")
+        self.sh(f"settings put system user_rotation {quarter_turns}")
+
+    def wait_idle(self, seconds: float = 1.0) -> None:
+        time.sleep(seconds)

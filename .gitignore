@@ -45,6 +45,8 @@ prebuilt/
 
 # Native engine built by net/scripts/build-android.sh (not committed)
 apps/tunnel/src/main/jniLibs/
+# Apps de unbound-ui compiladas por rust/scripts/build-ui-apps.sh
+apps/ui-*/src/main/jniLibs/
 # Fuzzing outputs
 net/policy/fuzz/target/
 net/policy/fuzz/corpus/

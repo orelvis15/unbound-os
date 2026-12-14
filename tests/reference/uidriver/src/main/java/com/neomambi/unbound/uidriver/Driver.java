@@ -1,0 +1,184 @@
+package com.neomambi.unbound.uidriver;
+
+import android.accessibilityservice.AccessibilityServiceInfo;
+import android.app.Activity;
+import android.app.Instrumentation;
+import android.app.UiAutomation;
+import android.graphics.Rect;
+import android.os.Build;
+import android.os.Bundle;
+import android.view.accessibility.AccessibilityNodeInfo;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Órdenes ({@code -e cmd ...}):
+ *
+ * <ul>
+ *   <li>{@code dump}: árbol de accesibilidad de la ventana activa, un objeto JSON
+ *       por nodo y por línea (clase, texto, descripción, id, estado, encabezado,
+ *       región activa, límites).
+ *   <li>{@code click -e res <id>}: {@code ACTION_CLICK} sobre el nodo con ese id
+ *       (lo que hace TalkBack al tocar dos veces).
+ * </ul>
+ */
+public final class Driver extends Instrumentation {
+
+    private Bundle args;
+
+    @Override
+    public void onCreate(Bundle arguments) {
+        args = arguments;
+        start();
+    }
+
+    @Override
+    public void onStart() {
+        Bundle out = new Bundle();
+        int code = Activity.RESULT_OK;
+        try {
+            UiAutomation ua = getUiAutomation();
+            AccessibilityServiceInfo info = ua.getServiceInfo();
+            info.flags |= AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS
+                    | AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS;
+            ua.setServiceInfo(info);
+            try {
+                ua.waitForIdle(200, 5000);
+            } catch (java.util.concurrent.TimeoutException e) {
+                // Una animación continua no debe impedir el volcado.
+            }
+            AccessibilityNodeInfo root = rootWithRetry(ua);
+            String cmd = args.getString("cmd", "dump");
+            switch (cmd) {
+                case "dump" -> {
+                    List<String> lines = new ArrayList<>();
+                    dump(root, 0, lines);
+                    out.putString("nodes", String.join("\n", lines));
+                }
+                case "click" -> {
+                    String res = args.getString("res");
+                    AccessibilityNodeInfo n = find(root, res);
+                    if (n == null) {
+                        code = Activity.RESULT_CANCELED;
+                        out.putString("error", "no existe " + res);
+                    } else {
+                        boolean ok = n.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+                        out.putString("clicked", Boolean.toString(ok));
+                        try {
+                            ua.waitForIdle(200, 5000);
+                        } catch (java.util.concurrent.TimeoutException e) {
+                            // igual que arriba
+                        }
+                    }
+                }
+                default -> {
+                    code = Activity.RESULT_CANCELED;
+                    out.putString("error", "orden desconocida " + cmd);
+                }
+            }
+        } catch (RuntimeException e) {
+            code = Activity.RESULT_CANCELED;
+            out.putString("error", e.toString());
+        }
+        finish(code, out);
+    }
+
+    private static AccessibilityNodeInfo rootWithRetry(UiAutomation ua) {
+        for (int i = 0; i < 50; i++) {
+            AccessibilityNodeInfo r = ua.getRootInActiveWindow();
+            if (r != null) {
+                return r;
+            }
+            try {
+                Thread.sleep(100);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
+        throw new IllegalStateException("sin ventana activa");
+    }
+
+    private static AccessibilityNodeInfo find(AccessibilityNodeInfo n, String res) {
+        if (n == null) {
+            return null;
+        }
+        String id = n.getViewIdResourceName();
+        if (id != null && (id.equals(res) || id.endsWith(":id/" + res))) {
+            return n;
+        }
+        for (int i = 0; i < n.getChildCount(); i++) {
+            AccessibilityNodeInfo r = find(n.getChild(i), res);
+            if (r != null) {
+                return r;
+            }
+        }
+        return null;
+    }
+
+    private static void dump(AccessibilityNodeInfo n, int depth, List<String> out) {
+        if (n == null) {
+            return;
+        }
+        Rect b = new Rect();
+        n.getBoundsInScreen(b);
+        StringBuilder sb = new StringBuilder("{");
+        field(sb, "depth", depth);
+        field(sb, "class", str(n.getClassName()));
+        field(sb, "text", str(n.getText()));
+        field(sb, "desc", str(n.getContentDescription()));
+        field(sb, "res", n.getViewIdResourceName());
+        field(sb, "clickable", n.isClickable());
+        field(sb, "enabled", n.isEnabled());
+        field(sb, "checkable", n.isCheckable());
+        field(sb, "checked", n.isChecked());
+        field(sb, "focusable", n.isFocusable());
+        field(sb, "visible", n.isVisibleToUser());
+        field(sb, "heading", Build.VERSION.SDK_INT >= 28 && n.isHeading());
+        field(sb, "live", n.getLiveRegion());
+        boolean click = false;
+        for (AccessibilityNodeInfo.AccessibilityAction a : n.getActionList()) {
+            if (a.getId() == AccessibilityNodeInfo.ACTION_CLICK) {
+                click = true;
+            }
+        }
+        field(sb, "actionClick", click);
+        sb.append("\"bounds\":[").append(b.left).append(',').append(b.top).append(',')
+                .append(b.right).append(',').append(b.bottom).append("]}");
+        out.add(sb.toString());
+        for (int i = 0; i < n.getChildCount(); i++) {
+            dump(n.getChild(i), depth + 1, out);
+        }
+    }
+
+    private static String str(CharSequence s) {
+        return s == null ? null : s.toString();
+    }
+
+    private static void field(StringBuilder sb, String k, Object v) {
+        sb.append('"').append(k).append("\":");
+        if (v == null) {
+            sb.append("null");
+        } else if (v instanceof String s) {
+            sb.append('"');
+            for (char c : s.toCharArray()) {
+                switch (c) {
+                    case '"' -> sb.append("\\\"");
+                    case '\\' -> sb.append("\\\\");
+                    case '\n' -> sb.append("\\n");
+                    default -> {
+                        if (c < 0x20) {
+                            sb.append(String.format("\\u%04x", (int) c));
+                        } else {
+                            sb.append(c);
+                        }
+                    }
+                }
+            }
+            sb.append('"');
+        } else {
+            sb.append(v);
+        }
+        sb.append(',');
+    }
+}

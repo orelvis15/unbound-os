@@ -20,6 +20,10 @@ rootProject.name = "unbound-apps"
 include(":common")
 // Núcleo del protocolo de malla, Java puro y probado en la JVM.
 include(":meshcore")
+// Anfitrión de unbound-ui (interfaz declarativa en Rust, docs/RUST-NATIVO.md).
+include(":uihost")
+// Apps escritas en Rust sobre unbound-ui (rust/apps/*).
+include(":ui-counter")
 // Aplicaciones del sistema.
 include(":tunnel")
 include(":settings")

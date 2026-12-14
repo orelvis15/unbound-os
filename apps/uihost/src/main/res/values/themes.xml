@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Colores de referencia de Material 3 (esquema base claro). -->
+    <color name="unbound_primary">#FF6750A4</color>
+    <color name="unbound_surface">#FFFEF7FF</color>
+
+    <style name="Theme.Unbound" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:colorPrimary">@color/unbound_primary</item>
+        <item name="android:colorAccent">@color/unbound_primary</item>
+        <item name="android:windowBackground">@color/unbound_surface</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>

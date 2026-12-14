@@ -1,0 +1,330 @@
+package com.neomambi.unbound.ui;
+
+import java.nio.charset.StandardCharsets;
+
+/**
+ * Decodifica las órdenes que devuelve el núcleo en Rust.
+ *
+ * <p>Formato (little endian), definido en {@code rust/ui/android/src/commands.rs} y
+ * {@code rust/ui/core/src/patch.rs}:
+ *
+ * <pre>
+ * órdenes = "UBC1" n:u32 orden*
+ * orden   = 1 n:u32 lote[n]                     (aplicar parches)
+ *         | 2 id:u64 fuente:cadena args:bytes    (suscribir)
+ *         | 3 id:u64                             (retirar suscripción)
+ *         | 4 mensaje:cadena                     (composición rechazada)
+ * lote    = "UBP1" versión:u64 n:u32 op*
+ * op      = 1 id:u64 padre:u64 clase:u8 n:u8 prop*   (alta)
+ *         | 2 id:u64 n:u8 prop*                       (cambio)
+ *         | 3 id:u64                                  (baja del subárbol)
+ *         | 4 padre:u64 n:u32 id:u64*                 (orden exacto de hijos)
+ *         | 5                                         (nueva medida)
+ * cadena  = n:u32 utf8[n]      bytes = n:u32 [n]     opcional = 0 | 1 valor
+ * </pre>
+ *
+ * <p>Java puro (sin Android) para probarlo en la JVM con los mismos bytes de
+ * referencia que la prueba de Rust.
+ */
+public final class Commands {
+
+    /** Clases de nodo ({@code Kind} en Rust). */
+    public static final int KIND_COLUMN = 1;
+    public static final int KIND_ROW = 2;
+    public static final int KIND_BOX = 3;
+    public static final int KIND_VERTICAL_SCROLL = 4;
+    public static final int KIND_TEXT = 10;
+    public static final int KIND_BUTTON = 11;
+    public static final int KIND_SWITCH = 12;
+    public static final int KIND_SPACER = 13;
+
+    /** Receptor de las órdenes decodificadas, en orden. */
+    public interface Sink {
+        void create(long id, long parent, int kind, Props props);
+
+        void update(long id, Props props);
+
+        void remove(long id);
+
+        void order(long parent, long[] children);
+
+        void layout();
+
+        default void batchStart(long version) {}
+
+        default void batchEnd(long version) {}
+
+        void subscribe(long id, String source, byte[] args);
+
+        void unsubscribe(long id);
+
+        void composeError(String message);
+    }
+
+    /** Error de formato: el lote se descarta entero. */
+    public static final class FormatException extends Exception {
+        FormatException(String what) {
+            super(what);
+        }
+    }
+
+    private Commands() {}
+
+    /** Decodifica y entrega todas las órdenes; {@code null} no hace nada. */
+    public static void read(byte[] bytes, Sink sink) throws FormatException {
+        if (bytes == null) {
+            return;
+        }
+        Reader r = new Reader(bytes, 0, bytes.length);
+        r.magic('U', 'B', 'C', '1');
+        int n = r.u32();
+        for (int i = 0; i < n; i++) {
+            int tag = r.u8();
+            switch (tag) {
+                case 1 -> {
+                    int len = r.u32();
+                    int start = r.pos;
+                    r.skip(len);
+                    readBatch(bytes, start, len, sink);
+                }
+                case 2 -> {
+                    long id = r.u64();
+                    String source = r.string();
+                    byte[] args = r.bytes();
+                    sink.subscribe(id, source, args);
+                }
+                case 3 -> sink.unsubscribe(r.u64());
+                case 4 -> sink.composeError(r.string());
+                default -> throw new FormatException("orden " + tag);
+            }
+        }
+        r.end();
+    }
+
+    /** Decodifica un lote de parches suelto. */
+    public static void readBatch(byte[] bytes, int off, int len, Sink sink) throws FormatException {
+        Reader r = new Reader(bytes, off, off + len);
+        r.magic('U', 'B', 'P', '1');
+        long version = r.u64();
+        int n = r.u32();
+        sink.batchStart(version);
+        for (int i = 0; i < n; i++) {
+            int tag = r.u8();
+            switch (tag) {
+                case 1 -> {
+                    long id = r.u64();
+                    long parent = r.u64();
+                    int kind = r.u8();
+                    sink.create(id, parent, kind, r.props());
+                }
+                case 2 -> {
+                    long id = r.u64();
+                    sink.update(id, r.props());
+                }
+                case 3 -> sink.remove(r.u64());
+                case 4 -> {
+                    long parent = r.u64();
+                    int k = r.u32();
+                    if (k > (r.limit - r.pos) / 8) {
+                        throw new FormatException("orden demasiado largo");
+                    }
+                    long[] children = new long[k];
+                    for (int j = 0; j < k; j++) {
+                        children[j] = r.u64();
+                    }
+                    sink.order(parent, children);
+                }
+                case 5 -> sink.layout();
+                default -> throw new FormatException("op " + tag);
+            }
+        }
+        r.end();
+        sink.batchEnd(version);
+    }
+
+    /** Propiedades presentes en un alta o un cambio. */
+    public static final class Props {
+        public static final int TEXT = 1;
+        public static final int STYLE = 2;
+        public static final int COLOR = 3;
+        public static final int BACKGROUND = 4;
+        public static final int CORNER_RADIUS = 5;
+        public static final int MAX_LINES = 6;
+        public static final int ENABLED = 7;
+        public static final int CHECKED = 8;
+        public static final int CLICKABLE = 9;
+        public static final int DESCRIPTION = 10;
+        public static final int HEADING = 11;
+        public static final int LIVE_REGION = 12;
+        public static final int TEST_TAG = 13;
+
+        private int mask;
+        public String text;
+        public int style;
+        /** {@code null}: color por defecto del tema. */
+        public Integer color;
+        public Integer background;
+        public float cornerRadius;
+        public int maxLines;
+        public boolean enabled;
+        public boolean checked;
+        public boolean clickable;
+        public String description;
+        public boolean heading;
+        public boolean liveRegion;
+        public String testTag;
+
+        public boolean has(int tag) {
+            return (mask & (1 << tag)) != 0;
+        }
+
+        public boolean isEmpty() {
+            return mask == 0;
+        }
+
+        void set(int tag) {
+            mask |= 1 << tag;
+        }
+    }
+
+    private static final class Reader {
+        final byte[] b;
+        int pos;
+        final int limit;
+
+        Reader(byte[] b, int pos, int limit) {
+            this.b = b;
+            this.pos = pos;
+            this.limit = limit;
+        }
+
+        void need(int n) throws FormatException {
+            if (n < 0 || limit - pos < n) {
+                throw new FormatException("fin inesperado");
+            }
+        }
+
+        void skip(int n) throws FormatException {
+            need(n);
+            pos += n;
+        }
+
+        void end() throws FormatException {
+            if (pos != limit) {
+                throw new FormatException("datos de más");
+            }
+        }
+
+        void magic(char a, char c, char d, char e) throws FormatException {
+            need(4);
+            if (b[pos] != a || b[pos + 1] != c || b[pos + 2] != d || b[pos + 3] != e) {
+                throw new FormatException("cabecera");
+            }
+            pos += 4;
+        }
+
+        int u8() throws FormatException {
+            need(1);
+            return b[pos++] & 0xff;
+        }
+
+        int u16() throws FormatException {
+            need(2);
+            int v = (b[pos] & 0xff) | (b[pos + 1] & 0xff) << 8;
+            pos += 2;
+            return v;
+        }
+
+        int u32() throws FormatException {
+            need(4);
+            int v = (b[pos] & 0xff)
+                    | (b[pos + 1] & 0xff) << 8
+                    | (b[pos + 2] & 0xff) << 16
+                    | (b[pos + 3] & 0xff) << 24;
+            pos += 4;
+            if (v < 0) {
+                throw new FormatException("longitud");
+            }
+            return v;
+        }
+
+        int i32() throws FormatException {
+            need(4);
+            int v = (b[pos] & 0xff)
+                    | (b[pos + 1] & 0xff) << 8
+                    | (b[pos + 2] & 0xff) << 16
+                    | (b[pos + 3] & 0xff) << 24;
+            pos += 4;
+            return v;
+        }
+
+        long u64() throws FormatException {
+            need(8);
+            long v = 0;
+            for (int i = 7; i >= 0; i--) {
+                v = (v << 8) | (b[pos + i] & 0xff);
+            }
+            pos += 8;
+            return v;
+        }
+
+        boolean bool() throws FormatException {
+            int v = u8();
+            if (v > 1) {
+                throw new FormatException("booleano");
+            }
+            return v == 1;
+        }
+
+        String string() throws FormatException {
+            int n = u32();
+            need(n);
+            String s = new String(b, pos, n, StandardCharsets.UTF_8);
+            pos += n;
+            return s;
+        }
+
+        byte[] bytes() throws FormatException {
+            int n = u32();
+            need(n);
+            byte[] out = new byte[n];
+            System.arraycopy(b, pos, out, 0, n);
+            pos += n;
+            return out;
+        }
+
+        String optString() throws FormatException {
+            return bool() ? string() : null;
+        }
+
+        Integer optColor() throws FormatException {
+            return bool() ? i32() : null;
+        }
+
+        Props props() throws FormatException {
+            Props p = new Props();
+            int n = u8();
+            for (int i = 0; i < n; i++) {
+                int tag = u8();
+                switch (tag) {
+                    case Props.TEXT -> p.text = string();
+                    case Props.STYLE -> p.style = u8();
+                    case Props.COLOR -> p.color = optColor();
+                    case Props.BACKGROUND -> p.background = optColor();
+                    case Props.CORNER_RADIUS -> p.cornerRadius = Float.intBitsToFloat(i32());
+                    case Props.MAX_LINES -> p.maxLines = u16();
+                    case Props.ENABLED -> p.enabled = bool();
+                    case Props.CHECKED -> p.checked = bool();
+                    case Props.CLICKABLE -> p.clickable = bool();
+                    case Props.DESCRIPTION -> p.description = optString();
+                    case Props.HEADING -> p.heading = bool();
+                    case Props.LIVE_REGION -> p.liveRegion = bool();
+                    case Props.TEST_TAG -> p.testTag = optString();
+                    default -> throw new FormatException("propiedad " + tag);
+                }
+                p.set(tag);
+            }
+            return p;
+        }
+    }
+}

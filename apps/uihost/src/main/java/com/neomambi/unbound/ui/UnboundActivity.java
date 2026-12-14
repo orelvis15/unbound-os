@@ -1,0 +1,75 @@
+package com.neomambi.unbound.ui;
+
+import android.app.Activity;
+import android.content.pm.ActivityInfo;
+import android.content.pm.PackageManager;
+import android.os.Bundle;
+import java.util.Map;
+
+/**
+ * Actividad genérica para una app de unbound-ui. La biblioteca nativa se
+ * declara en el manifiesto:
+ *
+ * <pre>
+ * &lt;meta-data android:name="com.neomambi.unbound.ui.library" android:value="unbound_app_counter" /&gt;
+ * </pre>
+ *
+ * <p>Ante un cambio de configuración (rotación, idioma, modo oscuro) se recrea
+ * como cualquier actividad: la app recupera su estado con {@code App::save},
+ * igual que {@code rememberSaveable} en Compose.
+ */
+public class UnboundActivity extends Activity {
+
+    static final String LIBRARY_META = "com.neomambi.unbound.ui.library";
+    private static final String STATE_KEY = "com.neomambi.unbound.ui.state";
+
+    private UnboundHost host;
+
+    @Override
+    protected void onCreate(Bundle saved) {
+        super.onCreate(saved);
+        System.loadLibrary(libraryName());
+        byte[] state = saved != null ? saved.getByteArray(STATE_KEY) : null;
+        host = new UnboundHost(this, state, sources());
+        setContentView(host.rootView());
+    }
+
+    /** Servicios de la plataforma que la app puede pedir por nombre. */
+    protected Map<String, PlatformSource> sources() {
+        return Map.of();
+    }
+
+    private String libraryName() {
+        try {
+            ActivityInfo ai = getPackageManager().getActivityInfo(getComponentName(), PackageManager.GET_META_DATA);
+            String lib = ai.metaData != null ? ai.metaData.getString(LIBRARY_META) : null;
+            if (lib == null && getApplicationInfo().metaData != null) {
+                lib = getApplicationInfo().metaData.getString(LIBRARY_META);
+            }
+            if (lib == null) {
+                throw new IllegalStateException("falta " + LIBRARY_META + " en el manifiesto");
+            }
+            return lib;
+        } catch (PackageManager.NameNotFoundException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        byte[] state = host != null ? host.save() : null;
+        if (state != null) {
+            out.putByteArray(STATE_KEY, state);
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (host != null) {
+            host.destroy();
+            host = null;
+        }
+        super.onDestroy();
+    }
+}

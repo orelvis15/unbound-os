@@ -1,0 +1,653 @@
+package com.neomambi.unbound.ui;
+
+import android.app.Activity;
+import android.graphics.Insets;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.Trace;
+import android.text.Layout;
+import android.text.TextUtils;
+import android.util.Log;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewParent;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.widget.Button;
+import android.widget.Switch;
+import android.widget.TextView;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+/**
+ * Anfitrión de una ventana de unbound-ui: aplica las órdenes del núcleo en Rust
+ * sobre vistas de Android, mide las hojas cuando el motor lo pide y devuelve
+ * los eventos. No decide nada de la app.
+ *
+ * <p>Todo ocurre en el hilo principal. Mientras se aplica un lote no se
+ * reenvían eventos (un {@code setChecked} programático no es un toque), y el
+ * núcleo nunca llama a Java mientras aplica un mensaje: las órdenes vuelven
+ * como resultado de cada llamada.
+ */
+public final class UnboundHost implements Commands.Sink {
+
+    private static final String TAG = "UnboundUi";
+
+    /** Nodo publicado. */
+    private static final class Node {
+        final long id;
+        final int kind;
+        final View view;
+        /** Donde van los hijos (contenedores); {@code null} en hojas. */
+        final NodeLayout container;
+        boolean enabled = true;
+        boolean parentEnabled = true;
+        boolean checked;
+        boolean clickable;
+        boolean heading;
+        String testTag;
+        Integer background;
+        float cornerRadius;
+
+        Node(long id, int kind, View view, NodeLayout container) {
+            this.id = id;
+            this.kind = kind;
+            this.view = view;
+            this.container = container;
+        }
+    }
+
+    private final Activity activity;
+    private final Theme theme;
+    private final NodeLayout root;
+    private final Map<Long, Node> nodes = new HashMap<>();
+    private final Map<Long, AutoCloseable> subscriptions = new HashMap<>();
+    private final Map<String, PlatformSource> sources;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final AtomicBoolean drainPosted = new AtomicBoolean();
+    private final int[] measureOut = new int[4];
+    private long handle;
+    private boolean applying;
+    private long lastVersion;
+
+    UnboundHost(Activity activity, byte[] saved, Map<String, PlatformSource> sources) {
+        this.activity = activity;
+        this.sources = sources;
+        this.theme = new Theme(activity);
+        root = new NodeLayout(activity, this, true);
+        Node r = new Node(0L, Commands.KIND_BOX, root, root);
+        root.setTag(r);
+        nodes.put(0L, r);
+        installInsets();
+        float fontScale = activity.getResources().getConfiguration().fontScale;
+        boolean rtl = activity.getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+        handle = NativeUi.create(this, saved, theme.density, fontScale, rtl, measureOut);
+        if (handle == 0) {
+            throw new IllegalStateException("unbound-ui: la app no arrancó");
+        }
+        run(NativeUi.take(handle));
+    }
+
+    View rootView() {
+        return root;
+    }
+
+    byte[] save() {
+        return handle == 0 ? null : NativeUi.save(handle);
+    }
+
+    void destroy() {
+        if (handle == 0) {
+            return;
+        }
+        long h = handle;
+        handle = 0;
+        NativeUi.destroy(h);
+        for (AutoCloseable c : subscriptions.values()) {
+            closeQuietly(c);
+        }
+        subscriptions.clear();
+    }
+
+    // ------------------------------------------------------------------
+    // Llamadas desde Rust.
+
+    /** Desde un hilo de trabajo: hay resultados de efectos por recoger. */
+    @SuppressWarnings("unused")
+    void requestDrain() {
+        if (drainPosted.compareAndSet(false, true)) {
+            main.post(() -> {
+                drainPosted.set(false);
+                if (handle != 0) {
+                    byte[] cmds = NativeUi.drain(handle);
+                    if (cmds == null && Log.isLoggable(TAG, Log.DEBUG)) {
+                        // Efecto atendido sin cambios visibles: nada que dibujar.
+                        Log.d(TAG, "recomposición sin cambios");
+                    }
+                    run(cmds);
+                }
+            });
+        }
+    }
+
+    /**
+     * Mide una hoja como {@code AndroidViewHolder} de Compose mide una vista
+     * ({@code obtainMeasureSpec} con {@code WRAP_CONTENT}) y deja en
+     * {@code measureOut} ancho, alto y líneas base.
+     */
+    @SuppressWarnings("unused")
+    void measureLeaf(long id, int minW, int maxW, int minH, int maxH) {
+        Node n = nodes.get(id);
+        if (n == null) {
+            measureOut[0] = minW;
+            measureOut[1] = minH;
+            measureOut[2] = -1;
+            measureOut[3] = -1;
+            return;
+        }
+        View v = n.view;
+        v.measure(spec(minW, maxW), spec(minH, maxH));
+        measureOut[0] = clamp(v.getMeasuredWidth(), minW, maxW);
+        measureOut[1] = clamp(v.getMeasuredHeight(), minH, maxH);
+        int first = v.getBaseline();
+        measureOut[2] = first;
+        measureOut[3] = first < 0 ? -1 : lastBaseline(v, first);
+    }
+
+    /**
+     * Medidas intrínsecas de una hoja, como {@code AndroidViewHolder}:
+     * 0 = ancho mínimo, 1 = ancho máximo (dado un alto), 2 = alto mínimo,
+     * 3 = alto máximo (dado un ancho).
+     */
+    @SuppressWarnings("unused")
+    int leafIntrinsic(long id, int which, int value) {
+        Node n = nodes.get(id);
+        if (n == null) {
+            return 0;
+        }
+        View v = n.view;
+        int unspecified = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED);
+        if (which < 2) {
+            v.measure(unspecified, spec(0, value));
+            return v.getMeasuredWidth();
+        }
+        v.measure(spec(0, value), unspecified);
+        return v.getMeasuredHeight();
+    }
+
+    static int spec(int min, int max) {
+        if (min == max) {
+            return View.MeasureSpec.makeMeasureSpec(max, View.MeasureSpec.EXACTLY);
+        }
+        if (max != Integer.MAX_VALUE) {
+            return View.MeasureSpec.makeMeasureSpec(max, View.MeasureSpec.AT_MOST);
+        }
+        return View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED);
+    }
+
+    private static int clamp(int v, int min, int max) {
+        return Math.max(min, Math.min(max, v));
+    }
+
+    private static int lastBaseline(View v, int first) {
+        if (v instanceof TextView tv) {
+            Layout l = tv.getLayout();
+            if (l != null && l.getLineCount() > 0) {
+                return tv.getExtendedPaddingTop() + l.getLineBaseline(l.getLineCount() - 1);
+            }
+        }
+        return first;
+    }
+
+    // ------------------------------------------------------------------
+    // Medida y colocación (desde la raíz).
+
+    /** Mide la raíz; devuelve {@code ancho << 32 | alto} ya resueltos. */
+    long measureRoot(NodeLayout r, int widthSpec, int heightSpec) {
+        int ph = r.getPaddingLeft() + r.getPaddingRight();
+        int pv = r.getPaddingTop() + r.getPaddingBottom();
+        int[] c = constraints(widthSpec, ph);
+        int[] d = constraints(heightSpec, pv);
+        int[] out = null;
+        if (handle != 0) {
+            Trace.beginSection("unbound:layout");
+            try {
+                out = NativeUi.layout(handle, c[0], c[1], d[0], d[1]);
+            } finally {
+                Trace.endSection();
+            }
+        }
+        if (out == null || out.length < 2) {
+            return pack(View.resolveSize(0, widthSpec), View.resolveSize(0, heightSpec));
+        }
+        for (int i = 2; i + 8 <= out.length; i += 8) {
+            long id = ((long) out[i + 1] << 32) | (out[i] & 0xffffffffL);
+            Node n = nodes.get(id);
+            if (n == null) {
+                continue;
+            }
+            ViewGroup.LayoutParams lp = n.view.getLayoutParams();
+            if (lp instanceof NodeLayout.Params p) {
+                p.x = out[i + 2];
+                p.y = out[i + 3];
+                p.width = out[i + 4];
+                p.height = out[i + 5];
+            }
+            if (n.view instanceof NodeLayout.Scroll s) {
+                s.content.contentWidth = out[i + 6];
+                s.content.contentHeight = out[i + 7];
+            }
+        }
+        r.measureChildrenExactly();
+        return pack(View.resolveSize(out[0] + ph, widthSpec), View.resolveSize(out[1] + pv, heightSpec));
+    }
+
+    private static long pack(int w, int h) {
+        return ((long) w << 32) | (h & 0xffffffffL);
+    }
+
+    /** MeasureSpec → restricciones de Compose (mín, máx) sin el relleno. */
+    private static int[] constraints(int spec, int padding) {
+        int size = Math.max(0, View.MeasureSpec.getSize(spec) - padding);
+        return switch (View.MeasureSpec.getMode(spec)) {
+            case View.MeasureSpec.EXACTLY -> new int[] {size, size};
+            case View.MeasureSpec.AT_MOST -> new int[] {0, size};
+            default -> new int[] {0, Integer.MAX_VALUE};
+        };
+    }
+
+    /** De borde a borde: la raíz se aparta de barras, recorte y teclado. */
+    private void installInsets() {
+        if (Build.VERSION.SDK_INT >= 30) {
+            activity.getWindow().setDecorFitsSystemWindows(false);
+            // El controlador de barras necesita la vista de decoración creada.
+            activity.getWindow().getDecorView();
+            WindowInsetsController wic = activity.getWindow().getInsetsController();
+            if (wic != null) {
+                int light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                        | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                wic.setSystemBarsAppearance(theme.dark ? 0 : light, light);
+            }
+            root.setOnApplyWindowInsetsListener((v, insets) -> {
+                Insets i = insets.getInsets(WindowInsets.Type.systemBars()
+                        | WindowInsets.Type.displayCutout()
+                        | WindowInsets.Type.ime());
+                v.setPadding(i.left, i.top, i.right, i.bottom);
+                return WindowInsets.CONSUMED;
+            });
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Órdenes del núcleo.
+
+    private void run(byte[] cmds) {
+        if (cmds == null) {
+            return;
+        }
+        Trace.beginSection("unbound:apply");
+        applying = true;
+        try {
+            Commands.read(cmds, this);
+        } catch (Commands.FormatException e) {
+            Log.e(TAG, "lote ilegible tras la versión " + lastVersion, e);
+        } finally {
+            applying = false;
+            Trace.endSection();
+        }
+    }
+
+    @Override
+    public void batchEnd(long version) {
+        lastVersion = version;
+    }
+
+    @Override
+    public void create(long id, long parent, int kind, Commands.Props p) {
+        View view;
+        NodeLayout container = null;
+        switch (kind) {
+            case Commands.KIND_COLUMN, Commands.KIND_ROW, Commands.KIND_BOX -> {
+                container = new NodeLayout(activity, this, false);
+                view = container;
+            }
+            case Commands.KIND_VERTICAL_SCROLL -> {
+                NodeLayout.Scroll s = new NodeLayout.Scroll(activity, this);
+                container = s.content;
+                view = s;
+            }
+            case Commands.KIND_TEXT -> {
+                TextView tv = new TextView(activity);
+                theme.text(tv, Theme.BODY);
+                tv.setTextColor(theme.onSurface);
+                view = tv;
+            }
+            case Commands.KIND_BUTTON -> {
+                Button b = new Button(activity);
+                theme.text(b, Theme.LABEL);
+                theme.filledButton(b, null);
+                view = b;
+            }
+            case Commands.KIND_SWITCH -> {
+                Switch s = new Switch(activity);
+                theme.text(s, Theme.BODY);
+                s.setTextColor(theme.onSurface);
+                s.setMinHeight(theme.dp(48));
+                view = s;
+            }
+            default -> view = new View(activity);
+        }
+        view.setLayoutParams(new NodeLayout.Params());
+        Node n = new Node(id, kind, view, container);
+        view.setTag(n);
+        Node parentNode = nodes.get(parent);
+        n.parentEnabled = parentNode == null || (parentNode.enabled && parentNode.parentEnabled);
+        nodes.put(id, n);
+        installListeners(n);
+        apply(n, p);
+        view.setEnabled(n.enabled && n.parentEnabled);
+    }
+
+    @Override
+    public void update(long id, Commands.Props p) {
+        Node n = nodes.get(id);
+        if (n == null) {
+            Log.w(TAG, "cambio para un nodo desconocido");
+            return;
+        }
+        apply(n, p);
+    }
+
+    @Override
+    public void remove(long id) {
+        Node n = nodes.get(id);
+        if (n == null) {
+            return;
+        }
+        ViewParent parent = n.view.getParent();
+        if (parent instanceof ViewGroup g) {
+            g.removeView(n.view);
+        }
+        forget(n);
+    }
+
+    private void forget(Node n) {
+        nodes.remove(n.id);
+        if (n.container != null) {
+            for (int i = 0, c = n.container.getChildCount(); i < c; i++) {
+                Object tag = n.container.getChildAt(i).getTag();
+                if (tag instanceof Node child) {
+                    forget(child);
+                }
+            }
+        }
+    }
+
+    @Override
+    public void order(long parent, long[] children) {
+        Node p = nodes.get(parent);
+        if (p == null || p.container == null) {
+            Log.w(TAG, "orden para un contenedor desconocido");
+            return;
+        }
+        NodeLayout g = p.container;
+        for (int i = 0; i < children.length; i++) {
+            Node c = nodes.get(children[i]);
+            if (c == null) {
+                continue;
+            }
+            View v = c.view;
+            if (i < g.getChildCount() && g.getChildAt(i) == v) {
+                continue;
+            }
+            ViewParent vp = v.getParent();
+            if (vp == g) {
+                g.removeViewInLayout(v);
+            } else if (vp instanceof ViewGroup other) {
+                other.removeView(v);
+            }
+            g.addView(v, Math.min(i, g.getChildCount()));
+        }
+        while (g.getChildCount() > children.length) {
+            View extra = g.getChildAt(children.length);
+            g.removeViewAt(children.length);
+            if (extra.getTag() instanceof Node orphan) {
+                forget(orphan);
+            }
+        }
+    }
+
+    @Override
+    public void layout() {
+        root.requestLayout();
+    }
+
+    @Override
+    public void subscribe(long id, String source, byte[] args) {
+        PlatformSource s = sources.get(source);
+        PlatformSource.Emitter out = new PlatformSource.Emitter() {
+            @Override
+            public void data(byte[] payload) {
+                main.post(() -> deliver(id, NativeUi.PLATFORM_DATA, payload));
+            }
+
+            @Override
+            public void lost() {
+                main.post(() -> deliver(id, NativeUi.PLATFORM_LOST, null));
+            }
+        };
+        if (s == null) {
+            Log.w(TAG, "fuente desconocida: " + source);
+            subscriptions.put(id, () -> {});
+            out.lost();
+            return;
+        }
+        try {
+            subscriptions.put(id, s.start(activity, args, out));
+        } catch (RuntimeException e) {
+            Log.e(TAG, "no se pudo suscribir a " + source, e);
+            subscriptions.put(id, () -> {});
+            out.lost();
+        }
+    }
+
+    private void deliver(long id, int kind, byte[] payload) {
+        if (handle == 0 || !subscriptions.containsKey(id)) {
+            return;
+        }
+        run(NativeUi.platform(handle, id, kind, payload));
+    }
+
+    @Override
+    public void unsubscribe(long id) {
+        AutoCloseable c = subscriptions.remove(id);
+        if (c != null) {
+            closeQuietly(c);
+        }
+    }
+
+    @Override
+    public void composeError(String message) {
+        Log.e(TAG, "composición rechazada: " + message);
+    }
+
+    private static void closeQuietly(AutoCloseable c) {
+        try {
+            c.close();
+        } catch (Exception e) {
+            Log.w(TAG, "error al cerrar una suscripción", e);
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Propiedades y eventos.
+
+    private void installListeners(Node n) {
+        switch (n.kind) {
+            case Commands.KIND_BUTTON -> n.view.setOnClickListener(v -> event(n, NativeUi.EVENT_CLICK, false));
+            case Commands.KIND_SWITCH -> ((Switch) n.view).setOnCheckedChangeListener((b, on) -> {
+                if (applying) {
+                    return;
+                }
+                event(n, NativeUi.EVENT_TOGGLE, on);
+                // Componente controlado: lo mostrado es lo que decida la app.
+                if (b.isChecked() != n.checked) {
+                    applying = true;
+                    try {
+                        b.setChecked(n.checked);
+                    } finally {
+                        applying = false;
+                    }
+                }
+            });
+            default -> {}
+        }
+        n.view.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                if (n.testTag != null) {
+                    // Como testTagsAsResourceId de Compose: By.res("tag") en UiAutomator.
+                    info.setViewIdResourceName(n.testTag);
+                }
+                if (n.heading && Build.VERSION.SDK_INT >= 28) {
+                    info.setHeading(true);
+                }
+            }
+        });
+    }
+
+    private void event(Node n, int kind, boolean value) {
+        if (handle == 0 || applying) {
+            return;
+        }
+        Trace.beginSection("unbound:event");
+        try {
+            run(NativeUi.event(handle, n.id, kind, value));
+        } finally {
+            Trace.endSection();
+        }
+    }
+
+    private void apply(Node n, Commands.Props p) {
+        View v = n.view;
+        TextView tv = v instanceof TextView t ? t : null;
+        if (p.has(Commands.Props.TEXT) && tv != null) {
+            tv.setText(p.text);
+        }
+        if (p.has(Commands.Props.STYLE) && tv != null) {
+            theme.text(tv, p.style);
+        }
+        if (p.has(Commands.Props.COLOR) && tv != null) {
+            if (n.kind == Commands.KIND_BUTTON) {
+                if (p.color != null) {
+                    tv.setTextColor(p.color);
+                } else {
+                    theme.filledButton((Button) tv, n.background);
+                }
+            } else {
+                tv.setTextColor(p.color != null ? p.color : theme.onSurface);
+            }
+        }
+        boolean decor = false;
+        if (p.has(Commands.Props.BACKGROUND)) {
+            n.background = p.background;
+            decor = true;
+        }
+        if (p.has(Commands.Props.CORNER_RADIUS)) {
+            n.cornerRadius = p.cornerRadius;
+            decor = true;
+        }
+        if (decor) {
+            applyBackground(n);
+        }
+        if (p.has(Commands.Props.MAX_LINES) && tv != null) {
+            if (p.maxLines > 0) {
+                tv.setMaxLines(p.maxLines);
+                tv.setEllipsize(TextUtils.TruncateAt.END);
+            } else {
+                tv.setMaxLines(Integer.MAX_VALUE);
+                tv.setEllipsize(null);
+            }
+        }
+        if (p.has(Commands.Props.ENABLED)) {
+            n.enabled = p.enabled;
+            propagateEnabled(n);
+        }
+        if (p.has(Commands.Props.CHECKED)) {
+            n.checked = p.checked;
+            if (v instanceof Switch s && s.isChecked() != p.checked) {
+                boolean was = applying;
+                applying = true;
+                try {
+                    s.setChecked(p.checked);
+                } finally {
+                    applying = was;
+                }
+            }
+        }
+        if (p.has(Commands.Props.CLICKABLE)) {
+            n.clickable = p.clickable;
+            if (n.kind != Commands.KIND_BUTTON && n.kind != Commands.KIND_SWITCH) {
+                if (p.clickable) {
+                    v.setOnClickListener(x -> event(n, NativeUi.EVENT_CLICK, false));
+                } else {
+                    v.setOnClickListener(null);
+                    v.setClickable(false);
+                }
+            }
+        }
+        if (p.has(Commands.Props.DESCRIPTION)) {
+            v.setContentDescription(p.description);
+        }
+        if (p.has(Commands.Props.HEADING)) {
+            n.heading = p.heading;
+            if (Build.VERSION.SDK_INT >= 28) {
+                v.setAccessibilityHeading(p.heading);
+            }
+        }
+        if (p.has(Commands.Props.LIVE_REGION)) {
+            v.setAccessibilityLiveRegion(p.liveRegion
+                    ? View.ACCESSIBILITY_LIVE_REGION_POLITE
+                    : View.ACCESSIBILITY_LIVE_REGION_NONE);
+        }
+        if (p.has(Commands.Props.TEST_TAG)) {
+            n.testTag = p.testTag;
+        }
+    }
+
+    private void applyBackground(Node n) {
+        if (n.kind == Commands.KIND_BUTTON) {
+            theme.filledButton((Button) n.view, n.background);
+            return;
+        }
+        if (n.background == null) {
+            n.view.setBackground(null);
+            return;
+        }
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(n.background);
+        d.setCornerRadius(n.cornerRadius * theme.density);
+        n.view.setBackground(d);
+        n.view.setClipToOutline(n.cornerRadius > 0);
+    }
+
+    /** Un nodo está habilitado si lo están él y todos sus antecesores. */
+    private void propagateEnabled(Node n) {
+        n.view.setEnabled(n.enabled && n.parentEnabled);
+        if (n.container == null) {
+            return;
+        }
+        boolean effective = n.enabled && n.parentEnabled;
+        for (int i = 0, c = n.container.getChildCount(); i < c; i++) {
+            if (n.container.getChildAt(i).getTag() instanceof Node child) {
+                child.parentEnabled = effective;
+                propagateEnabled(child);
+            }
+        }
+    }
+}

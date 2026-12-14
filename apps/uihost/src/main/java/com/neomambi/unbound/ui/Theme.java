@@ -1,0 +1,129 @@
+package com.neomambi.unbound.ui;
+
+import android.content.Context;
+import android.content.res.ColorStateList;
+import android.content.res.Configuration;
+import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.InsetDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.os.Build;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.widget.Button;
+import android.widget.TextView;
+
+/**
+ * Valores de referencia de Material 3 (esquema base y escala tipográfica de
+ * {@code androidx.compose.material3}: {@code ColorLightTokens},
+ * {@code ColorDarkTokens}, {@code TypographyTokens}, {@code FilledButtonTokens}).
+ */
+final class Theme {
+
+    /** Estilos de texto ({@code TextStyle} en Rust). */
+    static final int BODY = 0;
+    static final int BODY_SMALL = 1;
+    static final int LABEL = 2;
+    static final int TITLE = 3;
+    static final int HEADLINE = 4;
+
+    final boolean dark;
+    final float density;
+    final int primary;
+    final int onPrimary;
+    final int surface;
+    final int onSurface;
+    final int onSurfaceVariant;
+
+    Theme(Context ctx) {
+        int night = ctx.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+        dark = night == Configuration.UI_MODE_NIGHT_YES;
+        density = ctx.getResources().getDisplayMetrics().density;
+        if (dark) {
+            primary = 0xFFD0BCFF;
+            onPrimary = 0xFF381E72;
+            surface = 0xFF141218;
+            onSurface = 0xFFE6E0E9;
+            onSurfaceVariant = 0xFFCAC4D0;
+        } else {
+            primary = 0xFF6750A4;
+            onPrimary = 0xFFFFFFFF;
+            surface = 0xFFFEF7FF;
+            onSurface = 0xFF1D1B20;
+            onSurfaceVariant = 0xFF49454F;
+        }
+    }
+
+    int dp(float v) {
+        return Math.round(v * density);
+    }
+
+    /** Tamaño, interlineado y espaciado (sp) y peso de cada estilo. */
+    private static float[] spec(int style) {
+        return switch (style) {
+            // bodySmall
+            case BODY_SMALL -> new float[] {12f, 16f, 0.4f, 400f};
+            // labelLarge
+            case LABEL -> new float[] {14f, 20f, 0.1f, 500f};
+            // titleLarge
+            case TITLE -> new float[] {22f, 28f, 0f, 400f};
+            // headlineSmall
+            case HEADLINE -> new float[] {24f, 32f, 0f, 400f};
+            // bodyLarge
+            default -> new float[] {16f, 24f, 0.5f, 400f};
+        };
+    }
+
+    void text(TextView tv, int style) {
+        float[] s = spec(style);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, s[0]);
+        tv.setLetterSpacing(s[2] / s[0]);
+        // Compose no añade el relleno de fuente (PlatformTextStyle por defecto).
+        tv.setIncludeFontPadding(false);
+        int lineHeight = Math.round(TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_SP, s[1], tv.getResources().getDisplayMetrics()));
+        if (Build.VERSION.SDK_INT >= 28) {
+            tv.setLineHeight(lineHeight);
+        } else {
+            int metrics = tv.getPaint().getFontMetricsInt(null);
+            tv.setLineSpacing(lineHeight - metrics, 1f);
+        }
+        if (Build.VERSION.SDK_INT >= 28) {
+            tv.setTypeface(Typeface.create(Typeface.DEFAULT, (int) s[3], false));
+        } else {
+            tv.setTypeface(s[3] >= 500f ? Typeface.create("sans-serif-medium", Typeface.NORMAL) : Typeface.DEFAULT);
+        }
+    }
+
+    /** Botón relleno: contenedor de 40 dp dentro de un área táctil de 48 dp. */
+    void filledButton(Button b, Integer container) {
+        int bg = container != null ? container : primary;
+        GradientDrawable shape = new GradientDrawable();
+        shape.setCornerRadius(dp(20));
+        shape.setColor(new ColorStateList(
+                new int[][] {{-android.R.attr.state_enabled}, {}},
+                new int[] {withAlpha(onSurface, 0.12f), bg}));
+        GradientDrawable mask = new GradientDrawable();
+        mask.setCornerRadius(dp(20));
+        mask.setColor(0xFFFFFFFF);
+        Drawable ripple = new RippleDrawable(
+                ColorStateList.valueOf(withAlpha(onPrimary, 0.12f)), shape, mask);
+        b.setBackground(new InsetDrawable(ripple, 0, dp(4), 0, dp(4)));
+        b.setStateListAnimator(null);
+        b.setAllCaps(false);
+        b.setGravity(Gravity.CENTER);
+        b.setMinHeight(dp(48));
+        b.setMinimumHeight(dp(48));
+        b.setMinWidth(dp(58));
+        b.setMinimumWidth(dp(58));
+        b.setPadding(dp(24), dp(12), dp(24), dp(12));
+        b.setTextColor(new ColorStateList(
+                new int[][] {{-android.R.attr.state_enabled}, {}},
+                new int[] {withAlpha(onSurface, 0.38f), onPrimary}));
+    }
+
+    static int withAlpha(int color, float alpha) {
+        return (Math.round(alpha * 255) << 24) | (color & 0x00FFFFFF);
+    }
+}

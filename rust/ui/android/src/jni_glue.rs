@@ -1,0 +1,409 @@
+//! Frontera JNI con `com.neomambi.unbound.ui.NativeUi` (apps/uihost).
+//!
+//! Reglas:
+//! - Solo el hilo principal llama aquí. Las ventanas viven en un registro del
+//!   hilo; una llamada que entra mientras otra usa la misma ventana (no debería
+//!   ocurrir: el anfitrión no reenvía eventos mientras aplica un lote) se
+//!   ignora en vez de aliasar el estado.
+//! - Ningún pánico cruza la frontera: `with_env` lo atrapa y cada operación va
+//!   además dentro de `catch_unwind`. Ante error se devuelve `null`/0.
+//! - Rust solo llama a Java dentro de `layout` (medir hojas, en el mismo hilo)
+//!   y desde los trabajadores para pedir `requestDrain` (que solo publica una
+//!   tarea en el hilo principal).
+
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::rc::Rc;
+use std::sync::Arc;
+
+use jni::errors::LogErrorAndDefault;
+use jni::objects::{JByteArray, JIntArray, JObject, JValue};
+use jni::refs::Global;
+use jni::sys::{jboolean, jfloat, jint, jlong};
+use jni::{Env, EnvUnowned, JavaVM, jni_sig, jni_str};
+use unbound_ui::{App, EventKind, PlatformEvent};
+
+use crate::layout::{Intrinsic, LeafHost, LeafSize};
+use crate::window::{AnyWindow, Screen, Window, shared_executor};
+
+thread_local! {
+    static WINDOWS: RefCell<HashMap<i64, Rc<RefCell<dyn AnyWindow>>>> = RefCell::new(HashMap::new());
+    static NEXT: RefCell<i64> = const { RefCell::new(1) };
+}
+
+fn lookup(handle: i64) -> Option<Rc<RefCell<dyn AnyWindow>>> {
+    WINDOWS.with(|w| w.borrow().get(&handle).cloned())
+}
+
+/// Anfitrión Java visto desde Rust (medidas y búfer de salida).
+struct JavaLeaves<'a, 'local> {
+    env: &'a mut Env<'local>,
+    host: &'a JObject<'static>,
+    out: &'a JIntArray<'static>,
+}
+
+impl LeafHost for JavaLeaves<'_, '_> {
+    fn measure(&mut self, id: u64, c: [i32; 4]) -> LeafSize {
+        let r = self.env.call_method(
+            self.host,
+            jni_str!("measureLeaf"),
+            jni_sig!("(JIIII)V"),
+            &[
+                JValue::Long(id as i64),
+                JValue::Int(c[0]),
+                JValue::Int(c[1]),
+                JValue::Int(c[2]),
+                JValue::Int(c[3]),
+            ],
+        );
+        let mut buf = [0i32; 4];
+        if r.is_err() || self.out.get_region(self.env, 0, &mut buf).is_err() {
+            return LeafSize {
+                width: c[0],
+                height: c[2],
+                first_baseline: None,
+                last_baseline: None,
+            };
+        }
+        LeafSize {
+            width: buf[0],
+            height: buf[1],
+            first_baseline: (buf[2] >= 0).then_some(buf[2]),
+            last_baseline: (buf[3] >= 0).then_some(buf[3]),
+        }
+    }
+
+    fn intrinsic(&mut self, id: u64, which: Intrinsic, value: i32) -> i32 {
+        self.env
+            .call_method(
+                self.host,
+                jni_str!("leafIntrinsic"),
+                jni_sig!("(JII)I"),
+                &[
+                    JValue::Long(id as i64),
+                    JValue::Int(which as i32),
+                    JValue::Int(value),
+                ],
+            )
+            .and_then(|v| v.i())
+            .unwrap_or(0)
+    }
+}
+
+/// Despierta al hilo principal desde un trabajador.
+fn java_waker(vm: JavaVM, host: Global<JObject<'static>>) -> Arc<dyn Fn() + Send + Sync> {
+    Arc::new(move || {
+        let _ = catch_unwind(AssertUnwindSafe(|| {
+            vm.attach_current_thread(|env| -> jni::errors::Result<()> {
+                env.call_method(
+                    host.as_obj(),
+                    jni_str!("requestDrain"),
+                    jni_sig!("()V"),
+                    &[],
+                )?;
+                Ok(())
+            })
+        }));
+    })
+}
+
+fn to_bytes<'local>(
+    env: &mut Env<'local>,
+    v: Option<Vec<u8>>,
+) -> jni::errors::Result<JByteArray<'local>> {
+    match v {
+        Some(b) => env.byte_array_from_slice(&b),
+        None => Ok(JByteArray::default()),
+    }
+}
+
+fn read_bytes(env: &Env<'_>, a: &JByteArray<'_>) -> Option<Vec<u8>> {
+    if a.is_null() {
+        None
+    } else {
+        env.convert_byte_array(a).ok()
+    }
+}
+
+/// `create`: arranca la app `A` y devuelve su identificador (0 si falla).
+#[allow(clippy::too_many_arguments)]
+pub fn create<'local, A: App>(
+    mut env: EnvUnowned<'local>,
+    host: JObject<'local>,
+    saved: JByteArray<'local>,
+    density: jfloat,
+    font_scale: jfloat,
+    rtl: jboolean,
+    measure_out: JIntArray<'local>,
+) -> jlong {
+    env.with_env(|env| -> jni::errors::Result<jlong> {
+        if host.is_null() || measure_out.is_null() {
+            return Ok(0);
+        }
+        let saved = read_bytes(env, &saved);
+        let vm = env.get_java_vm()?;
+        let global = env.new_global_ref(&host)?;
+        let host_ref = env.new_global_ref(&host)?;
+        let out_ref = env.new_global_ref(&measure_out)?;
+        let screen = Screen {
+            density,
+            font_scale,
+            rtl,
+        };
+        let r = catch_unwind(AssertUnwindSafe(move || {
+            let w = Window::<A>::new(
+                saved.as_deref(),
+                screen,
+                shared_executor(),
+                java_waker(vm, global),
+            );
+            let id = NEXT.with(|n| {
+                let mut n = n.borrow_mut();
+                let id = *n;
+                *n += 1;
+                id
+            });
+            let window: Rc<RefCell<dyn AnyWindow>> = Rc::new(RefCell::new(w));
+            WINDOWS.with(|m| m.borrow_mut().insert(id, window));
+            HOSTS.with(|m| m.borrow_mut().insert(id, Rc::new((host_ref, out_ref))));
+            id
+        }));
+        Ok(r.unwrap_or(0))
+    })
+    .resolve::<LogErrorAndDefault>()
+}
+
+type HostRefs = Rc<(Global<JObject<'static>>, Global<JIntArray<'static>>)>;
+
+thread_local! {
+    /// Referencias al anfitrión y a su búfer de medida, por ventana.
+    static HOSTS: RefCell<HashMap<i64, HostRefs>> = RefCell::new(HashMap::new());
+}
+
+/// Ejecuta `f` sobre la ventana si existe y no está ocupada.
+fn with_window<'local>(
+    env: &mut Env<'local>,
+    handle: jlong,
+    f: impl FnOnce(&mut dyn AnyWindow) -> Option<Vec<u8>>,
+) -> jni::errors::Result<JByteArray<'local>> {
+    let Some(e) = lookup(handle) else {
+        return Ok(JByteArray::default());
+    };
+    let Ok(mut w) = e.try_borrow_mut() else {
+        return Ok(JByteArray::default());
+    };
+    let r = catch_unwind(AssertUnwindSafe(|| f(&mut *w))).unwrap_or(None);
+    drop(w);
+    to_bytes(env, r)
+}
+
+pub fn take<'local>(mut env: EnvUnowned<'local>, handle: jlong) -> JByteArray<'local> {
+    env.with_env(|env| with_window(env, handle, |w| w.take()))
+        .resolve::<LogErrorAndDefault>()
+}
+
+pub fn event<'local>(
+    mut env: EnvUnowned<'local>,
+    handle: jlong,
+    target: jlong,
+    kind: jint,
+    value: jboolean,
+) -> JByteArray<'local> {
+    env.with_env(|env| {
+        let kind = match kind {
+            1 => EventKind::Click,
+            2 => EventKind::Toggle(value),
+            _ => return Ok(JByteArray::default()),
+        };
+        with_window(env, handle, |w| w.event(target as u64, kind))
+    })
+    .resolve::<LogErrorAndDefault>()
+}
+
+pub fn platform<'local>(
+    mut env: EnvUnowned<'local>,
+    handle: jlong,
+    subscription: jlong,
+    kind: jint,
+    data: JByteArray<'local>,
+) -> JByteArray<'local> {
+    env.with_env(|env| {
+        let ev = match kind {
+            1 => PlatformEvent::Data(read_bytes(env, &data).unwrap_or_default()),
+            2 => PlatformEvent::Lost,
+            _ => return Ok(JByteArray::default()),
+        };
+        with_window(env, handle, |w| w.platform(subscription as u64, ev))
+    })
+    .resolve::<LogErrorAndDefault>()
+}
+
+pub fn drain<'local>(mut env: EnvUnowned<'local>, handle: jlong) -> JByteArray<'local> {
+    env.with_env(|env| with_window(env, handle, |w| w.drain()))
+        .resolve::<LogErrorAndDefault>()
+}
+
+pub fn save<'local>(mut env: EnvUnowned<'local>, handle: jlong) -> JByteArray<'local> {
+    env.with_env(|env| {
+        let Some(e) = lookup(handle) else {
+            return Ok(JByteArray::default());
+        };
+        let Ok(w) = e.try_borrow() else {
+            return Ok(JByteArray::default());
+        };
+        let r = catch_unwind(AssertUnwindSafe(|| w.save())).unwrap_or(None);
+        drop(w);
+        to_bytes(env, r)
+    })
+    .resolve::<LogErrorAndDefault>()
+}
+
+pub fn layout<'local>(
+    mut env: EnvUnowned<'local>,
+    handle: jlong,
+    min_w: jint,
+    max_w: jint,
+    min_h: jint,
+    max_h: jint,
+) -> JIntArray<'local> {
+    env.with_env(|env| -> jni::errors::Result<JIntArray<'local>> {
+        let Some(e) = lookup(handle) else {
+            return Ok(JIntArray::default());
+        };
+        let Some(refs) = HOSTS.with(|m| m.borrow().get(&handle).cloned()) else {
+            return Ok(JIntArray::default());
+        };
+        let (host, out) = &*refs;
+        let Ok(mut w) = e.try_borrow_mut() else {
+            return Ok(JIntArray::default());
+        };
+        let result = {
+            let mut leaves = JavaLeaves {
+                env,
+                host: host.as_obj(),
+                out,
+            };
+            catch_unwind(AssertUnwindSafe(|| {
+                w.layout([min_w, max_w, min_h, max_h], &mut leaves)
+            }))
+            .unwrap_or_default()
+        };
+        drop(w);
+        if result.is_empty() {
+            return Ok(JIntArray::default());
+        }
+        let arr = JIntArray::new(env, result.len())?;
+        arr.set_region(env, 0, &result)?;
+        Ok(arr)
+    })
+    .resolve::<LogErrorAndDefault>()
+}
+
+pub fn destroy(mut env: EnvUnowned<'_>, handle: jlong) {
+    env.with_env(|_env| -> jni::errors::Result<()> {
+        let e = WINDOWS.with(|m| m.borrow_mut().remove(&handle));
+        HOSTS.with(|m| m.borrow_mut().remove(&handle));
+        if let Some(e) = e
+            && let Ok(mut w) = e.try_borrow_mut()
+        {
+            let _ = catch_unwind(AssertUnwindSafe(|| w.destroy()));
+        }
+        Ok(())
+    })
+    .resolve::<LogErrorAndDefault>()
+}
+
+/// Exporta las funciones JNI de `NativeUi` para la app `$app` (un tipo que
+/// implementa [`unbound_ui::App`]). Una sola vez por biblioteca.
+#[macro_export]
+macro_rules! export_app {
+    ($app:ty) => {
+        #[unsafe(no_mangle)]
+        pub extern "system" fn Java_com_neomambi_unbound_ui_NativeUi_create<'local>(
+            env: $crate::jni::EnvUnowned<'local>,
+            _class: $crate::jni::objects::JClass<'local>,
+            host: $crate::jni::objects::JObject<'local>,
+            saved: $crate::jni::objects::JByteArray<'local>,
+            density: $crate::jni::sys::jfloat,
+            font_scale: $crate::jni::sys::jfloat,
+            rtl: $crate::jni::sys::jboolean,
+            measure_out: $crate::jni::objects::JIntArray<'local>,
+        ) -> $crate::jni::sys::jlong {
+            $crate::glue::create::<$app>(env, host, saved, density, font_scale, rtl, measure_out)
+        }
+
+        #[unsafe(no_mangle)]
+        pub extern "system" fn Java_com_neomambi_unbound_ui_NativeUi_take<'local>(
+            env: $crate::jni::EnvUnowned<'local>,
+            _class: $crate::jni::objects::JClass<'local>,
+            handle: $crate::jni::sys::jlong,
+        ) -> $crate::jni::objects::JByteArray<'local> {
+            $crate::glue::take(env, handle)
+        }
+
+        #[unsafe(no_mangle)]
+        pub extern "system" fn Java_com_neomambi_unbound_ui_NativeUi_event<'local>(
+            env: $crate::jni::EnvUnowned<'local>,
+            _class: $crate::jni::objects::JClass<'local>,
+            handle: $crate::jni::sys::jlong,
+            target: $crate::jni::sys::jlong,
+            kind: $crate::jni::sys::jint,
+            value: $crate::jni::sys::jboolean,
+        ) -> $crate::jni::objects::JByteArray<'local> {
+            $crate::glue::event(env, handle, target, kind, value)
+        }
+
+        #[unsafe(no_mangle)]
+        pub extern "system" fn Java_com_neomambi_unbound_ui_NativeUi_platform<'local>(
+            env: $crate::jni::EnvUnowned<'local>,
+            _class: $crate::jni::objects::JClass<'local>,
+            handle: $crate::jni::sys::jlong,
+            subscription: $crate::jni::sys::jlong,
+            kind: $crate::jni::sys::jint,
+            data: $crate::jni::objects::JByteArray<'local>,
+        ) -> $crate::jni::objects::JByteArray<'local> {
+            $crate::glue::platform(env, handle, subscription, kind, data)
+        }
+
+        #[unsafe(no_mangle)]
+        pub extern "system" fn Java_com_neomambi_unbound_ui_NativeUi_drain<'local>(
+            env: $crate::jni::EnvUnowned<'local>,
+            _class: $crate::jni::objects::JClass<'local>,
+            handle: $crate::jni::sys::jlong,
+        ) -> $crate::jni::objects::JByteArray<'local> {
+            $crate::glue::drain(env, handle)
+        }
+
+        #[unsafe(no_mangle)]
+        pub extern "system" fn Java_com_neomambi_unbound_ui_NativeUi_layout<'local>(
+            env: $crate::jni::EnvUnowned<'local>,
+            _class: $crate::jni::objects::JClass<'local>,
+            handle: $crate::jni::sys::jlong,
+            min_w: $crate::jni::sys::jint,
+            max_w: $crate::jni::sys::jint,
+            min_h: $crate::jni::sys::jint,
+            max_h: $crate::jni::sys::jint,
+        ) -> $crate::jni::objects::JIntArray<'local> {
+            $crate::glue::layout(env, handle, min_w, max_w, min_h, max_h)
+        }
+
+        #[unsafe(no_mangle)]
+        pub extern "system" fn Java_com_neomambi_unbound_ui_NativeUi_save<'local>(
+            env: $crate::jni::EnvUnowned<'local>,
+            _class: $crate::jni::objects::JClass<'local>,
+            handle: $crate::jni::sys::jlong,
+        ) -> $crate::jni::objects::JByteArray<'local> {
+            $crate::glue::save(env, handle)
+        }
+
+        #[unsafe(no_mangle)]
+        pub extern "system" fn Java_com_neomambi_unbound_ui_NativeUi_destroy<'local>(
+            env: $crate::jni::EnvUnowned<'local>,
+            _class: $crate::jni::objects::JClass<'local>,
+            handle: $crate::jni::sys::jlong,
+        ) {
+            $crate::glue::destroy(env, handle)
+        }
+    };
+}
