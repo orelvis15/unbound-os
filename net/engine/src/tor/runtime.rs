@@ -62,13 +62,21 @@ pub struct ProtectedStream {
 }
 
 impl AsyncRead for ProtectedStream {
-    fn poll_read(mut self: Pin<&mut Self>, cx: &mut Context<'_>, buf: &mut [u8]) -> Poll<io::Result<usize>> {
+    fn poll_read(
+        mut self: Pin<&mut Self>,
+        cx: &mut Context<'_>,
+        buf: &mut [u8],
+    ) -> Poll<io::Result<usize>> {
         Pin::new(&mut self.inner).poll_read(cx, buf)
     }
 }
 
 impl AsyncWrite for ProtectedStream {
-    fn poll_write(mut self: Pin<&mut Self>, cx: &mut Context<'_>, buf: &[u8]) -> Poll<io::Result<usize>> {
+    fn poll_write(
+        mut self: Pin<&mut Self>,
+        cx: &mut Context<'_>,
+        buf: &[u8],
+    ) -> Poll<io::Result<usize>> {
         Pin::new(&mut self.inner).poll_write(cx, buf)
     }
 
@@ -100,7 +108,10 @@ impl NetStreamListener<SocketAddr> for NoListener {
 }
 
 /// Crea, protege y conecta un socket TCP.
-pub(crate) async fn connect_protected(protector: &Protector, addr: SocketAddr) -> io::Result<tokio::net::TcpStream> {
+pub(crate) async fn connect_protected(
+    protector: &Protector,
+    addr: SocketAddr,
+) -> io::Result<tokio::net::TcpStream> {
     let sock = Socket::new(Domain::for_address(addr), Type::STREAM, Some(Protocol::TCP))?;
     sock.set_nonblocking(true)?;
     let fd = sock.as_raw_fd();
@@ -113,7 +124,10 @@ pub(crate) async fn connect_protected(protector: &Protector, addr: SocketAddr) -
     .map_err(|_| io::Error::other("protect task"))?;
     if !ok {
         drop(sock); // cerrado sin conectar ni enviar
-        return Err(io::Error::new(io::ErrorKind::PermissionDenied, "protect-failed"));
+        return Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            "protect-failed",
+        ));
     }
     let std_stream = std::net::TcpStream::from(sock);
     let tcp = tokio::net::TcpSocket::from_std_stream(std_stream);
@@ -129,14 +143,22 @@ impl NetStreamProvider<SocketAddr> for ProtectedTcp {
     type ConnectOptions = TcpConnectOptions;
     type ListenOptions = TcpListenOptions;
 
-    async fn connect(&self, addr: &SocketAddr, _options: &TcpConnectOptions) -> io::Result<ProtectedStream> {
+    async fn connect(
+        &self,
+        addr: &SocketAddr,
+        _options: &TcpConnectOptions,
+    ) -> io::Result<ProtectedStream> {
         let stream = connect_protected(&self.protector, *addr).await?;
         Ok(ProtectedStream {
             inner: stream.compat(),
         })
     }
 
-    async fn listen(&self, _addr: &SocketAddr, _options: &TcpListenOptions) -> io::Result<NoListener> {
+    async fn listen(
+        &self,
+        _addr: &SocketAddr,
+        _options: &TcpListenOptions,
+    ) -> io::Result<NoListener> {
         Err(io::Error::from(io::ErrorKind::Unsupported))
     }
 }
@@ -168,6 +190,9 @@ impl UdpProvider for DenyUdp {
     type UdpSocket = NoUdpSocket;
 
     async fn bind(&self, _addr: &SocketAddr) -> io::Result<NoUdpSocket> {
-        Err(io::Error::new(io::ErrorKind::PermissionDenied, "udp-denied"))
+        Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            "udp-denied",
+        ))
     }
 }

@@ -423,10 +423,7 @@ mod tests {
         assert_eq!(i.src_port, Some(40000));
         assert_eq!(i.dst_port, Some(443));
         assert_eq!(i.l4_offset, 20);
-        assert_eq!(
-            i.dst_socket(),
-            Some("93.184.216.34:443".parse().unwrap())
-        );
+        assert_eq!(i.dst_socket(), Some("93.184.216.34:443".parse().unwrap()));
     }
 
     #[test]
@@ -552,11 +549,17 @@ mod tests {
         // Desplazamiento de datos TCP inválido.
         let mut t = tcp(1, 2);
         t[12] = 0x10;
-        assert_eq!(classify(&v4(6, [1, 1, 1, 1], &t), &d), Err(ParseError::BadHeader));
+        assert_eq!(
+            classify(&v4(6, [1, 1, 1, 1], &t), &d),
+            Err(ParseError::BadHeader)
+        );
         // Longitud UDP incoherente.
         let mut u = udp(1, 2, b"abc");
         u[5] = 200;
-        assert_eq!(classify(&v4(17, [1, 1, 1, 1], &u), &d), Err(ParseError::BadHeader));
+        assert_eq!(
+            classify(&v4(17, [1, 1, 1, 1], &u), &d),
+            Err(ParseError::BadHeader)
+        );
         // IPv6 corto y con longitud de carga excesiva.
         assert_eq!(classify(&[0x60; 39], &d), Err(ParseError::Truncated));
         let mut p = v6(17, DNS6, &udp(1, 53, b""));

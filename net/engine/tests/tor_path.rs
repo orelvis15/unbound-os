@@ -14,8 +14,12 @@ use async_trait::async_trait;
 use common::*;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use unboundnet::config::TorConfig;
-use unboundnet::tor::{BoxedStream, IsolationKey, Progress, Protector, TorBackend, TorBackendFactory, TorTarget};
-use unboundnet::{dns, start, wire, EngineHandle, GenerationGate, MemoryIo, MemoryPeer, StartOptions, State};
+use unboundnet::tor::{
+    BoxedStream, IsolationKey, Progress, Protector, TorBackend, TorBackendFactory, TorTarget,
+};
+use unboundnet::{
+    dns, start, wire, EngineHandle, GenerationGate, MemoryIo, MemoryPeer, StartOptions, State,
+};
 
 #[derive(Default)]
 struct FakeTor {
@@ -110,15 +114,26 @@ fn setup(released: bool, isolate: bool) -> Setup {
 
 fn ready(s: &Setup) {
     assert!(
-        s.rec.wait_state(State::ReadyTor, Duration::from_secs(5)).is_some(),
+        s.rec
+            .wait_state(State::ReadyTor, Duration::from_secs(5))
+            .is_some(),
         "{:?}",
         s.rec.states()
     );
 }
 
 fn resolve(s: &Setup, id: u16, name: &str) -> std::net::Ipv4Addr {
-    s.peer.send(dns_query("10.111.0.2:5353", "10.111.0.53:53", id, name, dns::TYPE_A));
-    let resp = s.peer.recv_timeout(Duration::from_secs(2)).expect("respuesta DNS");
+    s.peer.send(dns_query(
+        "10.111.0.2:5353",
+        "10.111.0.53:53",
+        id,
+        name,
+        dns::TYPE_A,
+    ));
+    let resp = s
+        .peer
+        .recv_timeout(Duration::from_secs(2))
+        .expect("respuesta DNS");
     let v = wire::parse_udp(&resp).unwrap();
     assert_eq!(v.src, "10.111.0.53:53".parse::<SocketAddr>().unwrap());
     assert_eq!(v.dst, "10.111.0.2:5353".parse::<SocketAddr>().unwrap());
@@ -129,11 +144,30 @@ fn resolve(s: &Setup, id: u16, name: &str) -> std::net::Ipv4Addr {
 #[test]
 fn nothing_passes_before_ready_then_states_follow_the_table() {
     let s = setup(false, true);
-    assert!(s.rec.wait_cause(State::Connecting, "bootstrap 10%", Duration::from_secs(2)));
+    assert!(s
+        .rec
+        .wait_cause(State::Connecting, "bootstrap 10%", Duration::from_secs(2)));
     // CONNECTING: ni DNS ni TCP.
-    s.peer.send(dns_query("10.111.0.2:5353", "10.111.0.53:53", 1, "example.com", dns::TYPE_A));
-    s.peer.send(tcp4("10.111.0.2:40000".parse().unwrap(), "93.184.216.34:443".parse().unwrap(), 1, 0, SYN, b""));
-    assert!(wait_until(Duration::from_secs(2), || s.h.counters().dropped_by_policy == 2));
+    s.peer.send(dns_query(
+        "10.111.0.2:5353",
+        "10.111.0.53:53",
+        1,
+        "example.com",
+        dns::TYPE_A,
+    ));
+    s.peer.send(tcp4(
+        "10.111.0.2:40000".parse().unwrap(),
+        "93.184.216.34:443".parse().unwrap(),
+        1,
+        0,
+        SYN,
+        b"",
+    ));
+    assert!(wait_until(Duration::from_secs(2), || s
+        .h
+        .counters()
+        .dropped_by_policy
+        == 2));
     assert!(s.peer.drain_for(Duration::from_millis(300)).is_empty());
     assert!(s.tor.connects.lock().unwrap().is_empty());
     assert_eq!(s.h.counters().dns_queries, 0);
@@ -148,7 +182,9 @@ fn nothing_passes_before_ready_then_states_follow_the_table() {
     let pos = |st: State| seq.iter().position(|x| *x == st).unwrap();
     assert!(pos(State::Connecting) < pos(State::Verifying));
     assert!(pos(State::Verifying) < pos(State::ReadyTor));
-    assert!(s.rec.wait_cause(State::Connecting, "bootstrap 100%", Duration::from_secs(1)));
+    assert!(s
+        .rec
+        .wait_cause(State::Connecting, "bootstrap 100%", Duration::from_secs(1)));
     s.h.stop();
 }
 
@@ -162,7 +198,13 @@ fn virtual_dns_answers_a_with_fake_ip_and_aaaa_empty() {
     let other = resolve(&s, 0x3333, "torproject.org");
     assert_ne!(other, ip);
 
-    s.peer.send(dns_query("10.111.0.2:5353", "10.111.0.53:53", 0x4444, "example.com", dns::TYPE_AAAA));
+    s.peer.send(dns_query(
+        "10.111.0.2:5353",
+        "10.111.0.53:53",
+        0x4444,
+        "example.com",
+        dns::TYPE_AAAA,
+    ));
     let resp = s.peer.recv_timeout(Duration::from_secs(2)).unwrap();
     let v = wire::parse_udp(&resp).unwrap();
     let h = dns::parse_header(v.payload).unwrap();
@@ -171,15 +213,30 @@ fn virtual_dns_answers_a_with_fake_ip_and_aaaa_empty() {
     assert_eq!(h.ancount, 0);
 
     // IPv6: consulta al resolvedor virtual IPv6, respuesta desde él.
-    s.peer.send(dns_query("[fd75:6e62:6f75::2]:5353", "[fd75:6e62:6f75::53]:53", 0x5555, "example.com", dns::TYPE_A));
+    s.peer.send(dns_query(
+        "[fd75:6e62:6f75::2]:5353",
+        "[fd75:6e62:6f75::53]:53",
+        0x5555,
+        "example.com",
+        dns::TYPE_A,
+    ));
     let resp = s.peer.recv_timeout(Duration::from_secs(2)).unwrap();
     let v = wire::parse_udp(&resp).unwrap();
-    assert_eq!(v.src, "[fd75:6e62:6f75::53]:53".parse::<SocketAddr>().unwrap());
+    assert_eq!(
+        v.src,
+        "[fd75:6e62:6f75::53]:53".parse::<SocketAddr>().unwrap()
+    );
     assert_eq!(a_record(v.payload), Some(ip));
     assert!(wire::l4_checksum_ok(&resp));
 
     // DNS a otro servidor: UDP genérico, descartado.
-    s.peer.send(dns_query("10.111.0.2:5353", "8.8.8.8:53", 9, "example.com", dns::TYPE_A));
+    s.peer.send(dns_query(
+        "10.111.0.2:5353",
+        "8.8.8.8:53",
+        9,
+        "example.com",
+        dns::TYPE_A,
+    ));
     assert!(s.peer.recv_timeout(Duration::from_millis(300)).is_none());
     assert_eq!(s.h.counters().dns_queries, 5);
     assert_eq!(s.h.counters().dropped_udp, 1);
@@ -193,11 +250,17 @@ fn virtual_dns_answers_a_with_fake_ip_and_aaaa_empty() {
 fn quic_stun_udp_and_icmp_are_dropped_in_tor_mode() {
     let s = setup(true, true);
     ready(&s);
-    s.peer.send(udp("10.111.0.2:5000", "142.250.0.1:443", b"quic-initial"));
-    s.peer.send(udp("10.111.0.2:5001", "74.125.0.1:19302", b"stun"));
+    s.peer
+        .send(udp("10.111.0.2:5000", "142.250.0.1:443", b"quic-initial"));
+    s.peer
+        .send(udp("10.111.0.2:5001", "74.125.0.1:19302", b"stun"));
     s.peer.send(udp("10.111.0.2:5002", "1.2.3.4:3478", b"stun"));
     s.peer.send(udp("10.111.0.2:5003", "1.2.3.4:9999", b"udp"));
-    s.peer.send(udp("[fd75:6e62:6f75::2]:5004", "[2001:db8::1]:443", b"quic6"));
+    s.peer.send(udp(
+        "[fd75:6e62:6f75::2]:5004",
+        "[2001:db8::1]:443",
+        b"quic6",
+    ));
     s.peer.send(icmp_echo(TUN_V4, "8.8.8.8".parse().unwrap()));
     assert!(wait_until(Duration::from_secs(2), || {
         let c = s.h.counters();
@@ -214,7 +277,10 @@ fn handshake(s: &Setup, src: SocketAddr, dst: SocketAddr) -> (u32, u32) {
     let isn = 1000u32;
     s.peer.send(tcp4(src, dst, isn, 0, SYN, b""));
     let synack = loop {
-        let p = s.peer.recv_timeout(Duration::from_secs(3)).expect("SYN-ACK");
+        let p = s
+            .peer
+            .recv_timeout(Duration::from_secs(3))
+            .expect("SYN-ACK");
         if let Some(seg) = parse_tcp4(&p) {
             if seg.flags & (SYN | ACK) == SYN | ACK {
                 assert!(wire::l4_checksum_ok(&p));
@@ -238,7 +304,12 @@ fn tcp_flow_goes_through_tor_by_hostname_with_uid_isolation() {
     let src: SocketAddr = "10.111.0.2:40001".parse().unwrap();
     let dst = SocketAddr::new(fake.into(), 443);
     let (server_next, my_next) = handshake(&s, src, dst);
-    assert!(wait_until(Duration::from_secs(3), || !s.tor.connects.lock().unwrap().is_empty()));
+    assert!(wait_until(Duration::from_secs(3), || !s
+        .tor
+        .connects
+        .lock()
+        .unwrap()
+        .is_empty()));
     {
         let c = s.tor.connects.lock().unwrap();
         // Resolución remota: Tor recibe el nombre, nunca una IP resuelta aquí.
@@ -248,7 +319,8 @@ fn tcp_flow_goes_through_tor_by_hostname_with_uid_isolation() {
     assert_eq!(s.h.counters().flows_active, 1);
 
     // Datos de ida y vuelta (eco).
-    s.peer.send(tcp4(src, dst, my_next, server_next, ACK | PSH, b"hola tor"));
+    s.peer
+        .send(tcp4(src, dst, my_next, server_next, ACK | PSH, b"hola tor"));
     let mut echoed = Vec::new();
     assert!(wait_until(Duration::from_secs(3), || {
         while let Some(p) = s.peer.recv_timeout(Duration::from_millis(20)) {
@@ -267,19 +339,30 @@ fn unattributed_flows_share_a_token_and_disable_per_app_claim() {
     let s = setup(true, true);
     s.rec.uid.store(-1, Ordering::SeqCst);
     ready(&s);
-    assert!(s.h.stats().per_app_isolation, "antes de fallar la atribución");
+    assert!(
+        s.h.stats().per_app_isolation,
+        "antes de fallar la atribución"
+    );
     // IP literal (sin DNS virtual): Tor recibe la IP elegida por la app.
     let src: SocketAddr = "10.111.0.2:40002".parse().unwrap();
     let dst: SocketAddr = "93.184.216.34:80".parse().unwrap();
     handshake(&s, src, dst);
-    assert!(wait_until(Duration::from_secs(3), || !s.tor.connects.lock().unwrap().is_empty()));
+    assert!(wait_until(Duration::from_secs(3), || !s
+        .tor
+        .connects
+        .lock()
+        .unwrap()
+        .is_empty()));
     {
         let c = s.tor.connects.lock().unwrap();
         assert_eq!(c[0].0, TorTarget::Ip(dst));
         assert_eq!(c[0].1, IsolationKey::Unattributed);
     }
     let st = s.h.stats();
-    assert!(!st.per_app_isolation, "no se declara aislamiento por app si falla la atribución");
+    assert!(
+        !st.per_app_isolation,
+        "no se declara aislamiento por app si falla la atribución"
+    );
     s.h.stop();
 }
 
@@ -288,8 +371,17 @@ fn isolation_disabled_uses_shared_group_and_never_asks_uid() {
     let s = setup(true, false);
     ready(&s);
     let fake = resolve(&s, 8, "example.org");
-    handshake(&s, "10.111.0.2:40003".parse().unwrap(), SocketAddr::new(fake.into(), 443));
-    assert!(wait_until(Duration::from_secs(3), || !s.tor.connects.lock().unwrap().is_empty()));
+    handshake(
+        &s,
+        "10.111.0.2:40003".parse().unwrap(),
+        SocketAddr::new(fake.into(), 443),
+    );
+    assert!(wait_until(Duration::from_secs(3), || !s
+        .tor
+        .connects
+        .lock()
+        .unwrap()
+        .is_empty()));
     assert_eq!(s.tor.connects.lock().unwrap()[0].1, IsolationKey::Shared);
     assert_eq!(s.rec.uid_calls.load(Ordering::SeqCst), 0);
     assert!(!s.h.stats().per_app_isolation);
@@ -300,7 +392,14 @@ fn isolation_disabled_uses_shared_group_and_never_asks_uid() {
 fn unknown_fake_ip_is_not_connected() {
     let s = setup(true, true);
     ready(&s);
-    s.peer.send(tcp4("10.111.0.2:40004".parse().unwrap(), "198.18.99.99:443".parse().unwrap(), 1, 0, SYN, b""));
+    s.peer.send(tcp4(
+        "10.111.0.2:40004".parse().unwrap(),
+        "198.18.99.99:443".parse().unwrap(),
+        1,
+        0,
+        SYN,
+        b"",
+    ));
     std::thread::sleep(Duration::from_millis(500));
     assert!(s.tor.connects.lock().unwrap().is_empty());
     s.h.stop();
@@ -324,20 +423,37 @@ fn pluggable_transport_bridge_blocks_instead_of_connecting_without_it() {
     let h = start(io, &cfg, callbacks(&rec), opts).unwrap();
     assert!(rec.wait_cause(State::Blocked, "pt-unavailable", Duration::from_secs(2)));
     std::thread::sleep(Duration::from_millis(200));
-    assert_eq!(tor.boots.load(Ordering::SeqCst), 0, "no arranca Tor sin el transporte");
-    peer.send(dns_query("10.111.0.2:5353", "10.111.0.53:53", 1, "example.com", 1));
+    assert_eq!(
+        tor.boots.load(Ordering::SeqCst),
+        0,
+        "no arranca Tor sin el transporte"
+    );
+    peer.send(dns_query(
+        "10.111.0.2:5353",
+        "10.111.0.53:53",
+        1,
+        "example.com",
+        1,
+    ));
     assert!(peer.recv_timeout(Duration::from_millis(300)).is_none());
     assert!(rec.states().iter().all(|(_, s, _)| *s == State::Blocked));
     h.stop();
 }
 
-fn start_with(tor: &Arc<FakeTor>, rec: &Arc<Recorder>, bridges: &str) -> (EngineHandle, MemoryPeer) {
+fn start_with(
+    tor: &Arc<FakeTor>,
+    rec: &Arc<Recorder>,
+    bridges: &str,
+) -> (EngineHandle, MemoryPeer) {
     let (io, peer) = MemoryIo::pair();
     let opts = StartOptions {
         gate: Arc::new(GenerationGate::new()),
         tor_factory: Arc::new(Factory(tor.clone())),
     };
-    (start(io, &tor_cfg(5, bridges, true), callbacks(rec), opts).unwrap(), peer)
+    (
+        start(io, &tor_cfg(5, bridges, true), callbacks(rec), opts).unwrap(),
+        peer,
+    )
 }
 
 #[test]
@@ -346,14 +462,27 @@ fn with_bridges_a_failed_probe_is_retried_on_the_same_client() {
     let tor = Arc::new(FakeTor::default());
     tor.released.store(true, Ordering::SeqCst);
     tor.verify_failures.store(2, Ordering::SeqCst);
-    let (h, _peer) = start_with(&tor, &rec, r#""192.0.2.3:443 4352E58420E68F5E40BF7C74FADDCCD9D1349413""#);
+    let (h, _peer) = start_with(
+        &tor,
+        &rec,
+        r#""192.0.2.3:443 4352E58420E68F5E40BF7C74FADDCCD9D1349413""#,
+    );
     assert!(
-        rec.wait_state(State::ReadyTor, Duration::from_secs(15)).is_some(),
+        rec.wait_state(State::ReadyTor, Duration::from_secs(15))
+            .is_some(),
         "{:?}",
         rec.states()
     );
-    assert_eq!(tor.verified.lock().unwrap().len(), 3, "dos fallos y un acierto");
-    assert_eq!(tor.boots.load(Ordering::SeqCst), 1, "sin rehacer el cliente");
+    assert_eq!(
+        tor.verified.lock().unwrap().len(),
+        3,
+        "dos fallos y un acierto"
+    );
+    assert_eq!(
+        tor.boots.load(Ordering::SeqCst),
+        1,
+        "sin rehacer el cliente"
+    );
     assert!(rec
         .states()
         .iter()
@@ -381,11 +510,18 @@ fn network_change_blocks_then_reverifies() {
     ready(&s);
     let before = s.rec.states().len();
     s.h.network_changed();
-    assert!(s.rec.wait_cause(State::Blocked, "network-changed", Duration::from_secs(2)));
+    assert!(s
+        .rec
+        .wait_cause(State::Blocked, "network-changed", Duration::from_secs(2)));
     assert!(wait_until(Duration::from_secs(3), || {
-        s.rec.states()[before..].iter().any(|(_, st, _)| *st == State::ReadyTor)
+        s.rec.states()[before..]
+            .iter()
+            .any(|(_, st, _)| *st == State::ReadyTor)
     }));
-    let tail: Vec<State> = s.rec.states()[before..].iter().map(|(_, st, _)| *st).collect();
+    let tail: Vec<State> = s.rec.states()[before..]
+        .iter()
+        .map(|(_, st, _)| *st)
+        .collect();
     let pos = |st: State| tail.iter().position(|x| *x == st).unwrap();
     assert!(pos(State::Blocked) < pos(State::Connecting));
     assert!(pos(State::Connecting) < pos(State::Verifying));
@@ -438,12 +574,19 @@ fn stats_from_inside_on_state_does_not_deadlock() {
     let h = start(io, &tor_cfg(5, "", true), cb, opts).unwrap();
     *handle.lock().unwrap() = Some(h);
     tor.released.store(true, Ordering::SeqCst);
-    assert!(rec.wait_state(State::ReadyTor, Duration::from_secs(5)).is_some(), "{:?}", rec.states());
+    assert!(
+        rec.wait_state(State::ReadyTor, Duration::from_secs(5))
+            .is_some(),
+        "{:?}",
+        rec.states()
+    );
     assert!(wait_until(Duration::from_secs(2), || seen
         .lock()
         .unwrap()
         .iter()
-        .any(|s| s.contains(r#""state":"READY_TOR""#) && s.contains(r#""last_cause":"verified""#))));
+        .any(
+            |s| s.contains(r#""state":"READY_TOR""#) && s.contains(r#""last_cause":"verified""#)
+        )));
     let h = handle.lock().unwrap().take().unwrap();
     h.stop();
 }

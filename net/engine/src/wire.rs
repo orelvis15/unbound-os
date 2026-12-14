@@ -7,7 +7,9 @@
 
 use std::net::{IpAddr, SocketAddr};
 
-use unbound_policy::packet::{classify, IpVersion, PacketInfo, VirtualDns, IPPROTO_TCP, IPPROTO_UDP};
+use unbound_policy::packet::{
+    classify, IpVersion, PacketInfo, VirtualDns, IPPROTO_TCP, IPPROTO_UDP,
+};
 
 /// Suma de complemento a uno (sin invertir) de `data`, partiendo de `acc`.
 fn sum(data: &[u8], mut acc: u32) -> u32 {
@@ -79,7 +81,10 @@ pub fn build_udp(src: SocketAddr, dst: SocketAddr, payload: &[u8]) -> Option<Vec
     udp.extend_from_slice(&u16::try_from(udp_len).ok()?.to_be_bytes());
     udp.extend_from_slice(&[0, 0]);
     udp.extend_from_slice(payload);
-    let mut c = !fold(sum(&udp, pseudo_sum(src.ip(), dst.ip(), IPPROTO_UDP, udp_len)));
+    let mut c = !fold(sum(
+        &udp,
+        pseudo_sum(src.ip(), dst.ip(), IPPROTO_UDP, udp_len),
+    ));
     if c == 0 {
         c = 0xffff;
     }
@@ -211,7 +216,10 @@ pub fn l4_checksum_ok(packet: &[u8]) -> bool {
     let Some(l4) = packet.get(info.l4_offset..info.total_len) else {
         return false;
     };
-    if info.protocol == IPPROTO_UDP && info.version == IpVersion::V4 && l4.get(6..8) == Some(&[0, 0]) {
+    if info.protocol == IPPROTO_UDP
+        && info.version == IpVersion::V4
+        && l4.get(6..8) == Some(&[0, 0])
+    {
         return true;
     }
     let acc = sum(l4, pseudo_sum(info.src, info.dst, info.protocol, l4.len()));
@@ -287,8 +295,13 @@ mod tests {
         // Segmento TCP SYN con suma calculada a mano.
         let src: Ipv4Addr = "10.111.0.2".parse().unwrap();
         let dst: Ipv4Addr = "93.184.216.34".parse().unwrap();
-        let mut tcp = vec![0x9c, 0x40, 0x01, 0xbb, 0, 0, 0, 1, 0, 0, 0, 0, 0x50, 0x02, 0xff, 0xff, 0, 0, 0, 0];
-        let c = !fold(sum(&tcp, pseudo_sum(src.into(), dst.into(), IPPROTO_TCP, tcp.len())));
+        let mut tcp = vec![
+            0x9c, 0x40, 0x01, 0xbb, 0, 0, 0, 1, 0, 0, 0, 0, 0x50, 0x02, 0xff, 0xff, 0, 0, 0, 0,
+        ];
+        let c = !fold(sum(
+            &tcp,
+            pseudo_sum(src.into(), dst.into(), IPPROTO_TCP, tcp.len()),
+        ));
         tcp[16..18].copy_from_slice(&c.to_be_bytes());
         let mut p = vec![0x45, 0, 0, 40, 0, 0, 0x40, 0, 64, 6, 0, 0];
         p.extend_from_slice(&src.octets());

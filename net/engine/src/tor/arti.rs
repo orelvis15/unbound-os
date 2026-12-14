@@ -17,7 +17,9 @@ use async_trait::async_trait;
 use futures::StreamExt;
 
 use super::runtime::{protected_runtime, ProtectedRuntime};
-use super::{BoxedStream, IsolationKey, Progress, Protector, TorBackend, TorBackendFactory, TorTarget};
+use super::{
+    BoxedStream, IsolationKey, Progress, Protector, TorBackend, TorBackendFactory, TorTarget,
+};
 use crate::config::TorConfig;
 
 /// Fábrica del motor Arti.
@@ -41,7 +43,11 @@ pub fn install_crypto_provider() {
 }
 
 impl TorBackendFactory for ArtiFactory {
-    fn create(&self, cfg: &TorConfig, protector: Protector) -> Result<Arc<dyn TorBackend>, &'static str> {
+    fn create(
+        &self,
+        cfg: &TorConfig,
+        protector: Protector,
+    ) -> Result<Arc<dyn TorBackend>, &'static str> {
         Ok(Arc::new(ArtiBackend::new(cfg, protector)?))
     }
 }
@@ -61,7 +67,10 @@ impl ArtiBackend {
         }
         // Puentes distintos de los del arranque anterior: Arti no los probaría
         // mientras conserve la muestra vieja (ver guards.rs).
-        super::guards::sync_bridge_state(&cfg.state_dir, cfg.bridges.iter().map(|b| b.line.as_str()))?;
+        super::guards::sync_bridge_state(
+            &cfg.state_dir,
+            cfg.bridges.iter().map(|b| b.line.as_str()),
+        )?;
         let mut b = TorClientConfigBuilder::from_directories(&cfg.state_dir, &cfg.cache_dir);
         // Los directorios están en el almacenamiento privado de la app, que
         // Android ya aísla por UID y SELinux; las comprobaciones de permisos
@@ -71,7 +80,10 @@ impl ArtiBackend {
             // Teléfonos de 2–3 GB: Arti libera memoria (cierra circuitos y
             // colas) al pasar de la cuota, en vez de crecer hasta que Android
             // mate el proceso del túnel.
-            b.system().memory().max(LOW_MEMORY_QUOTA).low_water(LOW_MEMORY_LOW_WATER);
+            b.system()
+                .memory()
+                .max(LOW_MEMORY_QUOTA)
+                .low_water(LOW_MEMORY_LOW_WATER);
         }
         for bridge in &cfg.bridges {
             let bb: BridgeConfigBuilder = bridge
@@ -184,9 +196,15 @@ mod low_memory_tests {
         let dir = std::env::temp_dir().join(format!("unbound-arti-quota-{}", std::process::id()));
         let mut b = TorClientConfigBuilder::from_directories(dir.join("state"), dir.join("cache"));
         b.storage().permissions().dangerously_trust_everyone();
-        b.system().memory().max(LOW_MEMORY_QUOTA).low_water(LOW_MEMORY_LOW_WATER);
+        b.system()
+            .memory()
+            .max(LOW_MEMORY_QUOTA)
+            .low_water(LOW_MEMORY_LOW_WATER);
         let cfg = b.build().expect("configuración de Arti válida");
-        assert!(format!("{cfg:?}").contains(&LOW_MEMORY_QUOTA.to_string()), "la cuota queda en la configuración");
+        assert!(
+            format!("{cfg:?}").contains(&LOW_MEMORY_QUOTA.to_string()),
+            "la cuota queda en la configuración"
+        );
     }
 }
 
@@ -242,7 +260,8 @@ mod live_pt_tests {
                 (d.join("no_backup/tor-state"), d.join("cache/tor-cache"))
             }
             Err(_) => {
-                let d = std::env::temp_dir().join(format!("unbound-live-pt-{}", std::process::id()));
+                let d =
+                    std::env::temp_dir().join(format!("unbound-live-pt-{}", std::process::id()));
                 (d.join("state"), d.join("cache"))
             }
         };
@@ -256,7 +275,10 @@ mod live_pt_tests {
             low_memory: std::env::var("UNBOUND_LOW_MEMORY").is_ok(),
             pt_proxy: None,
         };
-        let rt = tokio::runtime::Builder::new_multi_thread().enable_all().build().unwrap();
+        let rt = tokio::runtime::Builder::new_multi_thread()
+            .enable_all()
+            .build()
+            .unwrap();
         rt.block_on(async {
             let protector = Protector::new(Arc::new(AllowAll));
             let (_running, tcfg) = pt::launch(&cfg, protector.clone()).expect("transportes");
@@ -272,7 +294,12 @@ mod live_pt_tests {
                 let mut prefs = StreamPrefs::new();
                 prefs.new_isolation_group();
                 let addr = TorAddr::from(("check.torproject.org", 443)).unwrap();
-                match tokio::time::timeout(Duration::from_secs(90), backend.client.connect_with_prefs(addr, &prefs)).await {
+                match tokio::time::timeout(
+                    Duration::from_secs(90),
+                    backend.client.connect_with_prefs(addr, &prefs),
+                )
+                .await
+                {
                     Ok(Ok(_)) => eprintln!("flujo {i}: OK en {:?}", t.elapsed()),
                     Ok(Err(e)) => eprintln!("flujo {i}: error «{e}» en {:?}", t.elapsed()),
                     Err(_) => eprintln!("flujo {i}: sin respuesta en 90 s"),

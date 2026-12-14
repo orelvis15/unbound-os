@@ -19,7 +19,9 @@ use gotatun::noise::rate_limiter::RateLimiter;
 use gotatun::noise::{Tunn, TunnResult};
 use gotatun::packet::{Packet, WgKind};
 use gotatun::x25519::{PublicKey, StaticSecret};
-use unboundnet::{dns, keys, start, wire, EngineHandle, GenerationGate, MemoryIo, MemoryPeer, StartOptions, State};
+use unboundnet::{
+    dns, keys, start, wire, EngineHandle, GenerationGate, MemoryIo, MemoryPeer, StartOptions, State,
+};
 
 const ECHO_PORT: u16 = 9999;
 
@@ -49,7 +51,8 @@ impl TestPeer {
         client_pub.copy_from_slice(&STANDARD.decode(client_public_b64).unwrap());
 
         let sock = UdpSocket::bind("127.0.0.1:0").unwrap();
-        sock.set_read_timeout(Some(Duration::from_millis(50))).unwrap();
+        sock.set_read_timeout(Some(Duration::from_millis(50)))
+            .unwrap();
         let addr = sock.local_addr().unwrap();
         let seen = Arc::new(Mutex::new(Vec::new()));
         let first_datagram = Arc::new(Mutex::new(None));
@@ -86,11 +89,14 @@ impl TestPeer {
                             let _ = sock.send_to(&to_vec(p), c);
                         }
                     }
-                    let Ok((n, from)) = sock.recv_from(&mut buf) else { continue };
+                    let Ok((n, from)) = sock.recv_from(&mut buf) else {
+                        continue;
+                    };
                     first.lock().unwrap().get_or_insert_with(Instant::now);
                     count.fetch_add(1, Ordering::SeqCst);
                     client = Some(from);
-                    let Ok(kind) = Packet::from_bytes(BytesMut::from(&buf[..n])).try_into_wg() else {
+                    let Ok(kind) = Packet::from_bytes(BytesMut::from(&buf[..n])).try_into_wg()
+                    else {
                         continue;
                     };
                     match tunn.handle_incoming_packet(kind) {
@@ -112,7 +118,8 @@ impl TestPeer {
                         }
                         _ => {}
                     }
-                    let queued: Vec<Vec<u8>> = tunn.get_queued_packets(|| 1420).map(to_vec).collect();
+                    let queued: Vec<Vec<u8>> =
+                        tunn.get_queued_packets(|| 1420).map(to_vec).collect();
                     for q in queued {
                         let _ = sock.send_to(&q, from);
                     }
@@ -159,7 +166,12 @@ fn respond(ip: &[u8], answer_dns: bool) -> Option<Vec<u8>> {
             return None;
         }
         let q = dns::parse_question(u.payload).ok()?;
-        let resp = dns::build_response(u.payload, Some(&q), dns::RCODE_NOERROR, Some("93.184.216.34".parse().unwrap()))?;
+        let resp = dns::build_response(
+            u.payload,
+            Some(&q),
+            dns::RCODE_NOERROR,
+            Some("93.184.216.34".parse().unwrap()),
+        )?;
         return wire::build_udp(u.dst, u.src, &resp);
     }
     if u.dst.port() == ECHO_PORT {
@@ -174,7 +186,13 @@ struct Client {
     h: EngineHandle,
 }
 
-fn vpn_cfg(generation: u64, private_b64: &str, server: &TestPeer, endpoint: SocketAddr, verify_s: u64) -> String {
+fn vpn_cfg(
+    generation: u64,
+    private_b64: &str,
+    server: &TestPeer,
+    endpoint: SocketAddr,
+    verify_s: u64,
+) -> String {
     format!(
         r#"{{"generation":{generation},"mode":"VPN","mtu":1280,"tun":{},
         "wireguard":{{"private_key":"{private_b64}","addresses":["10.66.0.2/32"],"dns":["10.66.0.1"],
@@ -207,8 +225,17 @@ fn start_client(cfg: &str, gate: Arc<GenerationGate>) -> Client {
 fn handshake_dns_verification_and_bidirectional_forwarding() {
     let (cs, cp) = client_keys();
     let server = TestPeer::spawn(&cp);
-    let c = start_client(&vpn_cfg(11, &cs, &server, server.addr, 5), Arc::new(GenerationGate::new()));
-    assert!(c.rec.wait_state(State::ReadyVpn, Duration::from_secs(8)).is_some(), "{:?}", c.rec.states());
+    let c = start_client(
+        &vpn_cfg(11, &cs, &server, server.addr, 5),
+        Arc::new(GenerationGate::new()),
+    );
+    assert!(
+        c.rec
+            .wait_state(State::ReadyVpn, Duration::from_secs(8))
+            .is_some(),
+        "{:?}",
+        c.rec.states()
+    );
 
     // Orden de estados: BLOCKED? → CONNECTING → VERIFYING → READY_VPN.
     let seq = c.rec.state_seq();
@@ -234,13 +261,18 @@ fn handshake_dns_verification_and_bidirectional_forwarding() {
     assert_eq!(probe.0.ip().to_string(), "10.66.0.2");
     assert_eq!(probe.1, "10.66.0.1:53".parse::<SocketAddr>().unwrap());
     assert_eq!(dns::parse_question(&probe.2).unwrap().name, "example.com");
-    assert!(c.peer.drain_for(Duration::from_millis(100)).is_empty(), "la sonda no llega a las apps");
+    assert!(
+        c.peer.drain_for(Duration::from_millis(100)).is_empty(),
+        "la sonda no llega a las apps"
+    );
 
     // App → túnel: origen traducido a la dirección WireGuard.
-    c.peer.send(udp("10.111.0.2:5555", "203.0.113.7:9999", b"ping-wg"));
+    c.peer
+        .send(udp("10.111.0.2:5555", "203.0.113.7:9999", b"ping-wg"));
     let back = c.peer.recv_timeout(Duration::from_secs(3)).expect("eco");
     assert!(server.seen().iter().any(|p| {
-        wire::parse_udp(p).is_some_and(|u| u.payload == b"ping-wg" && u.src.ip().to_string() == "10.66.0.2")
+        wire::parse_udp(p)
+            .is_some_and(|u| u.payload == b"ping-wg" && u.src.ip().to_string() == "10.66.0.2")
             && wire::l4_checksum_ok(p)
             && wire::ipv4_header_ok(p)
     }));
@@ -253,20 +285,37 @@ fn handshake_dns_verification_and_bidirectional_forwarding() {
 
     // DNS de las apps al resolvedor virtual → DNS del túnel → respuesta
     // presentada como si viniera del resolvedor virtual.
-    c.peer.send(dns_query("10.111.0.2:5353", "10.111.0.53:53", 0x7777, "example.net", dns::TYPE_A));
-    let r = c.peer.recv_timeout(Duration::from_secs(3)).expect("respuesta DNS");
+    c.peer.send(dns_query(
+        "10.111.0.2:5353",
+        "10.111.0.53:53",
+        0x7777,
+        "example.net",
+        dns::TYPE_A,
+    ));
+    let r = c
+        .peer
+        .recv_timeout(Duration::from_secs(3))
+        .expect("respuesta DNS");
     let u = wire::parse_udp(&r).unwrap();
     assert_eq!(u.src, "10.111.0.53:53".parse::<SocketAddr>().unwrap());
-    assert!(dns::is_valid_answer(u.payload, 0x7777, "example.net", dns::TYPE_A));
+    assert!(dns::is_valid_answer(
+        u.payload,
+        0x7777,
+        "example.net",
+        dns::TYPE_A
+    ));
     assert!(wire::l4_checksum_ok(&r));
 
     // Sin dirección IPv6 en WireGuard: IPv6 se descarta. ICMP también.
     let before = c.h.counters();
-    c.peer.send(udp("[fd75:6e62:6f75::2]:5555", "[2001:db8::7]:9999", b"v6"));
-    c.peer.send(icmp_echo(TUN_V4, "203.0.113.7".parse().unwrap()));
+    c.peer
+        .send(udp("[fd75:6e62:6f75::2]:5555", "[2001:db8::7]:9999", b"v6"));
+    c.peer
+        .send(icmp_echo(TUN_V4, "203.0.113.7".parse().unwrap()));
     assert!(wait_until(Duration::from_secs(2), || {
         let a = c.h.counters();
-        a.dropped_by_policy == before.dropped_by_policy + 1 && a.dropped_icmp == before.dropped_icmp + 1
+        a.dropped_by_policy == before.dropped_by_policy + 1
+            && a.dropped_icmp == before.dropped_icmp + 1
     }));
     std::thread::sleep(Duration::from_millis(200));
     assert!(!server.seen_payload(b"v6"));
@@ -278,13 +327,35 @@ fn no_app_packet_enters_the_tunnel_before_ready() {
     let (cs, cp) = client_keys();
     let server = TestPeer::spawn(&cp);
     server.answer_dns.store(false, Ordering::SeqCst);
-    let c = start_client(&vpn_cfg(12, &cs, &server, server.addr, 3), Arc::new(GenerationGate::new()));
-    assert!(c.rec.wait_state(State::Verifying, Duration::from_secs(5)).is_some());
+    let c = start_client(
+        &vpn_cfg(12, &cs, &server, server.addr, 3),
+        Arc::new(GenerationGate::new()),
+    );
+    assert!(c
+        .rec
+        .wait_state(State::Verifying, Duration::from_secs(5))
+        .is_some());
     // Handshake hecho, verificación pendiente: la app intenta salir.
-    c.peer.send(udp("10.111.0.2:5555", "203.0.113.7:9999", b"leak-before-ready"));
-    c.peer.send(dns_query("10.111.0.2:5353", "10.111.0.53:53", 1, "example.org", dns::TYPE_A));
-    assert!(c.rec.wait_cause(State::Blocked, "verify-timeout", Duration::from_secs(6)));
-    c.peer.send(udp("10.111.0.2:5555", "203.0.113.7:9999", b"leak-after-failure"));
+    c.peer.send(udp(
+        "10.111.0.2:5555",
+        "203.0.113.7:9999",
+        b"leak-before-ready",
+    ));
+    c.peer.send(dns_query(
+        "10.111.0.2:5353",
+        "10.111.0.53:53",
+        1,
+        "example.org",
+        dns::TYPE_A,
+    ));
+    assert!(c
+        .rec
+        .wait_cause(State::Blocked, "verify-timeout", Duration::from_secs(6)));
+    c.peer.send(udp(
+        "10.111.0.2:5555",
+        "203.0.113.7:9999",
+        b"leak-after-failure",
+    ));
     std::thread::sleep(Duration::from_millis(300));
     assert!(!server.seen_payload(b"leak-before-ready"));
     assert!(!server.seen_payload(b"leak-after-failure"));
@@ -314,10 +385,20 @@ fn protect_failure_closes_socket_without_sending() {
         gate: Arc::new(GenerationGate::new()),
         ..StartOptions::default()
     };
-    let h = start(io, &vpn_cfg(13, &cs, &server, server.addr, 3), callbacks(&rec), opts).unwrap();
+    let h = start(
+        io,
+        &vpn_cfg(13, &cs, &server, server.addr, 3),
+        callbacks(&rec),
+        opts,
+    )
+    .unwrap();
     assert!(rec.wait_cause(State::Blocked, "protect-failed", Duration::from_secs(3)));
     std::thread::sleep(Duration::from_millis(500));
-    assert_eq!(server.datagrams.load(Ordering::SeqCst), 0, "nada salió sin protect");
+    assert_eq!(
+        server.datagrams.load(Ordering::SeqCst),
+        0,
+        "nada salió sin protect"
+    );
     assert_eq!(h.counters().protect_failures, 1);
     assert!(!rec.state_seq().contains(&State::Verifying));
     h.stop();
@@ -333,9 +414,12 @@ fn handshake_timeout_reports_blocked() {
         &vpn_cfg(14, &cs, &server, mute.local_addr().unwrap(), 3),
         Arc::new(GenerationGate::new()),
     );
-    assert!(c.rec.wait_cause(State::Blocked, "handshake-timeout", Duration::from_secs(6)));
+    assert!(c
+        .rec
+        .wait_cause(State::Blocked, "handshake-timeout", Duration::from_secs(6)));
     let mut buf = [0u8; 2048];
-    mute.set_read_timeout(Some(Duration::from_millis(200))).unwrap();
+    mute.set_read_timeout(Some(Duration::from_millis(200)))
+        .unwrap();
     assert!(mute.recv_from(&mut buf).is_ok(), "se envió el handshake");
     assert!(!c.rec.state_seq().contains(&State::Verifying));
     c.h.stop();
@@ -350,20 +434,30 @@ fn late_verification_from_superseded_generation_is_ignored() {
     let server = TestPeer::spawn(&cp);
     server.answer_dns.store(false, Ordering::SeqCst);
     let old = start_client(&vpn_cfg(20, &cs, &server, server.addr, 10), gate.clone());
-    assert!(old.rec.wait_state(State::Verifying, Duration::from_secs(5)).is_some());
+    assert!(old
+        .rec
+        .wait_state(State::Verifying, Duration::from_secs(5))
+        .is_some());
 
     // El usuario cambia de modo: nueva generación.
     let newer = start_client(r#"{"generation":21,"mode":"BLOCK"}"#, gate.clone());
-    assert!(newer.rec.wait_cause(State::Blocked, "mode-block", Duration::from_secs(2)));
+    assert!(newer
+        .rec
+        .wait_cause(State::Blocked, "mode-block", Duration::from_secs(2)));
     // Ahora llega la confirmación del túnel antiguo.
     server.answer_dns.store(true, Ordering::SeqCst);
     assert!(
-        old.rec.wait_cause(State::Blocked, "superseded", Duration::from_secs(6)),
+        old.rec
+            .wait_cause(State::Blocked, "superseded", Duration::from_secs(6)),
         "{:?}",
         old.rec.states()
     );
     assert!(!old.rec.state_seq().contains(&State::ReadyVpn));
-    old.peer.send(udp("10.111.0.2:5555", "203.0.113.7:9999", b"after-superseded"));
+    old.peer.send(udp(
+        "10.111.0.2:5555",
+        "203.0.113.7:9999",
+        b"after-superseded",
+    ));
     std::thread::sleep(Duration::from_millis(300));
     assert!(!server.seen_payload(b"after-superseded"));
     old.h.stop();
@@ -374,19 +468,33 @@ fn late_verification_from_superseded_generation_is_ignored() {
 fn network_change_recreates_and_reprotects_socket() {
     let (cs, cp) = client_keys();
     let server = TestPeer::spawn(&cp);
-    let c = start_client(&vpn_cfg(30, &cs, &server, server.addr, 5), Arc::new(GenerationGate::new()));
-    assert!(c.rec.wait_state(State::ReadyVpn, Duration::from_secs(8)).is_some());
+    let c = start_client(
+        &vpn_cfg(30, &cs, &server, server.addr, 5),
+        Arc::new(GenerationGate::new()),
+    );
+    assert!(c
+        .rec
+        .wait_state(State::ReadyVpn, Duration::from_secs(8))
+        .is_some());
     let before = c.rec.states().len();
     c.h.network_changed();
-    assert!(c.rec.wait_cause(State::Blocked, "network-changed", Duration::from_secs(2)));
+    assert!(c
+        .rec
+        .wait_cause(State::Blocked, "network-changed", Duration::from_secs(2)));
     assert!(wait_until(Duration::from_secs(8), || {
-        c.rec.states()[before..].iter().any(|(_, s, _)| *s == State::ReadyVpn)
+        c.rec.states()[before..]
+            .iter()
+            .any(|(_, s, _)| *s == State::ReadyVpn)
     }));
     let protects = c.rec.protects.lock().unwrap().clone();
     assert_eq!(protects.len(), 2, "un socket nuevo y protegido");
     // Sigue funcionando tras el cambio.
-    c.peer.send(udp("10.111.0.2:5555", "203.0.113.7:9999", b"after-change"));
-    let back = c.peer.recv_timeout(Duration::from_secs(3)).expect("eco tras el cambio");
+    c.peer
+        .send(udp("10.111.0.2:5555", "203.0.113.7:9999", b"after-change"));
+    let back = c
+        .peer
+        .recv_timeout(Duration::from_secs(3))
+        .expect("eco tras el cambio");
     assert_eq!(wire::parse_udp(&back).unwrap().payload, b"after-change");
     c.h.stop();
 }

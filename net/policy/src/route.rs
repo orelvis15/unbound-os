@@ -141,6 +141,9 @@ mod tests {
         assert_eq!(route_codes(9, 9, true, 0), Route::Block.code());
         assert_eq!(route_codes(1, 1, true, 7), Route::Block.code());
         assert_eq!(route_codes(-1, -1, true, -1), Route::Block.code());
-        assert_eq!(route_codes(i32::MAX, i32::MIN, true, 0), Route::Block.code());
+        assert_eq!(
+            route_codes(i32::MAX, i32::MIN, true, 0),
+            Route::Block.code()
+        );
     }
 }

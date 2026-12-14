@@ -9,8 +9,8 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use base64::Engine as _;
-use unbound_policy::Mode;
 use serde::Deserialize;
+use unbound_policy::Mode;
 use zeroize::Zeroizing;
 
 use crate::cidr::Cidr;
@@ -399,7 +399,10 @@ fn validate(raw: RawConfig) -> Result<EngineConfig, ConfigError> {
 
 fn validate_tun(t: RawTun) -> Result<TunConfig, ConfigError> {
     let ipv4 = t.ipv4.parse().map_err(|_| ConfigError::at("tun.ipv4"))?;
-    let dns_v4 = t.dns_v4.parse().map_err(|_| ConfigError::at("tun.dns_v4"))?;
+    let dns_v4 = t
+        .dns_v4
+        .parse()
+        .map_err(|_| ConfigError::at("tun.dns_v4"))?;
     let ipv6 = t
         .ipv6
         .map(|s| s.parse().map_err(|_| ConfigError::at("tun.ipv6")))
@@ -469,7 +472,10 @@ fn validate_wg(wg: RawWireguard) -> Result<WgConfig, ConfigError> {
     let addresses = wg
         .addresses
         .iter()
-        .map(|a| a.parse::<Cidr>().map_err(|_| ConfigError::at("wireguard.addresses")))
+        .map(|a| {
+            a.parse::<Cidr>()
+                .map_err(|_| ConfigError::at("wireguard.addresses"))
+        })
         .collect::<Result<Vec<_>, _>>()?;
     if addresses.is_empty() || addresses.len() > 8 {
         return Err(ConfigError::at("wireguard.addresses"));
@@ -477,7 +483,10 @@ fn validate_wg(wg: RawWireguard) -> Result<WgConfig, ConfigError> {
     let dns = wg
         .dns
         .iter()
-        .map(|a| a.parse::<IpAddr>().map_err(|_| ConfigError::at("wireguard.dns")))
+        .map(|a| {
+            a.parse::<IpAddr>()
+                .map_err(|_| ConfigError::at("wireguard.dns"))
+        })
         .collect::<Result<Vec<_>, _>>()?;
     if dns.is_empty() || dns.len() > 8 {
         return Err(ConfigError::at("wireguard.dns"));
@@ -512,7 +521,10 @@ fn validate_wg(wg: RawWireguard) -> Result<WgConfig, ConfigError> {
     let allowed_ips = p
         .allowed_ips
         .iter()
-        .map(|a| a.parse::<Cidr>().map_err(|_| ConfigError::at("wireguard.peers.allowed_ips")))
+        .map(|a| {
+            a.parse::<Cidr>()
+                .map_err(|_| ConfigError::at("wireguard.peers.allowed_ips"))
+        })
         .collect::<Result<Vec<_>, _>>()?;
     if allowed_ips.is_empty() {
         return Err(ConfigError::at("wireguard.peers.allowed_ips"));
@@ -520,7 +532,8 @@ fn validate_wg(wg: RawWireguard) -> Result<WgConfig, ConfigError> {
     let persistent_keepalive = match p.persistent_keepalive {
         None | Some(0) => None,
         Some(k) => Some(
-            u16::try_from(k).map_err(|_| ConfigError::at("wireguard.peers.persistent_keepalive"))?,
+            u16::try_from(k)
+                .map_err(|_| ConfigError::at("wireguard.peers.persistent_keepalive"))?,
         ),
     };
     let verify_dns_name = normalize_hostname(&wg.verify_dns_name)
@@ -597,7 +610,10 @@ pub(crate) fn normalize_hostname(name: &str) -> Option<String> {
         if b.is_empty() || b.len() > 63 {
             return None;
         }
-        if !b.iter().all(|c| c.is_ascii_alphanumeric() || *c == b'-' || *c == b'_') {
+        if !b
+            .iter()
+            .all(|c| c.is_ascii_alphanumeric() || *c == b'-' || *c == b'_')
+        {
             return None;
         }
         if b[0] == b'-' || b[b.len() - 1] == b'-' {
@@ -703,18 +719,29 @@ mod tests {
 
     #[test]
     fn low_memory_profile() {
-        let Parsed::Ok(cfg) = parse(&tor_json("")) else { panic!() };
-        let Transport::Tor(t) = cfg.transport else { panic!() };
+        let Parsed::Ok(cfg) = parse(&tor_json("")) else {
+            panic!()
+        };
+        let Transport::Tor(t) = cfg.transport else {
+            panic!()
+        };
         assert!(!t.low_memory, "por defecto desactivado");
 
-        let json = tor_json("").replacen(r#""mode":"TOR","#, r#""mode":"TOR","low_memory":true,"#, 1);
-        let Parsed::Ok(cfg) = parse(&json) else { panic!() };
-        let Transport::Tor(t) = cfg.transport else { panic!() };
+        let json =
+            tor_json("").replacen(r#""mode":"TOR","#, r#""mode":"TOR","low_memory":true,"#, 1);
+        let Parsed::Ok(cfg) = parse(&json) else {
+            panic!()
+        };
+        let Transport::Tor(t) = cfg.transport else {
+            panic!()
+        };
         assert!(t.low_memory);
 
-        let bad = tor_json("").replacen(r#""mode":"TOR","#, r#""mode":"TOR","low_memory":"si","#, 1);
+        let bad =
+            tor_json("").replacen(r#""mode":"TOR","#, r#""mode":"TOR","low_memory":"si","#, 1);
         assert_eq!(invalid_field(&bad), "json");
-        let unknown = tor_json("").replacen(r#""mode":"TOR","#, r#""mode":"TOR","lowmem":true,"#, 1);
+        let unknown =
+            tor_json("").replacen(r#""mode":"TOR","#, r#""mode":"TOR","lowmem":true,"#, 1);
         assert_eq!(invalid_field(&unknown), "json");
     }
 
@@ -750,7 +777,10 @@ mod tests {
     fn rejects_unknown_modes_and_fields() {
         assert_eq!(invalid_field(r#"{"generation":1,"mode":"DIRECT"}"#), "mode");
         assert_eq!(invalid_field(r#"{"generation":1,"mode":"tor"}"#), "mode");
-        assert_eq!(invalid_field(r#"{"generation":1,"mode":"BLOCK","bypass":true}"#), "json");
+        assert_eq!(
+            invalid_field(r#"{"generation":1,"mode":"BLOCK","bypass":true}"#),
+            "json"
+        );
         assert_eq!(invalid_field(r#"{"mode":"BLOCK"}"#), "json");
         assert_eq!(invalid_field("no es json"), "json");
         assert_eq!(invalid_field(&vpn_json(r#","extra":1"#)), "json");
@@ -776,19 +806,47 @@ mod tests {
     fn wireguard_field_validation() {
         let cases: &[(&str, &str, &str)] = &[
             (KEY_A, "QUJD", "wireguard.private_key"),
-            ("192.0.2.1:51820", "vpn.example.com:51820", "wireguard.peers.endpoint"),
+            (
+                "192.0.2.1:51820",
+                "vpn.example.com:51820",
+                "wireguard.peers.endpoint",
+            ),
             ("192.0.2.1:51820", "192.0.2.1:0", "wireguard.peers.endpoint"),
-            ("192.0.2.1:51820", "0.0.0.0:51820", "wireguard.peers.endpoint"),
-            ("\"10.66.0.2/32\"", "\"10.66.0.2/40\"", "wireguard.addresses"),
+            (
+                "192.0.2.1:51820",
+                "0.0.0.0:51820",
+                "wireguard.peers.endpoint",
+            ),
+            (
+                "\"10.66.0.2/32\"",
+                "\"10.66.0.2/40\"",
+                "wireguard.addresses",
+            ),
             ("\"10.66.0.1\"", "\"dns.example\"", "wireguard.dns"),
             ("\"10.66.0.1\"", "\"fd00::1\"", "wireguard.dns"),
             ("example.com", "-bad-.com", "wireguard.verify_dns_name"),
-            ("\"persistent_keepalive\":0", "\"persistent_keepalive\":70000", "wireguard.peers.persistent_keepalive"),
-            ("\"allowed_ips\":[\"0.0.0.0/0\",\"::/0\"]", "\"allowed_ips\":[]", "wireguard.peers.allowed_ips"),
-            ("\"preshared_key\":null", "\"preshared_key\":\"AAAA\"", "wireguard.peers.preshared_key"),
+            (
+                "\"persistent_keepalive\":0",
+                "\"persistent_keepalive\":70000",
+                "wireguard.peers.persistent_keepalive",
+            ),
+            (
+                "\"allowed_ips\":[\"0.0.0.0/0\",\"::/0\"]",
+                "\"allowed_ips\":[]",
+                "wireguard.peers.allowed_ips",
+            ),
+            (
+                "\"preshared_key\":null",
+                "\"preshared_key\":\"AAAA\"",
+                "wireguard.peers.preshared_key",
+            ),
             ("\"mtu\":1280", "\"mtu\":1000", "mtu"),
             ("\"mtu\":1280", "\"mtu\":100000", "mtu"),
-            ("\"dns_v4\":\"10.111.0.53\"", "\"dns_v4\":\"10.111.0.2\"", "tun.dns_v4"),
+            (
+                "\"dns_v4\":\"10.111.0.53\"",
+                "\"dns_v4\":\"10.111.0.2\"",
+                "tun.dns_v4",
+            ),
         ];
         for (from, to, field) in cases {
             let json = vpn_json("").replacen(from, to, 1);
@@ -805,9 +863,14 @@ mod tests {
     #[test]
     fn tor_field_validation() {
         assert_eq!(invalid_field(&tor_json(r#""obfs4""#)), "tor.bridges");
-        assert_eq!(invalid_field(&tor_json(r#""1obfs 1.2.3.4:5 x""#)), "tor.bridges");
         assert_eq!(
-            invalid_field(&tor_json("").replace("check.torproject.org:443", "check.torproject.org")),
+            invalid_field(&tor_json(r#""1obfs 1.2.3.4:5 x""#)),
+            "tor.bridges"
+        );
+        assert_eq!(
+            invalid_field(
+                &tor_json("").replace("check.torproject.org:443", "check.torproject.org")
+            ),
             "tor.verify_target"
         );
         assert_eq!(
@@ -822,7 +885,8 @@ mod tests {
 
     #[test]
     fn timeouts_are_optional_and_bounded() {
-        let Parsed::Ok(cfg) = parse(r#"{"generation":1,"mode":"BLOCK","timeouts":{"handshake_s":2}}"#)
+        let Parsed::Ok(cfg) =
+            parse(r#"{"generation":1,"mode":"BLOCK","timeouts":{"handshake_s":2}}"#)
         else {
             panic!()
         };
@@ -836,14 +900,35 @@ mod tests {
 
     #[test]
     fn hostnames_and_host_ports() {
-        assert_eq!(normalize_hostname("Example.COM.").as_deref(), Some("example.com"));
-        assert_eq!(normalize_hostname("a_b.example").as_deref(), Some("a_b.example"));
-        for bad in ["", ".", "a..b", "-a.com", "a-.com", "a b.com", "ñ.com", &"a".repeat(64)] {
+        assert_eq!(
+            normalize_hostname("Example.COM.").as_deref(),
+            Some("example.com")
+        );
+        assert_eq!(
+            normalize_hostname("a_b.example").as_deref(),
+            Some("a_b.example")
+        );
+        for bad in [
+            "",
+            ".",
+            "a..b",
+            "-a.com",
+            "a-.com",
+            "a b.com",
+            "ñ.com",
+            &"a".repeat(64),
+        ] {
             assert_eq!(normalize_hostname(bad), None, "{bad}");
         }
         assert_eq!(parse_host_port("x.org:80"), Some(("x.org".into(), 80)));
-        assert_eq!(parse_host_port("[2001:db8::1]:443"), Some(("2001:db8::1".into(), 443)));
-        assert_eq!(parse_host_port("1.2.3.4:443"), Some(("1.2.3.4".into(), 443)));
+        assert_eq!(
+            parse_host_port("[2001:db8::1]:443"),
+            Some(("2001:db8::1".into(), 443))
+        );
+        assert_eq!(
+            parse_host_port("1.2.3.4:443"),
+            Some(("1.2.3.4".into(), 443))
+        );
         assert_eq!(parse_host_port("x.org:0"), None);
         assert_eq!(parse_host_port("x.org:99999"), None);
         assert_eq!(parse_host_port("x.org:+1"), None);

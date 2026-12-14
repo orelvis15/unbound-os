@@ -63,38 +63,40 @@ struct JniCallbacks {
 impl Callbacks for JniCallbacks {
     fn protect(&self, fd: RawFd) -> bool {
         let r = catch_unwind(AssertUnwindSafe(|| {
-            self.vm.attach_current_thread(|env| -> jni::errors::Result<bool> {
-                env.call_method(
-                    self.obj.as_obj(),
-                    jni_str!("protect"),
-                    jni_sig!("(I)Z"),
-                    &[JValue::Int(fd)],
-                )?
-                .z()
-            })
+            self.vm
+                .attach_current_thread(|env| -> jni::errors::Result<bool> {
+                    env.call_method(
+                        self.obj.as_obj(),
+                        jni_str!("protect"),
+                        jni_sig!("(I)Z"),
+                        &[JValue::Int(fd)],
+                    )?
+                    .z()
+                })
         }));
         matches!(r, Ok(Ok(true)))
     }
 
     fn owner_uid(&self, ip_protocol: u8, src: SocketAddr, dst: SocketAddr) -> i32 {
         let r = catch_unwind(AssertUnwindSafe(|| {
-            self.vm.attach_current_thread(|env| -> jni::errors::Result<i32> {
-                let s = env.new_string(src.ip().to_string())?;
-                let d = env.new_string(dst.ip().to_string())?;
-                env.call_method(
-                    self.obj.as_obj(),
-                    jni_str!("ownerUid"),
-                    jni_sig!("(ILjava/lang/String;ILjava/lang/String;I)I"),
-                    &[
-                        JValue::Int(i32::from(ip_protocol)),
-                        JValue::Object(&s),
-                        JValue::Int(i32::from(src.port())),
-                        JValue::Object(&d),
-                        JValue::Int(i32::from(dst.port())),
-                    ],
-                )?
-                .i()
-            })
+            self.vm
+                .attach_current_thread(|env| -> jni::errors::Result<i32> {
+                    let s = env.new_string(src.ip().to_string())?;
+                    let d = env.new_string(dst.ip().to_string())?;
+                    env.call_method(
+                        self.obj.as_obj(),
+                        jni_str!("ownerUid"),
+                        jni_sig!("(ILjava/lang/String;ILjava/lang/String;I)I"),
+                        &[
+                            JValue::Int(i32::from(ip_protocol)),
+                            JValue::Object(&s),
+                            JValue::Int(i32::from(src.port())),
+                            JValue::Object(&d),
+                            JValue::Int(i32::from(dst.port())),
+                        ],
+                    )?
+                    .i()
+                })
         }));
         match r {
             Ok(Ok(uid)) => uid,
@@ -104,20 +106,21 @@ impl Callbacks for JniCallbacks {
 
     fn on_state(&self, generation: u64, state: State, cause: &str) {
         let _ = catch_unwind(AssertUnwindSafe(|| {
-            self.vm.attach_current_thread(|env| -> jni::errors::Result<()> {
-                let c = env.new_string(cause)?;
-                env.call_method(
-                    self.obj.as_obj(),
-                    jni_str!("onState"),
-                    jni_sig!("(JILjava/lang/String;)V"),
-                    &[
-                        JValue::Long(generation as i64),
-                        JValue::Int(state.code()),
-                        JValue::Object(&c),
-                    ],
-                )?;
-                Ok(())
-            })
+            self.vm
+                .attach_current_thread(|env| -> jni::errors::Result<()> {
+                    let c = env.new_string(cause)?;
+                    env.call_method(
+                        self.obj.as_obj(),
+                        jni_str!("onState"),
+                        jni_sig!("(JILjava/lang/String;)V"),
+                        &[
+                            JValue::Long(generation as i64),
+                            JValue::Int(state.code()),
+                            JValue::Object(&c),
+                        ],
+                    )?;
+                    Ok(())
+                })
         }));
     }
 }
@@ -260,7 +263,9 @@ pub extern "system" fn Java_com_neomambi_unbound_tunnel_engine_NativeEngine_stat
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_neomambi_unbound_tunnel_engine_NativeEngine_networkChanged<'local>(
+pub extern "system" fn Java_com_neomambi_unbound_tunnel_engine_NativeEngine_networkChanged<
+    'local,
+>(
     mut env: EnvUnowned<'local>,
     _class: JClass<'local>,
     handle: jlong,

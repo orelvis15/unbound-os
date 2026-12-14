@@ -29,11 +29,11 @@ use std::time::Duration;
 
 use async_trait::async_trait;
 use ipstack::{IpStack, IpStackConfig, IpStackStream, IpStackTcpStream};
-use unbound_policy::packet::{classify, Class, VirtualDns};
-use unbound_policy::{Route, State};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, ReadBuf};
 use tokio::sync::{mpsc, watch};
 use tokio_util::sync::CancellationToken;
+use unbound_policy::packet::{classify, Class, VirtualDns};
+use unbound_policy::{Route, State};
 
 pub use arti::ArtiFactory;
 
@@ -138,7 +138,11 @@ impl Protector {
 /// Crea el motor Tor de una instancia.
 pub trait TorBackendFactory: Send + Sync + 'static {
     /// Se llama dentro del runtime del motor.
-    fn create(&self, config: &TorConfig, protector: Protector) -> Result<Arc<dyn TorBackend>, &'static str>;
+    fn create(
+        &self,
+        config: &TorConfig,
+        protector: Protector,
+    ) -> Result<Arc<dyn TorBackend>, &'static str>;
 }
 
 enum Outcome {
@@ -176,7 +180,10 @@ pub(crate) async fn run(mut ctx: Ctx) {
         }
     }
 
-    let backend = match ctx.tor_factory.create(&tcfg, Protector::for_engine(&shared)) {
+    let backend = match ctx
+        .tor_factory
+        .create(&tcfg, Protector::for_engine(&shared))
+    {
         Ok(b) => b,
         Err(cause) => {
             shared.report(State::Blocked, cause);
@@ -207,7 +214,11 @@ pub(crate) async fn run(mut ctx: Ctx) {
         backend: backend.clone(),
         pool: pool.clone(),
         isolate_by_uid: tcfg.isolate_by_uid,
-        max_flows: if tcfg.low_memory { MAX_FLOWS_LOW_MEMORY } else { MAX_FLOWS },
+        max_flows: if tcfg.low_memory {
+            MAX_FLOWS_LOW_MEMORY
+        } else {
+            MAX_FLOWS
+        },
         vdns,
         cancel: ctx.cancel.clone(),
     };
@@ -288,7 +299,12 @@ async fn establish(ctx: &Ctx, backend: &Arc<dyn TorBackend>, tcfg: &TorConfig) -
     };
     let started = tokio::time::Instant::now();
     loop {
-        let cause = match tokio::time::timeout(timeouts.verify, backend.verify(&tcfg.verify_host, tcfg.verify_port)).await {
+        let cause = match tokio::time::timeout(
+            timeouts.verify,
+            backend.verify(&tcfg.verify_host, tcfg.verify_port),
+        )
+        .await
+        {
             Ok(Ok(())) => break,
             Ok(Err(c)) => c,
             Err(_) => "verify-timeout",
@@ -364,7 +380,11 @@ struct StackDevice {
 }
 
 impl AsyncRead for StackDevice {
-    fn poll_read(mut self: Pin<&mut Self>, cx: &mut Context<'_>, buf: &mut ReadBuf<'_>) -> Poll<io::Result<()>> {
+    fn poll_read(
+        mut self: Pin<&mut Self>,
+        cx: &mut Context<'_>,
+        buf: &mut ReadBuf<'_>,
+    ) -> Poll<io::Result<()>> {
         match self.rx.poll_recv(cx) {
             Poll::Ready(Some(p)) => {
                 let n = p.len().min(buf.remaining());
@@ -378,7 +398,11 @@ impl AsyncRead for StackDevice {
 }
 
 impl AsyncWrite for StackDevice {
-    fn poll_write(self: Pin<&mut Self>, _cx: &mut Context<'_>, buf: &[u8]) -> Poll<io::Result<usize>> {
+    fn poll_write(
+        self: Pin<&mut Self>,
+        _cx: &mut Context<'_>,
+        buf: &[u8],
+    ) -> Poll<io::Result<usize>> {
         // Hacia las aplicaciones: no es una fuga; si la cola está llena se
         // descarta y TCP retransmite.
         self.writer.send(buf.to_vec());
@@ -472,7 +496,10 @@ async fn flow(mut tcp: IpStackTcpStream, ctx: FlowCtx) {
             .await
             .unwrap_or(-1);
         if uid < 0 {
-            shared.stats.attribution_failed.store(true, Ordering::Relaxed);
+            shared
+                .stats
+                .attribution_failed
+                .store(true, Ordering::Relaxed);
             IsolationKey::Unattributed
         } else {
             IsolationKey::Uid(uid)

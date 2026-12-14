@@ -57,7 +57,9 @@ pub(crate) fn sync_bridge_state<'a>(
 ) -> Result<bool, &'static str> {
     let key = set_key(lines);
     let marker = state_dir.join(MARKER);
-    let previous = std::fs::read_to_string(&marker).ok().map(|s| s.trim().to_string());
+    let previous = std::fs::read_to_string(&marker)
+        .ok()
+        .map(|s| s.trim().to_string());
     if previous.as_deref() == Some(key.as_str()) {
         return Ok(false);
     }
@@ -83,7 +85,8 @@ fn forget_bridge_guards(state_dir: &Path) -> Result<(), &'static str> {
     match serde_json::from_slice::<serde_json::Value>(&raw) {
         Ok(serde_json::Value::Object(mut map)) => {
             if map.remove("bridges").is_some() {
-                let out = serde_json::to_vec(&serde_json::Value::Object(map)).map_err(|_| "tor-storage")?;
+                let out = serde_json::to_vec(&serde_json::Value::Object(map))
+                    .map_err(|_| "tor-storage")?;
                 write_private(&dir, "guards.json", &out)?;
             }
             Ok(())
@@ -136,12 +139,24 @@ mod tests {
         assert!(sync_bridge_state(&d, ["obfs4 192.0.2.1:443 A", "obfs4 192.0.2.2:443 B"]).unwrap());
         let g = guards(&d);
         assert!(g.get("bridges").is_none());
-        assert_eq!(g["default"], json!({"guards": [1]}), "los guardias normales se conservan");
+        assert_eq!(
+            g["default"],
+            json!({"guards": [1]}),
+            "los guardias normales se conservan"
+        );
         assert_eq!(g["x"], 3, "campos desconocidos intactos");
 
         // Mismo conjunto en otro orden y con un repetido: no se toca.
         write_guards(&d);
-        assert!(!sync_bridge_state(&d, ["obfs4 192.0.2.2:443 B", "obfs4 192.0.2.1:443 A", "obfs4 192.0.2.2:443 B"]).unwrap());
+        assert!(!sync_bridge_state(
+            &d,
+            [
+                "obfs4 192.0.2.2:443 B",
+                "obfs4 192.0.2.1:443 A",
+                "obfs4 192.0.2.2:443 B"
+            ]
+        )
+        .unwrap());
         assert!(guards(&d).get("bridges").is_some());
 
         // Otro conjunto (misma huella, otra dirección): se descarta.
@@ -173,7 +188,11 @@ mod tests {
         // Sin fichero de guardias no hay nada que borrar.
         assert!(sync_bridge_state(&d, ["192.0.2.4:443 D"]).unwrap());
         use std::os::unix::fs::PermissionsExt;
-        let mode = std::fs::metadata(d.join(MARKER)).unwrap().permissions().mode() & 0o777;
+        let mode = std::fs::metadata(d.join(MARKER))
+            .unwrap()
+            .permissions()
+            .mode()
+            & 0o777;
         assert_eq!(mode, 0o600);
         let _ = std::fs::remove_dir_all(&d);
     }

@@ -17,10 +17,10 @@ use std::sync::{mpsc as std_mpsc, Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use unbound_policy::packet::{classify, Class, PacketInfo, ParseError};
-use unbound_policy::{Controller, Generation, Mode, Proto, Route, State};
 use tokio::sync::{mpsc, watch};
 use tokio_util::sync::CancellationToken;
+use unbound_policy::packet::{classify, Class, PacketInfo, ParseError};
+use unbound_policy::{Controller, Generation, Mode, Proto, Route, State};
 
 use crate::callbacks::Callbacks;
 use crate::config::{self, EngineConfig, Parsed, Timeouts, Transport, TunConfig};
@@ -58,7 +58,9 @@ impl GenerationGate {
     /// Registro global del proceso (usado por la capa JNI).
     pub fn global() -> Arc<GenerationGate> {
         static GLOBAL: std::sync::OnceLock<Arc<GenerationGate>> = std::sync::OnceLock::new();
-        GLOBAL.get_or_init(|| Arc::new(GenerationGate::new())).clone()
+        GLOBAL
+            .get_or_init(|| Arc::new(GenerationGate::new()))
+            .clone()
     }
 
     /// Registra una generación arrancada. Devuelve `false` si es anterior a
@@ -439,12 +441,7 @@ async fn run_mode(mut ctx: Ctx, initial_cause: Option<String>) {
     }
 }
 
-fn tun_rx_loop(
-    io: &dyn PacketIo,
-    tx: &mpsc::Sender<Vec<u8>>,
-    stop: &AtomicBool,
-    shared: &Shared,
-) {
+fn tun_rx_loop(io: &dyn PacketIo, tx: &mpsc::Sender<Vec<u8>>, stop: &AtomicBool, shared: &Shared) {
     let mut buf = vec![0u8; READ_BUF];
     let mut errors = 0u32;
     while !stop.load(Ordering::SeqCst) {

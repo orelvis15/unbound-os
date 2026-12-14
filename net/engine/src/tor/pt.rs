@@ -66,7 +66,8 @@ fn split_line(line: &BridgeLine) -> Option<PtBridge> {
     let mut args = Vec::new();
     for tok in it {
         if let Some((k, v)) = tok.split_once('=') {
-            if k.is_empty() || k == TOKEN_ARG || args.iter().any(|(a, _): &(String, String)| a == k) {
+            if k.is_empty() || k == TOKEN_ARG || args.iter().any(|(a, _): &(String, String)| a == k)
+            {
                 return None;
             }
             args.push((k.to_string(), v.to_string()));
@@ -92,7 +93,12 @@ fn split_line(line: &BridgeLine) -> Option<PtBridge> {
 /// dirección y huella. No es secreto; solo tiene que no depender del orden de
 /// la lista ni de los argumentos (un `cert` renovado no cambia la línea de Arti).
 fn bridge_id(pb: &PtBridge) -> String {
-    let key = format!("{}|{}|{}", pb.transport, pb.addr, pb.fingerprint.as_deref().unwrap_or(""));
+    let key = format!(
+        "{}|{}|{}",
+        pb.transport,
+        pb.addr,
+        pb.fingerprint.as_deref().unwrap_or("")
+    );
     format!("{:016x}", super::guards::fnv64(key.as_bytes()))
 }
 
@@ -109,7 +115,11 @@ pub(crate) struct Plan {
 
 /// Prepara la ejecución. `pt-unsupported` si algún transporte no se ejecuta
 /// en proceso; `invalid-config:tor.bridges` si una línea no se puede separar.
-pub(crate) fn plan(bridges: &[BridgeLine], token_hex: &str, low_memory: bool) -> Result<Plan, &'static str> {
+pub(crate) fn plan(
+    bridges: &[BridgeLine],
+    token_hex: &str,
+    low_memory: bool,
+) -> Result<Plan, &'static str> {
     let mut lib_bridges = Vec::new();
     let mut ids: Vec<String> = Vec::new();
     let mut arti_bridges = Vec::new();
@@ -189,7 +199,10 @@ fn persistent_token(state_dir: &std::path::Path) -> Result<String, &'static str>
     let path = state_dir.join(TOKEN_FILE);
     if let Ok(t) = std::fs::read_to_string(&path) {
         let t = t.trim();
-        if t.len() == 64 && t.bytes().all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c)) {
+        if t.len() == 64
+            && t.bytes()
+                .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
+        {
             return Ok(t.to_string());
         }
     }
@@ -233,11 +246,16 @@ fn api() -> Option<&'static Api> {
                 (!p.is_null()).then_some(p)
             };
             Some(Api {
-                start: std::mem::transmute::<*mut libc::c_void, unsafe extern "C" fn(*const c_char, ProtectFn) -> *mut c_char>(
-                    sym(c"UnboundPtStart")?,
+                start: std::mem::transmute::<
+                    *mut libc::c_void,
+                    unsafe extern "C" fn(*const c_char, ProtectFn) -> *mut c_char,
+                >(sym(c"UnboundPtStart")?),
+                stop: std::mem::transmute::<*mut libc::c_void, unsafe extern "C" fn()>(sym(
+                    c"UnboundPtStop",
+                )?),
+                free: std::mem::transmute::<*mut libc::c_void, unsafe extern "C" fn(*mut c_char)>(
+                    sym(c"UnboundPtFree")?,
                 ),
-                stop: std::mem::transmute::<*mut libc::c_void, unsafe extern "C" fn()>(sym(c"UnboundPtStop")?),
-                free: std::mem::transmute::<*mut libc::c_void, unsafe extern "C" fn(*mut c_char)>(sym(c"UnboundPtFree")?),
             })
         }
     })
@@ -273,7 +291,10 @@ impl Drop for Running {
 }
 
 /// Arranca los transportes y devuelve la configuración Tor que Arti debe usar.
-pub(crate) fn launch(cfg: &TorConfig, protector: Protector) -> Result<(Running, TorConfig), &'static str> {
+pub(crate) fn launch(
+    cfg: &TorConfig,
+    protector: Protector,
+) -> Result<(Running, TorConfig), &'static str> {
     let token = persistent_token(&cfg.state_dir)?;
     let plan = plan(&cfg.bridges, &token, cfg.low_memory)?;
     let api = api().ok_or("pt-unavailable")?;
@@ -318,14 +339,19 @@ mod tests {
     const FP: &str = "4352E58420E68F5E40BF7C74FADDCCD9D1349413";
 
     fn lines(ls: &[&str]) -> Vec<BridgeLine> {
-        ls.iter().map(|l| parse_bridge_line(l).expect("línea válida")).collect()
+        ls.iter()
+            .map(|l| parse_bridge_line(l).expect("línea válida"))
+            .collect()
     }
 
     #[test]
     fn plan_rewrites_transport_bridges_and_keeps_direct_ones() {
         let bs = lines(&[
             &format!("Bridge 192.0.2.3:443 {FP}"),
-            &format!("obfs4 192.0.2.4:80 {} cert=abc+/= iat-mode=0", FP.to_lowercase()),
+            &format!(
+                "obfs4 192.0.2.4:80 {} cert=abc+/= iat-mode=0",
+                FP.to_lowercase()
+            ),
             "obfs4 [2001:db8::7]:9001 cert=xyz iat-mode=1",
         ]);
         let p = plan(&bs, TOKEN, true).unwrap();
@@ -334,8 +360,14 @@ mod tests {
         let id1 = bridge_id(&split_line(&bs[1]).unwrap());
         let id2 = bridge_id(&split_line(&bs[2]).unwrap());
         assert_ne!(id1, id2);
-        assert_eq!(p.arti_bridges[1].line, format!("obfs4 192.0.2.4:80 {FP} unbound={TOKEN}.{id1}"));
-        assert_eq!(p.arti_bridges[2].line, format!("obfs4 [2001:db8::7]:9001 unbound={TOKEN}.{id2}"));
+        assert_eq!(
+            p.arti_bridges[1].line,
+            format!("obfs4 192.0.2.4:80 {FP} unbound={TOKEN}.{id1}")
+        );
+        assert_eq!(
+            p.arti_bridges[2].line,
+            format!("obfs4 [2001:db8::7]:9001 unbound={TOKEN}.{id2}")
+        );
         // Los argumentos reales no llegan a Arti; van a la biblioteca.
         assert!(!p.arti_bridges.iter().any(|b| b.line.contains("cert=")));
         let v: Value = serde_json::from_str(&p.config_json).unwrap();
@@ -363,14 +395,19 @@ mod tests {
         l1.sort();
         l2.sort();
         assert_eq!(l1, l2, "mismo conjunto, sin el repetido");
-        assert_eq!(p3.arti_bridges[0].line, p1.arti_bridges[0].line, "cert renovado: misma línea para Arti");
+        assert_eq!(
+            p3.arti_bridges[0].line, p1.arti_bridges[0].line,
+            "cert renovado: misma línea para Arti"
+        );
         let v: Value = serde_json::from_str(&p3.config_json).unwrap();
         assert_eq!(v["bridges"][0]["args"]["cert"], "nuevo");
     }
 
     #[test]
     fn plan_rejects_unsupported_transports_and_unsplittable_lines() {
-        let snow = lines(&[&format!("snowflake 192.0.2.3:80 {FP} url=https://x/ fronts=a.example")]);
+        let snow = lines(&[&format!(
+            "snowflake 192.0.2.3:80 {FP} url=https://x/ fronts=a.example"
+        )]);
         assert_eq!(plan(&snow, TOKEN, false).unwrap_err(), "pt-unsupported");
         for bad in [
             format!("obfs4 bridge.example:443 {FP} cert=a"),
@@ -380,7 +417,11 @@ mod tests {
             format!("obfs4 192.0.2.4:80 cert=a {FP}"),
             "obfs4 192.0.2.4:80 nothex cert=a".to_string(),
         ] {
-            assert_eq!(plan(&lines(&[&bad]), TOKEN, false).unwrap_err(), "invalid-config:tor.bridges", "{bad}");
+            assert_eq!(
+                plan(&lines(&[&bad]), TOKEN, false).unwrap_err(),
+                "invalid-config:tor.bridges",
+                "{bad}"
+            );
         }
     }
 
@@ -390,8 +431,16 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("unbound-pt-token-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let a = persistent_token(&dir).unwrap();
-        assert_eq!(persistent_token(&dir).unwrap(), a, "estable entre arranques");
-        let mode = std::fs::metadata(dir.join(TOKEN_FILE)).unwrap().permissions().mode() & 0o777;
+        assert_eq!(
+            persistent_token(&dir).unwrap(),
+            a,
+            "estable entre arranques"
+        );
+        let mode = std::fs::metadata(dir.join(TOKEN_FILE))
+            .unwrap()
+            .permissions()
+            .mode()
+            & 0o777;
         assert_eq!(mode, 0o600);
         std::fs::write(dir.join(TOKEN_FILE), "no-es-un-secreto").unwrap();
         let b = persistent_token(&dir).unwrap();
@@ -405,7 +454,9 @@ mod tests {
         let a = new_token().unwrap();
         let b = new_token().unwrap();
         assert_eq!(a.len(), 64);
-        assert!(a.bytes().all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c)));
+        assert!(a
+            .bytes()
+            .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c)));
         assert_ne!(a, b);
     }
 
@@ -457,7 +508,8 @@ mod tests {
         let settings = line.split_whitespace().last().unwrap().to_string();
 
         let mut s = std::net::TcpStream::connect(proxy.addr).unwrap();
-        s.set_read_timeout(Some(std::time::Duration::from_secs(10))).unwrap();
+        s.set_read_timeout(Some(std::time::Duration::from_secs(10)))
+            .unwrap();
         s.write_all(&[5, 1, 2]).unwrap();
         let mut sel = [0u8; 2];
         s.read_exact(&mut sel).unwrap();
@@ -469,7 +521,9 @@ mod tests {
         let mut st = [0u8; 2];
         s.read_exact(&mut st).unwrap();
         assert_eq!(st, [1, 0]);
-        let std::net::SocketAddr::V4(v4) = baddr else { panic!() };
+        let std::net::SocketAddr::V4(v4) = baddr else {
+            panic!()
+        };
         let mut req = vec![5, 1, 0, 1];
         req.extend_from_slice(&v4.ip().octets());
         req.extend_from_slice(&v4.port().to_be_bytes());
@@ -477,6 +531,9 @@ mod tests {
         let (_conn, _) = bridge.accept().expect("la conexión llega al puente");
         assert!(count.0.load(Ordering::SeqCst) >= 1, "protect desde Go");
         drop(running);
-        assert!(std::net::TcpStream::connect(proxy.addr).is_err(), "el SOCKS se cierra al parar");
+        assert!(
+            std::net::TcpStream::connect(proxy.addr).is_err(),
+            "el SOCKS se cierra al parar"
+        );
     }
 }

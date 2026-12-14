@@ -31,12 +31,12 @@ use gotatun::noise::rate_limiter::RateLimiter;
 use gotatun::noise::{PresharedKey, Tunn, TunnResult};
 use gotatun::packet::{Packet, WgKind};
 use gotatun::x25519::{PublicKey, StaticSecret};
-use unbound_policy::packet::{classify, Class, IpVersion, PacketInfo, VirtualDns};
-use unbound_policy::{Proto, Route, State};
 use socket2::{Domain, Protocol, Socket, Type};
 use tokio::net::UdpSocket;
 use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
+use unbound_policy::packet::{classify, Class, IpVersion, PacketInfo, VirtualDns};
+use unbound_policy::{Proto, Route, State};
 
 use crate::cidr::any_contains;
 use crate::config::{Transport, TunConfig, WgConfig};
@@ -176,7 +176,11 @@ impl WgDevice {
         let secret = StaticSecret::from(*wg.private_key);
         let ours = PublicKey::from(&secret);
         let peer = PublicKey::from(wg.peer.public_key);
-        let psk = wg.peer.preshared_key.as_ref().map(|k| PresharedKey::new(**k));
+        let psk = wg
+            .peer
+            .preshared_key
+            .as_ref()
+            .map(|k| PresharedKey::new(**k));
         let limiter = Arc::new(RateLimiter::new(&ours, 100));
         let tunn = Tunn::new(
             secret,
@@ -221,9 +225,16 @@ impl WgDevice {
 }
 
 /// Crea el socket UDP del motor y lo protege antes de cualquier envío.
-async fn make_socket(endpoint: SocketAddr, shared: &Arc<Shared>) -> Result<Arc<UdpSocket>, &'static str> {
-    let sock = Socket::new(Domain::for_address(endpoint), Type::DGRAM, Some(Protocol::UDP))
-        .map_err(|_| "socket-error")?;
+async fn make_socket(
+    endpoint: SocketAddr,
+    shared: &Arc<Shared>,
+) -> Result<Arc<UdpSocket>, &'static str> {
+    let sock = Socket::new(
+        Domain::for_address(endpoint),
+        Type::DGRAM,
+        Some(Protocol::UDP),
+    )
+    .map_err(|_| "socket-error")?;
     sock.set_nonblocking(true).map_err(|_| "socket-error")?;
     let fd = sock.as_raw_fd();
     let cb = shared.callbacks.clone();
@@ -348,7 +359,11 @@ async fn attempt(
         probe.clone(),
         ev_tx.clone(),
     )));
-    let _timers = AbortOnDrop(tokio::spawn(timers(sock.clone(), dev.clone(), ev_tx.clone())));
+    let _timers = AbortOnDrop(tokio::spawn(timers(
+        sock.clone(),
+        dev.clone(),
+        ev_tx.clone(),
+    )));
 
     if let Some(init) = dev.handshake_init() {
         let _ = sock.send(&init).await;

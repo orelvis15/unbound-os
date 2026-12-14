@@ -161,7 +161,12 @@ pub fn build_query(id: u16, name: &str, qtype: u16) -> Vec<u8> {
 
 /// Construye una respuesta a `query` con `rcode` y, opcionalmente, un
 /// registro A.
-pub fn build_response(query: &[u8], q: Option<&Question>, rcode: u8, a: Option<Ipv4Addr>) -> Option<Vec<u8>> {
+pub fn build_response(
+    query: &[u8],
+    q: Option<&Question>,
+    rcode: u8,
+    a: Option<Ipv4Addr>,
+) -> Option<Vec<u8>> {
     let h = parse_header(query).ok()?;
     let mut m = Vec::with_capacity(64);
     m.extend_from_slice(&h.id.to_be_bytes());

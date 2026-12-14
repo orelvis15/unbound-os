@@ -41,7 +41,12 @@ impl Recorder {
     pub fn wait_state(&self, state: State, timeout: Duration) -> Option<(u64, String)> {
         let deadline = Instant::now() + timeout;
         loop {
-            if let Some((g, _, c)) = self.states().into_iter().rev().find(|(_, s, _)| *s == state) {
+            if let Some((g, _, c)) = self
+                .states()
+                .into_iter()
+                .rev()
+                .find(|(_, s, _)| *s == state)
+            {
                 return Some((g, c));
             }
             if Instant::now() >= deadline {
@@ -55,7 +60,11 @@ impl Recorder {
     pub fn wait_cause(&self, state: State, cause: &str, timeout: Duration) -> bool {
         let deadline = Instant::now() + timeout;
         loop {
-            if self.states().iter().any(|(_, s, c)| *s == state && c == cause) {
+            if self
+                .states()
+                .iter()
+                .any(|(_, s, c)| *s == state && c == cause)
+            {
                 return true;
             }
             if Instant::now() >= deadline {
@@ -145,7 +154,14 @@ pub const FIN: u8 = 0x01;
 pub const RST: u8 = 0x04;
 
 /// Segmento TCP/IPv4 con sumas correctas.
-pub fn tcp4(src: SocketAddr, dst: SocketAddr, seq: u32, ack: u32, flags: u8, payload: &[u8]) -> Vec<u8> {
+pub fn tcp4(
+    src: SocketAddr,
+    dst: SocketAddr,
+    seq: u32,
+    ack: u32,
+    flags: u8,
+    payload: &[u8],
+) -> Vec<u8> {
     let (IpAddr::V4(s), IpAddr::V4(d)) = (src.ip(), dst.ip()) else {
         panic!("solo IPv4");
     };

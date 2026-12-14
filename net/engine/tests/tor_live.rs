@@ -28,14 +28,22 @@ fn real_tor_bootstrap_verify_and_connect() {
         dir.join("state").display(),
         dir.join("cache").display()
     );
-    let Parsed::Ok(cfg) = parse(&cfg) else { panic!("config") };
-    let Transport::Tor(tor) = cfg.transport else { panic!("tor") };
+    let Parsed::Ok(cfg) = parse(&cfg) else {
+        panic!("config")
+    };
+    let Transport::Tor(tor) = cfg.transport else {
+        panic!("tor")
+    };
 
     let rec = Recorder::new();
-    let rt = tokio::runtime::Builder::new_multi_thread().enable_all().build().unwrap();
+    let rt = tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+        .unwrap();
     let started = Instant::now();
     rt.block_on(async {
-        let backend = ArtiBackend::new(&tor, Protector::new(callbacks(&rec))).expect("cliente Arti");
+        let backend =
+            ArtiBackend::new(&tor, Protector::new(callbacks(&rec))).expect("cliente Arti");
         let last = Arc::new(AtomicUsize::new(0));
         let l = last.clone();
         let boot = backend.bootstrap(Box::new(move |p| {
@@ -54,13 +62,19 @@ fn real_tor_bootstrap_verify_and_connect() {
             .expect("flujo de verificación");
         eprintln!("verificación: {:?}", started.elapsed());
         let s = backend
-            .connect(TorTarget::Host("check.torproject.org".into(), 443), IsolationKey::Uid(10_001))
+            .connect(
+                TorTarget::Host("check.torproject.org".into(), 443),
+                IsolationKey::Uid(10_001),
+            )
             .await;
         assert!(s.is_ok(), "flujo de aplicación");
     });
     let protects = rec.protects.lock().unwrap().len();
     eprintln!("sockets protegidos: {protects}");
-    assert!(protects >= 1, "todos los sockets de Arti pasan por protect()");
+    assert!(
+        protects >= 1,
+        "todos los sockets de Arti pasan por protect()"
+    );
     drop(rt);
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -76,17 +90,28 @@ fn real_tor_refuses_to_connect_when_protect_fails() {
         dir.join("state").display(),
         dir.join("cache").display()
     );
-    let Parsed::Ok(cfg) = parse(&cfg) else { panic!("config") };
-    let Transport::Tor(tor) = cfg.transport else { panic!("tor") };
+    let Parsed::Ok(cfg) = parse(&cfg) else {
+        panic!("config")
+    };
+    let Transport::Tor(tor) = cfg.transport else {
+        panic!("tor")
+    };
     let rec = Recorder::new();
     rec.protect_ok.store(false, Ordering::SeqCst);
-    let rt = tokio::runtime::Builder::new_multi_thread().enable_all().build().unwrap();
+    let rt = tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+        .unwrap();
     rt.block_on(async {
         let backend = ArtiBackend::new(&tor, Protector::new(callbacks(&rec))).unwrap();
-        let r = tokio::time::timeout(Duration::from_secs(20), backend.bootstrap(Box::new(|_| {}))).await;
+        let r = tokio::time::timeout(Duration::from_secs(20), backend.bootstrap(Box::new(|_| {})))
+            .await;
         assert!(!matches!(r, Ok(Ok(()))), "sin protect no hay arranque");
     });
-    assert!(!rec.protects.lock().unwrap().is_empty(), "Arti intentó conectar y se le negó");
+    assert!(
+        !rec.protects.lock().unwrap().is_empty(),
+        "Arti intentó conectar y se le negó"
+    );
     drop(rt);
     let _ = std::fs::remove_dir_all(&dir);
 }
