@@ -20,6 +20,10 @@ import java.util.List;
  *       región activa, límites).
  *   <li>{@code click -e res <id>}: {@code ACTION_CLICK} sobre el nodo con ese id
  *       (lo que hace TalkBack al tocar dos veces).
+ *   <li>{@code events -e ms <n>}: escucha durante n milisegundos los eventos de
+ *       accesibilidad que recibiría TalkBack y los devuelve, uno por línea (tipo,
+ *       tipos de cambio de contenido, id, texto y región viva del origen). Se
+ *       escribe {@code listening} en el registro al empezar a escuchar.
  * </ul>
  */
 public final class Driver extends Instrumentation {
@@ -71,6 +75,21 @@ public final class Driver extends Instrumentation {
                         }
                     }
                 }
+                case "events" -> {
+                    long ms = Long.parseLong(args.getString("ms", "5000"));
+                    List<String> lines = java.util.Collections.synchronizedList(new ArrayList<>());
+                    ua.setOnAccessibilityEventListener(e -> lines.add(event(e)));
+                    android.util.Log.i("UnboundDriver", "listening");
+                    try {
+                        Thread.sleep(ms);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                    ua.setOnAccessibilityEventListener(null);
+                    synchronized (lines) {
+                        out.putString("events", String.join("\n", lines));
+                    }
+                }
                 default -> {
                     code = Activity.RESULT_CANCELED;
                     out.putString("error", "orden desconocida " + cmd);
@@ -81,6 +100,22 @@ public final class Driver extends Instrumentation {
             out.putString("error", e.toString());
         }
         finish(code, out);
+    }
+
+    private static String event(android.view.accessibility.AccessibilityEvent e) {
+        AccessibilityNodeInfo src = e.getSource();
+        StringBuilder sb = new StringBuilder("{");
+        field(sb, "t", android.os.SystemClock.uptimeMillis());
+        field(sb, "type", e.getEventType());
+        field(sb, "changes", e.getContentChangeTypes());
+        field(sb, "pkg", str(e.getPackageName()));
+        field(sb, "res", src == null ? null : src.getViewIdResourceName());
+        field(sb, "live", src == null ? 0 : src.getLiveRegion());
+        field(sb, "srcText", src == null ? null : str(src.getText()));
+        field(sb, "text", String.valueOf(e.getText()));
+        sb.setLength(sb.length() - 1);
+        sb.append('}');
+        return sb.toString();
     }
 
     private static AccessibilityNodeInfo rootWithRetry(UiAutomation ua) {

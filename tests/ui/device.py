@@ -47,7 +47,15 @@ VARIANTS = {
         ),
     },
     "status": {
-        # A: la pantalla de estado actual (Java, apps/settings): oráculo de
+        # A: referencia oficial (Jetpack Compose + Material 3) con el mismo AIDL.
+        "compose": Variant(
+            "compose",
+            "com.neomambi.unbound.ref.status",
+            "com.neomambi.unbound.ref.status/.MainActivity",
+            REPO / "tests/reference/status-compose/build/outputs/apk/release/status-compose-release.apk",
+            "UnboundRef",
+        ),
+        # A': la pantalla de estado actual (Java, apps/settings): oráculo de
         # comportamiento de APP-1.
         "java": Variant(
             "java",
@@ -107,6 +115,23 @@ class Device:
         m = re.search(r"INSTRUMENTATION_RESULT: nodes=(.*?)\nINSTRUMENTATION_CODE", out, re.S)
         if not m:
             raise RuntimeError(f"volcado fallido: {out[-400:]}")
+        return [json.loads(line) for line in m.group(1).splitlines() if line.strip()]
+
+    def events_during(self, action, ms: int = 8000) -> list[dict]:
+        """Eventos de accesibilidad (los que recibe TalkBack) mientras se ejecuta `action`."""
+        self.adb("logcat", "-c")
+        p = subprocess.Popen(
+            [ADB, "-s", self.serial, "shell", f"am instrument -w -e cmd events -e ms {ms} {DRIVER}"],
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+        )
+        end = time.time() + 15
+        while time.time() < end and "listening" not in self.adb("logcat", "-d", "-s", "UnboundDriver:I"):
+            time.sleep(0.2)
+        action()
+        out, _ = p.communicate(timeout=ms / 1000 + 60)
+        m = re.search(r"INSTRUMENTATION_RESULT: events=(.*?)\nINSTRUMENTATION_CODE", out, re.S)
+        if not m:
+            raise RuntimeError(f"captura de eventos fallida: {out[-400:]}")
         return [json.loads(line) for line in m.group(1).splitlines() if line.strip()]
 
     def a11y_click(self, res: str) -> bool:
