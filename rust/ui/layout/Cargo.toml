@@ -8,3 +8,7 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+
+[[bench]]
+name = "layout"
+harness = false

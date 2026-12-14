@@ -1,0 +1,49 @@
+unbound-ui-layout
+Copyright 2026 The Unbound OS Authors
+
+Este crate contiene código portado a Rust de Android Jetpack Compose
+(proyecto Android Open Source, androidx), distribuido bajo la licencia
+Apache 2.0:
+
+  Copyright 2019-2025 The Android Open Source Project
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+
+Versiones de referencia:
+
+  - androidx.compose.foundation:foundation-layout 1.13.1 (fuentes idénticas
+    a 1.13.0), androidx.compose.ui:ui 1.13.0, androidx.compose.ui:ui-unit
+    1.13.0, androidx.compose.ui:ui-util 1.13.0 y
+    androidx.compose.foundation:foundation 1.13.0.
+  - Compose Multiplatform (JetBrains) 1.13.0, cuyo foundation-layout es el
+    de androidx 1.13.0. Copyright 2020-2025 JetBrains s.r.o. y colaboradores,
+    Apache 2.0. Se usa como oráculo en oracle/ y no se redistribuye.
+
+Archivos de origen portados:
+
+  foundation-layout: RowColumnMeasurePolicy.kt, RowColumnImpl.kt, Row.kt,
+    Column.kt, Arrangement.kt, Box.kt, Padding.kt, Size.kt, Offset.kt,
+    AspectRatio.kt, Intrinsic.kt, Spacer.kt
+  foundation: Scroll.kt, CheckScrollableContainerConstraints.kt
+  ui: Alignment.kt, layout/Layout.kt, layout/MeasurePolicy.kt,
+    layout/Placeable.kt, layout/AlignmentLine.kt, node/NodeCoordinator.kt,
+    node/LayoutModifierNode.kt, node/LayoutModifierNodeCoordinator.kt,
+    node/LayoutNodeAlignmentLines.kt, node/LookaheadDelegate.kt,
+    node/MeasurePassDelegate.kt
+  ui-unit: Constraints.kt, Density.kt, Dp.kt
+  ui-util: MathHelpers.kt, InlineClassHelper.jvmAndAndroid.kt
+
+Las pruebas de tests/androidx_*.rs portan casos de la batería de pruebas de
+foundation-layout de androidx (RowColumnTest, BoxTest, PaddingTest,
+SizeTest, IntrinsicTest, AspectRatioTest, OffsetTest), con el mismo
+copyright y licencia.
