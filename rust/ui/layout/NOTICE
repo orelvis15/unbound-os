@@ -44,6 +44,6 @@ Archivos de origen portados:
   ui-util: MathHelpers.kt, InlineClassHelper.jvmAndAndroid.kt
 
 Las pruebas de tests/androidx_*.rs portan casos de la batería de pruebas de
-foundation-layout de androidx (RowColumnTest, BoxTest, PaddingTest,
-SizeTest, IntrinsicTest, AspectRatioTest, OffsetTest), con el mismo
-copyright y licencia.
+foundation-layout de androidx 1.13.0 (src/androidDeviceTest: RowColumnTest,
+BoxTest, PaddingTest, SizeTest, SpacerTest, IntrinsicTest, AspectRatioTest,
+OffsetTest), con el mismo copyright y licencia.
