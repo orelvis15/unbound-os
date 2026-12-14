@@ -759,9 +759,10 @@ fn parse_hex_double(s: &[u16]) -> Option<f64> {
 /// `Double.toString(d)` de la JDK 19+.
 ///
 /// Se elige el decimal más corto que redondea a `d` (el más cercano si hay
-/// varios); si el más corto tiene una sola cifra, el más cercano entre los de
-/// una o dos cifras. Formato: `0.00ddd` para 10⁻³ ≤ |d| < 1, `ddd.ddd` hasta
-/// 10⁷ y notación científica `d.dddE±n` (sin `+`) fuera de ese rango.
+/// varios, y de los dos igual de cercanos el de última cifra par); si el más
+/// corto tiene una sola cifra, el más cercano entre los de una o dos cifras.
+/// Formato: `0.00ddd` para 10⁻³ ≤ |d| < 1, `ddd.ddd` hasta 10⁷ y notación
+/// científica `d.dddE±n` (sin `+`) fuera de ese rango.
 pub fn java_double_to_string(d: f64) -> String {
     if d.is_nan() {
         return "NaN".into();
@@ -782,6 +783,7 @@ pub fn java_double_to_string(d: f64) -> String {
             exp = e2;
         }
     }
+    let digits = tie_to_even(digits, exp, d.abs());
     let digits = digits.trim_end_matches('0').to_string();
     let digits = if digits.is_empty() {
         "0".to_string()
@@ -828,6 +830,64 @@ pub fn java_double_to_string(d: f64) -> String {
 
 /// Cifras y exponente de un número en el formato `{:e}` de Rust
 /// (`1.2345e-5` → `("12345", -5)`).
+/// Desempate de `Double.toString`: si `v` cae justo en medio de dos decimales
+/// de la longitud de `digits` (los dos redondean a `v`), Java elige el de
+/// última cifra par y Rust (`{:e}`) el de arriba. Solo pasa con valores de
+/// pocos bits fraccionarios, como 948759854986195.25 → `9.487598549861952E14`.
+fn tie_to_even(digits: String, exp: i64, v: f64) -> String {
+    let n = digits.len();
+    if n < 2 {
+        return digits;
+    }
+    let is_half = |tail: &str| tail.starts_with('5') && tail[1..].bytes().all(|b| b == b'0');
+    // Filtro barato con 41 cifras; la confirmación usa la expansión exacta
+    // (un double tiene como mucho 767 cifras significativas).
+    let (rough, rough_exp) = sci_digits(&format!("{v:.40e}"));
+    if rough_exp != exp || !is_half(&rough[n..]) {
+        return digits;
+    }
+    let (exact, exact_exp) = sci_digits(&format!("{v:.800e}"));
+    if exact_exp != exp || !is_half(&exact[n..]) {
+        return digits;
+    }
+    let down = exact[..n].to_string();
+    let Some(up) = increment_digits(&down) else {
+        return digits;
+    };
+    let rounds_to_v = |s: &str| format!("{}.{}e{}", &s[..1], &s[1..], exp).parse::<f64>() == Ok(v);
+    let even = |s: &str| {
+        s.bytes()
+            .last()
+            .is_some_and(|b| (b - b'0').is_multiple_of(2))
+    };
+    match (rounds_to_v(&down), rounds_to_v(&up)) {
+        (true, true) => {
+            if even(&down) {
+                down
+            } else {
+                up
+            }
+        }
+        (true, false) => down,
+        (false, true) => up,
+        (false, false) => digits,
+    }
+}
+
+/// Suma uno a la última cifra; `None` si el acarreo añade una cifra (99 → 100).
+fn increment_digits(s: &str) -> Option<String> {
+    let mut b = s.as_bytes().to_vec();
+    for i in (0..b.len()).rev() {
+        if b[i] == b'9' {
+            b[i] = b'0';
+        } else {
+            b[i] += 1;
+            return String::from_utf8(b).ok();
+        }
+    }
+    None
+}
+
 fn sci_digits(s: &str) -> (String, i64) {
     let (mantissa, exp) = s.split_once('e').unwrap_or((s, "0"));
     let digits: String = mantissa.chars().filter(char::is_ascii_digit).collect();
@@ -904,6 +964,20 @@ mod tests {
             (2e-323, "2.0E-323"),
             (-1.5e300, "-1.5E300"),
             (100.0, "100.0"),
+            // Empates (valor exacto en medio de dos decimales): cifra par.
+            (f64::from_bits(0x430af722f1119e9a), "9.487598549861952E14"),
+            (f64::from_bits(0x4317f1909c4fba23), "1.6848819661001048E15"),
+            (f64::from_bits(0x42ea22a87c7b8224), "2.2988926352488112E14"),
+            (f64::from_bits(0x4304c5d368130f6a), "7.308764136330052E14"),
+            (f64::from_bits(0x431a7ff35746346d), "1.8647581281190672E15"),
+            (f64::from_bits(0x4319ab37b9a86fdb), "1.8062825610352548E15"),
+            (f64::from_bits(0x430b5f0f78eb98d6), "9.630430536302348E14"),
+            (f64::from_bits(0x42d629581b1e9f38), "9.746731057010888E13"),
+            (f64::from_bits(0x4301a4975c551fb6), "6.207555750225828E14"),
+            (
+                -f64::from_bits(0x43178892127108bd),
+                "-1.6560213550863832E15",
+            ),
         ];
         for (d, s) in cases {
             assert_eq!(java_double_to_string(d), s, "{d:e}");
