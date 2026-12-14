@@ -39,12 +39,15 @@ val cargoExecutable: String = System.getenv("CARGO")
 val skipMeshNative = providers.gradleProperty("skipMeshNative").isPresent
 
 val buildMeshNative by tasks.registering(Exec::class) {
-    description = "Compila libunbound_mesh (rust/mesh, característica jni) para la JVM anfitriona."
+    description = "Compila libunbound_mesh (rust/mesh, características jni y bench) para la JVM anfitriona."
     group = "verification"
     onlyIf { !skipMeshNative }
     workingDir = rustWorkspace
+    // opt-level 3 solo para unbound-mesh (raíz del LTO): el perfil del espacio de trabajo
+    // es "s" y deja ChaCha20-Poly1305 3,5 veces más lento (rust/mesh/README.md).
     commandLine(
-        cargoExecutable, "build", "--release", "-p", "unbound-mesh", "--features", "jni", "--lib",
+        cargoExecutable, "build", "--release", "-p", "unbound-mesh", "--features", "jni,bench", "--lib",
+        "--config", "profile.release.package.unbound-mesh.opt-level=3",
         "--target-dir", rustWorkspace.resolve("target").path,
     )
     inputs.dir(rustWorkspace.resolve("mesh/src")).withPropertyName("sources")
@@ -58,6 +61,8 @@ tasks.test {
     dependsOn(buildMeshNative)
     inputs.files(meshNativeLib).withPropertyName("meshNative").withPathSensitivity(PathSensitivity.NONE)
     systemProperty("unbound.mesh.native", if (skipMeshNative) "" else meshNativeLib.path)
+    // Pruebas de rendimiento Java ↔ Rust (MeshBenchmark): solo con -PmeshBench.
+    if (providers.gradleProperty("meshBench").isPresent) systemProperty("unbound.mesh.bench", "true")
     testLogging {
         events("failed")
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL

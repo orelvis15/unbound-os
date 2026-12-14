@@ -18,6 +18,8 @@ crate-type = ["rlib", "cdylib"]
 default = []
 # Frontera JNI (com.neomambi.unbound.meshcore.NativeMeshNode). El núcleo no la necesita.
 jni = ["dep:jni"]
+# Bucles de referencia para MeshBenchmark (com.neomambi.unbound.meshcore.NativeBench).
+bench = ["jni"]
 
 [dependencies]
 # Primitivas criptográficas de RustCrypto / dalek. Nunca primitivas propias.

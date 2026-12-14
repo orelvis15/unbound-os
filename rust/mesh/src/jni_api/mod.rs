@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Neo Mambi, LLC
-//! Frontera JNI: `com.neomambi.unbound.meshcore.NativeMeshNode`.
+//! Frontera JNI: `com.neomambi.unbound.meshcore.NativeMeshNode` (y `NativeBench`).
 //!
 //! Solo se compila con la característica `jni`; el núcleo no depende de ella.
 //!
 //! Invariantes (este módulo es el único del crate que admite `unsafe`):
 //! - El único `unsafe` es `#[unsafe(no_mangle)]` sobre las exportaciones
 //!   `Java_…`. Cada firma Rust coincide con la declaración `native` de
-//!   NativeMeshNode.java: si cambia una, cambia la otra.
+//!   NativeMeshNode.java / NativeBench.java: si cambia una, cambia la otra.
 //! - Ningún pánico cruza la frontera: toda exportación pasa por [`entry`], que
 //!   ejecuta la lógica dentro de `catch_unwind` (además del que ya pone
 //!   `EnvUnowned::with_env`) y convierte el pánico en excepción Java.
@@ -25,6 +25,9 @@
 //! - Las `IOException` del almacén Java pasan al núcleo como `StoreError::Io` y
 //!   se guardan por hilo para relanzarlas tal cual (constructor) o adjuntarlas
 //!   como causa de `MeshException(STORAGE)`.
+
+#[cfg(feature = "bench")]
+mod bench;
 
 use crate::node::{FatalUnwind, MeshConfig, MeshListener, MeshNode, NodeError, RuntimeKind};
 use crate::store::{FileStore, PersistentStore, StoreError, StoreResult};
@@ -863,5 +866,25 @@ export!(
             Some(f) => Ok(n.handle_frame(&id, &f)?),
             None => Ok(n.handle_null_frame()?),
         }
+    }
+);
+
+// Solo para MeshBenchmark (pruebas de la JVM): no entra en el .so de Android.
+#[cfg(feature = "bench")]
+export!(
+    Java_com_neomambi_unbound_meshcore_NativeBench_run(
+        op: JString<'l>,
+        iterations: jint,
+        dir: JString<'l>,
+    ) -> jlong,
+    |env| {
+        let op = string(env, &op)?;
+        let dir = opt_string(env, &dir)?;
+        bench::run(&op, iterations, dir.as_deref()).map_err(|m| {
+            Fault::Node(NodeError::Runtime {
+                kind: RuntimeKind::IllegalArgument,
+                message: m,
+            })
+        })
     }
 );
