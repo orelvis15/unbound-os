@@ -1,0 +1,6 @@
+{"fixtures": [
+{"name":"box_leaf_ltr","density":1,"fontScale":1,"layoutDirection":"Ltr","constraints":[0,100,0,100],"root":{"key":1,"kind":"box","modifiers":[{"type":"padding","start":5,"top":7,"end":0,"bottom":0}],"children":[{"key":2,"kind":"leaf","width":10,"height":20,"firstBaseline":15}]}},
+{"name":"box_leaf_rtl","density":2.625,"fontScale":1,"layoutDirection":"Rtl","constraints":[0,100,0,"inf"],"root":{"key":1,"kind":"box","modifiers":[{"type":"padding","start":5,"top":7,"end":0,"bottom":0}],"children":[{"key":2,"kind":"leaf","width":10,"height":20}]}},
+{"name":"scroll","density":1,"fontScale":1,"layoutDirection":"Ltr","constraints":[0,100,0,200],"root":{"key":1,"kind":"column","modifiers":[{"type":"fillMaxSize","fraction":1},{"type":"verticalScroll"}],"children":[{"key":2,"kind":"leaf","width":10,"height":300}]}},
+{"name":"weight_error","density":1,"fontScale":1,"layoutDirection":"Ltr","constraints":[0,100,0,200],"root":{"key":1,"kind":"row","children":[{"key":2,"kind":"leaf","width":10,"height":300,"modifiers":[{"type":"weight","weight":0,"fill":true}]}]}}
+]}

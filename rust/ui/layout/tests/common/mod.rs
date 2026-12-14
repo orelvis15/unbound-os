@@ -1,0 +1,4 @@
+//! Utilidades compartidas por las pruebas de integración.
+
+pub mod fixture;
+pub mod json;
