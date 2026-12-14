@@ -43,7 +43,7 @@ use std::collections::HashMap;
 
 use crate::constraints::{Constraints, ConstraintsError, coerce_in};
 use crate::error::LayoutError;
-use crate::modifier::{ChildAlignment, LayoutModifier, ParentData};
+use crate::modifier::{LayoutModifier, ParentData};
 use crate::tree::{Node, NodeId, NodeKind};
 use crate::units::{Density, LayoutDirection, Rect, Size, round_f32};
 
@@ -51,6 +51,13 @@ use crate::units::{Density, LayoutDirection, Rect, Size, round_f32};
 /// coordinadores de cada nodo (modificadores de diseño + 1). Protege la pila;
 /// Compose no tiene límite explícito pero desborda la pila mucho antes que la
 /// JVM se queje de otra cosa.
+///
+/// Medida y consultas intrínsecas son recursivas. Con el árbol al límite
+/// (512 niveles) el pase necesita unos 384 KiB de pila compilado en release
+/// (≈ 0,75 KiB por nivel, contando las intrínsecas) y unos 2 MiB en debug
+/// (≈ 4 KiB por nivel). Un hilo de Rust nuevo trae 2 MiB y el hilo principal
+/// de Android 8 MiB; quien llame desde hilos con menos pila (p. ej. hilos JNI
+/// adjuntos, ~1 MiB) debe tenerlo en cuenta.
 pub const MAX_DEPTH: usize = 512;
 
 /// `AlignmentLine.Unspecified`.
@@ -162,6 +169,22 @@ pub fn layout(
     Layouter::new().layout(tree, root, constraints, density, direction, leaves)
 }
 
+/// Medida intrínseca de `node` con toda su cadena de modificadores, como
+/// `Measurable.minIntrinsicWidth(height)` y compañía sobre el nodo de Compose.
+/// `extent` es el alto (consultas de ancho) o el ancho (consultas de alto)
+/// disponible; [`Constraints::INFINITY`] si no está acotado.
+pub fn intrinsic(
+    tree: &crate::tree::LayoutTree,
+    node: NodeId,
+    query: Intrinsic,
+    extent: i32,
+    density: Density,
+    direction: LayoutDirection,
+    leaves: &mut dyn LeafMeasure,
+) -> Result<i32, LayoutError> {
+    Layouter::new().intrinsic(tree, node, query, extent, density, direction, leaves)
+}
+
 /// Datos por nodo calculados antes de medir.
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct Prep {
@@ -209,17 +232,22 @@ pub(crate) struct Placeable {
     pub(crate) h: i32,
 }
 
-/// Consulta intrínseca.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Intrinsic {
+/// Consulta intrínseca (`minIntrinsicWidth(height)`, etc.).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Intrinsic {
+    /// `minIntrinsicWidth(height)`.
     MinWidth,
+    /// `maxIntrinsicWidth(height)`.
     MaxWidth,
+    /// `minIntrinsicHeight(width)`.
     MinHeight,
+    /// `maxIntrinsicHeight(width)`.
     MaxHeight,
 }
 
 impl Intrinsic {
-    pub(crate) const fn is_width(self) -> bool {
+    /// Si la consulta devuelve un ancho (y recibe un alto).
+    pub const fn is_width(self) -> bool {
         matches!(self, Intrinsic::MinWidth | Intrinsic::MaxWidth)
     }
 }
@@ -293,6 +321,33 @@ impl Layouter {
         engine.b.coords[base].x = ox;
         engine.b.coords[base].y = oy;
         Ok(self.finish(nodes, Size::new(root_placeable.w, root_placeable.h)))
+    }
+
+    /// Igual que [`intrinsic`], reutilizando la memoria de este motor.
+    #[allow(clippy::too_many_arguments)]
+    pub fn intrinsic(
+        &mut self,
+        tree: &crate::tree::LayoutTree,
+        node: NodeId,
+        query: Intrinsic,
+        extent: i32,
+        density: Density,
+        direction: LayoutDirection,
+        leaves: &mut dyn LeafMeasure,
+    ) -> Result<i32, LayoutError> {
+        let nodes = tree.nodes();
+        if node.index() >= nodes.len() {
+            return Err(LayoutError::UnknownNode(node));
+        }
+        self.prepare(nodes, node.0)?;
+        let mut engine = Engine {
+            nodes,
+            density,
+            direction,
+            leaves,
+            b: self,
+        };
+        engine.intrinsic(node.0, 0, query, extent)
     }
 
     /// Recorre el árbol desde la raíz: valida, calcula los datos para el padre
@@ -379,7 +434,7 @@ impl Layouter {
         let base = self.chain.len() as u32;
         let mut viewport = u32::MAX;
         for (mi, m) in node.modifiers.iter().enumerate() {
-            validate_modifier(m, key, parent.map(|p| p.1))?;
+            validate_modifier(m, key)?;
             if m.is_layout() {
                 if matches!(
                     m,
@@ -460,12 +515,8 @@ impl Layouter {
     }
 }
 
-/// Precondiciones de cada modificador y su validez en el ámbito del padre.
-fn validate_modifier(
-    m: &LayoutModifier,
-    key: u64,
-    parent: Option<NodeKind>,
-) -> Result<(), LayoutError> {
+/// Precondiciones de cada modificador (las `require` de sus constructores).
+fn validate_modifier(m: &LayoutModifier, key: u64) -> Result<(), LayoutError> {
     let invalid = |reason| Err(LayoutError::InvalidModifier { key, reason });
     // `Padding must be non-negative` (PaddingElement admite Unspecified).
     let ok_pad = |d: crate::units::Dp| d.0 >= 0.0 || !d.is_specified();
@@ -494,32 +545,12 @@ fn validate_modifier(
         }
         _ => {}
     }
-    // Ámbito: en Kotlin estos modificadores solo existen dentro del ámbito
-    // del padre (BoxScope, RowScope, ColumnScope). En la raíz no hay padre
-    // que los lea y se ignoran.
-    let Some(parent) = parent else {
-        return Ok(());
-    };
-    let allowed = match (*m, parent) {
-        (LayoutModifier::Weight { .. }, NodeKind::Row { .. } | NodeKind::Column { .. }) => true,
-        (LayoutModifier::Weight { .. }, _) => false,
-        (LayoutModifier::Align(ChildAlignment::Box(_)), NodeKind::Box { .. }) => true,
-        (LayoutModifier::Align(ChildAlignment::Vertical(_)), NodeKind::Row { .. }) => true,
-        (LayoutModifier::Align(ChildAlignment::Horizontal(_)), NodeKind::Column { .. }) => true,
-        (LayoutModifier::Align(_), _) => false,
-        (LayoutModifier::MatchParentSize, NodeKind::Box { .. }) => true,
-        (LayoutModifier::MatchParentSize, _) => false,
-        (LayoutModifier::AlignByBaseline | LayoutModifier::AlignBy(_), NodeKind::Row { .. }) => {
-            true
-        }
-        (LayoutModifier::AlignByBaseline | LayoutModifier::AlignBy(_), _) => false,
-        _ => true,
-    };
-    if allowed {
-        Ok(())
-    } else {
-        invalid("modificador fuera del ámbito del padre")
-    }
+    // No se comprueba el ámbito: en Kotlin un modificador creado en un
+    // ámbito puede usarse en el hijo de otro contenedor (p. ej. un
+    // `ColumnScope.align(End)` capturado y aplicado dentro de una Row, como en
+    // `testRow_withColumnAlignModifier_usesCorrectCrossAxisSize`). Cada padre
+    // lee solo los datos que entiende, igual que aquí `ParentData`.
+    Ok(())
 }
 
 /// Estado de una pasada.

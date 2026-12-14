@@ -1,0 +1,15 @@
+{
+  "composeMultiplatform": "1.13.0",
+  "jetpackCompose": "1.13.1 (foundation-layout idéntico a 1.13.0)",
+  "results": [
+    {"name":"error_unrepresentable","error":"IllegalArgumentException: Can't represent a width of 100000 and height of 100000 in Constraints"},
+    {"name":"error_unrepresentable_fill","error":"IllegalArgumentException: Can't represent a width of 70000 and height of 70000 in Constraints"},
+    {"name":"error_size_out_of_range","error":"IllegalStateException: Size(20000000 x 10) is out of range. Each dimension must be between 0 and 16777215."},
+    {"name":"error_negative_padding","error":"IllegalArgumentException: Padding must be non-negative"},
+    {"name":"error_zero_weight","error":"IllegalArgumentException: invalid weight; must be greater than zero"},
+    {"name":"error_negative_weight","error":"IllegalArgumentException: invalid weight; must be greater than zero"},
+    {"name":"error_zero_aspect","error":"IllegalArgumentException: aspectRatio 0.0 must be > 0"},
+    {"name":"error_negative_aspect","error":"IllegalArgumentException: aspectRatio -2.0 must be > 0"},
+    {"name":"not_error_huge_but_representable","rects":[[1,0,0,8000,131000,0,0,8000,131000],[2,0,0,8000,131000,0,0,8000,131000]]}
+  ]
+}

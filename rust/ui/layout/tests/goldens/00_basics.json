@@ -1,0 +1,10 @@
+{
+  "composeMultiplatform": "1.13.0",
+  "jetpackCompose": "1.13.1 (foundation-layout idéntico a 1.13.0)",
+  "results": [
+    {"name":"box_leaf_ltr","rects":[[1,0,0,15,27,5,7,10,20],[2,5,7,10,20,5,7,10,20]]},
+    {"name":"box_leaf_rtl","rects":[[1,0,0,23,38,0,18,10,20],[2,0,18,10,20,0,18,10,20]]},
+    {"name":"scroll","rects":[[1,0,0,100,200,0,0,100,300],[2,0,0,10,300,0,0,10,300]],"viewports":[[1,0,0,100,200]]},
+    {"name":"weight_error","error":"IllegalArgumentException: invalid weight; must be greater than zero"}
+  ]
+}
