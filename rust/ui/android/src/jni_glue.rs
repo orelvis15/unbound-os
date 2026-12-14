@@ -126,6 +126,35 @@ fn read_bytes(env: &Env<'_>, a: &JByteArray<'_>) -> Option<Vec<u8>> {
     }
 }
 
+/// Entorno del dispositivo que codifica `UnboundHost.envBytes()`:
+/// `1 oscuro:u8 carpeta:cadena idioma:cadena`, cadenas `n:u32 utf8[n]`.
+pub fn decode_env(b: &[u8], font_scale: f32) -> unbound_ui::Env {
+    fn string(b: &[u8], i: &mut usize) -> Option<String> {
+        let n = u32::from_le_bytes(b.get(*i..*i + 4)?.try_into().ok()?) as usize;
+        let s = std::str::from_utf8(b.get(*i + 4..*i + 4 + n)?)
+            .ok()?
+            .to_string();
+        *i += 4 + n;
+        Some(s)
+    }
+    let mut e = unbound_ui::Env {
+        system_font_scale: font_scale,
+        ..unbound_ui::Env::default()
+    };
+    if b.first() != Some(&1) || b.len() < 2 {
+        return e;
+    }
+    e.system_dark = b[1] != 0;
+    let mut i = 2;
+    if let Some(dir) = string(b, &mut i) {
+        e.files_dir = (!dir.is_empty()).then(|| dir.into());
+        if let Some(locale) = string(b, &mut i) {
+            e.locale = locale;
+        }
+    }
+    e
+}
+
 /// `create`: arranca la app `A` y devuelve su identificador (0 si falla).
 #[allow(clippy::too_many_arguments)]
 pub fn create<'local, A: App>(
@@ -135,6 +164,7 @@ pub fn create<'local, A: App>(
     density: jfloat,
     font_scale: jfloat,
     rtl: jboolean,
+    device: JByteArray<'local>,
     measure_out: JIntArray<'local>,
 ) -> jlong {
     env.with_env(|env| -> jni::errors::Result<jlong> {
@@ -142,6 +172,7 @@ pub fn create<'local, A: App>(
             return Ok(0);
         }
         let saved = read_bytes(env, &saved);
+        let device = decode_env(&read_bytes(env, &device).unwrap_or_default(), font_scale);
         let vm = env.get_java_vm()?;
         let global = env.new_global_ref(&host)?;
         let host_ref = env.new_global_ref(&host)?;
@@ -155,6 +186,7 @@ pub fn create<'local, A: App>(
             let w = Window::<A>::new(
                 saved.as_deref(),
                 screen,
+                device,
                 shared_executor(),
                 java_waker(vm, global),
             );
@@ -328,9 +360,19 @@ macro_rules! export_app {
             density: $crate::jni::sys::jfloat,
             font_scale: $crate::jni::sys::jfloat,
             rtl: $crate::jni::sys::jboolean,
+            device: $crate::jni::objects::JByteArray<'local>,
             measure_out: $crate::jni::objects::JIntArray<'local>,
         ) -> $crate::jni::sys::jlong {
-            $crate::glue::create::<$app>(env, host, saved, density, font_scale, rtl, measure_out)
+            $crate::glue::create::<$app>(
+                env,
+                host,
+                saved,
+                density,
+                font_scale,
+                rtl,
+                device,
+                measure_out,
+            )
         }
 
         #[unsafe(no_mangle)]
@@ -406,4 +448,31 @@ macro_rules! export_app {
             $crate::glue::destroy(env, handle)
         }
     };
+}
+
+#[cfg(test)]
+mod env_tests {
+    use super::decode_env;
+
+    #[test]
+    fn decodes_the_java_encoding_and_tolerates_garbage() {
+        let mut b = vec![1, 1];
+        b.extend_from_slice(&11u32.to_le_bytes());
+        b.extend_from_slice(b"/data/files");
+        b.extend_from_slice(&5u32.to_le_bytes());
+        b.extend_from_slice(b"es-ES");
+        let e = decode_env(&b, 1.3);
+        assert!(e.system_dark);
+        assert_eq!(
+            e.files_dir.as_deref(),
+            Some(std::path::Path::new("/data/files"))
+        );
+        assert_eq!(e.locale, "es-ES");
+        assert_eq!(e.system_font_scale, 1.3);
+        let e = decode_env(&[9, 9, 9], 1.0);
+        assert_eq!(e.files_dir, None);
+        assert!(!e.system_dark);
+        let e = decode_env(&b[..8], 1.0);
+        assert_eq!(e.files_dir, None, "cadena truncada");
+    }
 }

@@ -208,6 +208,25 @@ impl<M: Clone + 'static> Ui<M> {
         self.push(el)
     }
 
+    /// Opción de selección única con etiqueta (como una fila
+    /// `Modifier.selectable(role = Role.RadioButton)` con `RadioButton` y
+    /// texto). Pulsarla envía `on_click`; lo mostrado sigue siendo `selected`
+    /// hasta que la app lo cambie.
+    pub fn radio(
+        &mut self,
+        key: impl Into<Key>,
+        label: impl Into<String>,
+        selected: bool,
+        on_click: M,
+    ) -> NodeBuilder<'_, M> {
+        let mut el = Element::new(key.into(), Kind::Radio);
+        el.props.text = label.into();
+        el.props.checked = selected;
+        el.props.clickable = true;
+        el.handlers.on_click = Some(on_click);
+        self.push(el)
+    }
+
     pub fn spacer(&mut self, key: impl Into<Key>) -> NodeBuilder<'_, M> {
         self.push(Element::new(key.into(), Kind::Spacer))
     }

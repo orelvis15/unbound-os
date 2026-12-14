@@ -10,7 +10,7 @@
 //! | `Box`                 | `Box(contentAlignment)`                         |
 //! | `VerticalScroll`      | `Column(modifier.verticalScroll(state))`        |
 //! | `Spacer`              | `Spacer(modifier)`                              |
-//! | `Text`/`Button`/`Switch` | hoja medida por la vista de Android          |
+//! | `Text`/`Button`/`Switch`/`Radio` | hoja medida por la vista de Android   |
 //!
 //! La vista de cada nodo ocupa su rectángulo interior (tras todos los
 //! modificadores); fondo, clic y semántica se aplican ahí, como
@@ -135,7 +135,7 @@ fn kind(k: Kind, p: &ContainerParams) -> lay::NodeKind {
             propagate_min_constraints: false,
         },
         Kind::Spacer => lay::NodeKind::Spacer,
-        Kind::Text | Kind::Button | Kind::Switch => lay::NodeKind::Leaf,
+        Kind::Text | Kind::Button | Kind::Switch | Kind::Radio => lay::NodeKind::Leaf,
     }
 }
 

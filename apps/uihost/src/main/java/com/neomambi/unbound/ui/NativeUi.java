@@ -23,10 +23,11 @@ final class NativeUi {
     /**
      * Crea la ventana. {@code measureOut} es un búfer de 4 enteros que el
      * anfitrión rellena en {@link UnboundHost#measureLeaf}: ancho, alto, primera
-     * y última línea base (-1 si no hay).
+     * y última línea base (-1 si no hay). {@code device} es el entorno del
+     * dispositivo ({@link UnboundHost#deviceBytes}).
      */
-    static native long create(
-            UnboundHost host, byte[] saved, float density, float fontScale, boolean rtl, int[] measureOut);
+    static native long create(UnboundHost host, byte[] saved, float density, float fontScale, boolean rtl,
+            byte[] device, int[] measureOut);
 
     /** Órdenes pendientes tras crear (primera composición). */
     static native byte[] take(long handle);

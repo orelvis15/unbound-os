@@ -54,6 +54,8 @@ public final class UnboundHost implements Commands.Sink {
         float cornerRadius;
         String text = "";
         int style = Theme.BODY;
+        /** Color de texto explícito de la app ({@code null}: el del tema). */
+        Integer color;
 
         Node(long id, int kind, View view, NodeLayout container) {
             this.id = id;
@@ -64,7 +66,7 @@ public final class UnboundHost implements Commands.Sink {
     }
 
     private final Activity activity;
-    private final Theme theme;
+    private Theme theme;
     private final NodeLayout root;
     private final Map<Long, Node> nodes = new HashMap<>();
     private final Map<Long, AutoCloseable> subscriptions = new HashMap<>();
@@ -87,7 +89,8 @@ public final class UnboundHost implements Commands.Sink {
         installInsets();
         float fontScale = activity.getResources().getConfiguration().fontScale;
         boolean rtl = activity.getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
-        handle = NativeUi.create(this, saved, theme.density, fontScale, rtl, measureOut);
+        activity.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(theme.surface));
+        handle = NativeUi.create(this, saved, theme.density, fontScale, rtl, deviceBytes(), measureOut);
         if (handle == 0) {
             throw new IllegalStateException("unbound-ui: la app no arrancó");
         }
@@ -96,6 +99,27 @@ public final class UnboundHost implements Commands.Sink {
 
     View rootView() {
         return root;
+    }
+
+    /**
+     * Entorno para la app: {@code 1 oscuro:u8 carpeta:cadena idioma:cadena}
+     * (lo decodifica {@code decode_env} en rust/ui/android).
+     */
+    byte[] deviceBytes() {
+        java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+        o.write(1);
+        o.write(Theme.systemDark(activity) ? 1 : 0);
+        writeString(o, activity.getFilesDir().getAbsolutePath());
+        writeString(o, activity.getResources().getConfiguration().getLocales().get(0).toLanguageTag());
+        return o.toByteArray();
+    }
+
+    private static void writeString(java.io.ByteArrayOutputStream o, String s) {
+        byte[] b = s.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        for (int i = 0; i < 4; i++) {
+            o.write((b.length >>> (8 * i)) & 0xff);
+        }
+        o.write(b, 0, b.length);
     }
 
     byte[] save() {
@@ -268,12 +292,7 @@ public final class UnboundHost implements Commands.Sink {
             activity.getWindow().setDecorFitsSystemWindows(false);
             // El controlador de barras necesita la vista de decoración creada.
             activity.getWindow().getDecorView();
-            WindowInsetsController wic = activity.getWindow().getInsetsController();
-            if (wic != null) {
-                int light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-                        | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
-                wic.setSystemBarsAppearance(theme.dark ? 0 : light, light);
-            }
+            applySystemBars();
             root.setOnApplyWindowInsetsListener((v, insets) -> {
                 Insets i = insets.getInsets(WindowInsets.Type.systemBars()
                         | WindowInsets.Type.displayCutout()
@@ -284,8 +303,58 @@ public final class UnboundHost implements Commands.Sink {
         }
     }
 
+    /** Iconos de las barras claros u oscuros según el tema vigente. */
+    private void applySystemBars() {
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController wic = activity.getWindow().getInsetsController();
+            if (wic != null) {
+                int light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                        | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                wic.setSystemBarsAppearance(theme.dark ? 0 : light, light);
+            }
+        }
+    }
+
     // ------------------------------------------------------------------
     // Órdenes del núcleo.
+
+    @Override
+    public void appearance(int themeMode, float textScale, int direction) {
+        boolean dark = themeMode == 2 || (themeMode == 0 && Theme.systemDark(activity));
+        theme = new Theme(activity, dark, textScale);
+        root.setLayoutDirection(direction == 1 ? View.LAYOUT_DIRECTION_LTR
+                : direction == 2 ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LOCALE);
+        activity.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(theme.surface));
+        applySystemBars();
+        for (Node n : nodes.values()) {
+            restyle(n);
+        }
+        root.requestLayout();
+    }
+
+    /** Vuelve a aplicar el tema a un nodo ya creado. */
+    private void restyle(Node n) {
+        if (n.view instanceof TextView tv) {
+            theme.text(tv, n.style);
+            tv.setText(theme.styled(tv, n.text, n.style));
+            if (n.kind == Commands.KIND_BUTTON) {
+                theme.filledButton((Button) tv, n.background);
+                if (n.color != null) {
+                    tv.setTextColor(n.color);
+                }
+            } else {
+                tv.setTextColor(n.color != null ? n.color : theme.onSurface);
+            }
+            if (n.kind == Commands.KIND_SWITCH || n.kind == Commands.KIND_RADIO) {
+                tv.setMinHeight(theme.dp(48));
+            }
+            if (tv instanceof android.widget.RadioButton r) {
+                r.setButtonTintList(theme.radioTint());
+            }
+        } else if (n.background != null) {
+            applyBackground(n);
+        }
+    }
 
     private void run(byte[] cmds) {
         if (cmds == null) {
@@ -340,6 +409,15 @@ public final class UnboundHost implements Commands.Sink {
                 s.setTextColor(theme.onSurface);
                 s.setMinHeight(theme.dp(48));
                 view = s;
+            }
+            case Commands.KIND_RADIO -> {
+                android.widget.RadioButton r = new android.widget.RadioButton(activity);
+                theme.text(r, Theme.BODY);
+                r.setTextColor(theme.onSurface);
+                r.setButtonTintList(theme.radioTint());
+                r.setMinHeight(theme.dp(48));
+                r.setGravity(android.view.Gravity.CENTER_VERTICAL | android.view.Gravity.START);
+                view = r;
             }
             default -> view = new View(activity);
         }
@@ -492,6 +570,20 @@ public final class UnboundHost implements Commands.Sink {
     private void installListeners(Node n) {
         switch (n.kind) {
             case Commands.KIND_BUTTON -> n.view.setOnClickListener(v -> event(n, NativeUi.EVENT_CLICK, false));
+            case Commands.KIND_RADIO -> n.view.setOnClickListener(v -> {
+                // RadioButton se marca sola antes de avisar: se envía la pulsación
+                // y lo mostrado vuelve a ser lo que decida la app (controlado).
+                event(n, NativeUi.EVENT_CLICK, false);
+                android.widget.CompoundButton cb = (android.widget.CompoundButton) v;
+                if (cb.isChecked() != n.checked) {
+                    applying = true;
+                    try {
+                        cb.setChecked(n.checked);
+                    } finally {
+                        applying = false;
+                    }
+                }
+            });
             case Commands.KIND_SWITCH -> ((Switch) n.view).setOnCheckedChangeListener((b, on) -> {
                 if (applying) {
                     return;
@@ -552,6 +644,9 @@ public final class UnboundHost implements Commands.Sink {
         if (restyle && tv != null) {
             tv.setText(theme.styled(tv, n.text, n.style));
         }
+        if (p.has(Commands.Props.COLOR)) {
+            n.color = p.color;
+        }
         if (p.has(Commands.Props.COLOR) && tv != null) {
             if (n.kind == Commands.KIND_BUTTON) {
                 if (p.color != null) {
@@ -590,7 +685,7 @@ public final class UnboundHost implements Commands.Sink {
         }
         if (p.has(Commands.Props.CHECKED)) {
             n.checked = p.checked;
-            if (v instanceof Switch s && s.isChecked() != p.checked) {
+            if (v instanceof android.widget.CompoundButton s && s.isChecked() != p.checked) {
                 boolean was = applying;
                 applying = true;
                 try {
@@ -602,7 +697,8 @@ public final class UnboundHost implements Commands.Sink {
         }
         if (p.has(Commands.Props.CLICKABLE)) {
             n.clickable = p.clickable;
-            if (n.kind != Commands.KIND_BUTTON && n.kind != Commands.KIND_SWITCH) {
+            if (n.kind != Commands.KIND_BUTTON && n.kind != Commands.KIND_SWITCH
+                    && n.kind != Commands.KIND_RADIO) {
                 if (p.clickable) {
                     v.setOnClickListener(x -> event(n, NativeUi.EVENT_CLICK, false));
                 } else {

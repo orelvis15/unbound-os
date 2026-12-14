@@ -71,6 +71,11 @@ public class CommandsTest {
         }
 
         @Override
+        public void appearance(int theme, float textScale, int direction) {
+            log.add("appearance " + theme + " " + textScale + " " + direction);
+        }
+
+        @Override
         public void composeError(String message) {
             log.add("error " + message);
         }
@@ -191,5 +196,19 @@ public class CommandsTest {
         assertThrows(Commands.FormatException.class, () -> Commands.readBatch(bad, 0, bad.length, new Recorder()));
         Commands.read(null, new Recorder());
         assertArrayEquals(new byte[0], new byte[0]);
+    }
+
+    /** Orden 5 tal como la escribe commands.rs (prueba envelope_layout_matches_the_java_decoder). */
+    @Test
+    public void appearanceCommand() throws Exception {
+        java.nio.ByteBuffer b = java.nio.ByteBuffer.allocate(4 + 4 + 1 + 1 + 4 + 1)
+                .order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        b.put(new byte[] {'U', 'B', 'C', '1'}).putInt(1).put((byte) 5).put((byte) 2).putFloat(1.25f).put((byte) 2);
+        Recorder r = new Recorder();
+        Commands.read(b.array(), r);
+        org.junit.Assert.assertEquals(List.of("appearance 2 1.25 2"), r.log);
+        // Valores fuera de rango: el lote entero se rechaza.
+        b.put(9, (byte) 7);
+        org.junit.Assert.assertThrows(Commands.FormatException.class, () -> Commands.read(b.array(), new Recorder()));
     }
 }

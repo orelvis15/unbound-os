@@ -30,6 +30,8 @@ final class Theme {
 
     final boolean dark;
     final float density;
+    /** Escala de texto pedida por la app sobre la del sistema. */
+    final float textScale;
     final int primary;
     final int onPrimary;
     final int surface;
@@ -37,8 +39,12 @@ final class Theme {
     final int onSurfaceVariant;
 
     Theme(Context ctx) {
-        int night = ctx.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
-        dark = night == Configuration.UI_MODE_NIGHT_YES;
+        this(ctx, systemDark(ctx), 1f);
+    }
+
+    Theme(Context ctx, boolean dark, float textScale) {
+        this.dark = dark;
+        this.textScale = textScale > 0f ? textScale : 1f;
         density = ctx.getResources().getDisplayMetrics().density;
         if (dark) {
             primary = 0xFFD0BCFF;
@@ -53,6 +59,17 @@ final class Theme {
             onSurface = 0xFF1D1B20;
             onSurfaceVariant = 0xFF49454F;
         }
+    }
+
+    static boolean systemDark(Context ctx) {
+        int night = ctx.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+        return night == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    /** sp a píxeles con la escala de fuente del sistema y la de la app. */
+    private float sp(TextView tv, float v) {
+        return TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, v, tv.getResources().getDisplayMetrics())
+                * textScale;
     }
 
     int dp(float v) {
@@ -77,7 +94,7 @@ final class Theme {
 
     void text(TextView tv, int style) {
         float[] s = spec(style);
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, s[0]);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, sp(tv, s[0]));
         tv.setLetterSpacing(s[2] / s[0]);
         // Compose no añade el relleno de fuente (PlatformTextStyle por defecto).
         tv.setIncludeFontPadding(false);
@@ -90,8 +107,7 @@ final class Theme {
 
     /** Interlineado del estilo en píxeles (sp con la escala de fuente). */
     float lineHeightPx(TextView tv, int style) {
-        return TypedValue.applyDimension(
-                TypedValue.COMPLEX_UNIT_SP, spec(style)[1], tv.getResources().getDisplayMetrics());
+        return sp(tv, spec(style)[1]);
     }
 
     /** Texto con el interlineado de Compose ({@link LineHeightStyleSpan}). */
@@ -130,6 +146,13 @@ final class Theme {
         b.setTextColor(new ColorStateList(
                 new int[][] {{-android.R.attr.state_enabled}, {}},
                 new int[] {withAlpha(onSurface, 0.38f), onPrimary}));
+    }
+
+    /** {@code RadioButtonDefaults.colors()}: primario elegido, onSurfaceVariant sin elegir. */
+    ColorStateList radioTint() {
+        return new ColorStateList(
+                new int[][] {{-android.R.attr.state_enabled}, {android.R.attr.state_checked}, {}},
+                new int[] {withAlpha(onSurface, 0.38f), primary, onSurfaceVariant});
     }
 
     static int withAlpha(int color, float alpha) {

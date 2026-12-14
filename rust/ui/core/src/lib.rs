@@ -10,14 +10,17 @@
 //! El primer dibujante son las vistas de Android (`apps/uihost`): texto,
 //! teclado y accesibilidad son los de la plataforma desde el primer día.
 
+mod env;
 mod id;
 pub mod patch;
 mod props;
 mod runtime;
 mod semantics;
+pub mod storage;
 mod tree;
 mod ui;
 
+pub use env::{Appearance, DirectionMode, Env, ThemeMode};
 pub use id::NodeId;
 pub use patch::{Patch, decode, encode};
 pub use props::{

@@ -36,6 +36,7 @@ public final class Commands {
     public static final int KIND_TEXT = 10;
     public static final int KIND_BUTTON = 11;
     public static final int KIND_SWITCH = 12;
+    public static final int KIND_RADIO = 14;
     public static final int KIND_SPACER = 13;
 
     /** Receptor de las órdenes decodificadas, en orden. */
@@ -59,6 +60,13 @@ public final class Commands {
         void unsubscribe(long id);
 
         void composeError(String message);
+
+        /**
+         * Aspecto pedido por la app: tema (0 sistema, 1 claro, 2 oscuro),
+         * escala de texto sobre la del sistema y dirección (0 sistema, 1 LTR,
+         * 2 RTL). Llega antes del lote de la misma composición.
+         */
+        default void appearance(int theme, float textScale, int direction) {}
     }
 
     /** Error de formato: el lote se descarta entero. */
@@ -95,6 +103,15 @@ public final class Commands {
                 }
                 case 3 -> sink.unsubscribe(r.u64());
                 case 4 -> sink.composeError(r.string());
+                case 5 -> {
+                    int theme = r.u8();
+                    float scale = Float.intBitsToFloat(r.u32());
+                    int direction = r.u8();
+                    if (theme > 2 || direction > 2 || !(scale > 0f) || scale > 8f) {
+                        throw new FormatException("aspecto no válido");
+                    }
+                    sink.appearance(theme, scale, direction);
+                }
                 default -> throw new FormatException("orden " + tag);
             }
         }

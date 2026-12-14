@@ -3,7 +3,9 @@
 
 use std::sync::{Arc, OnceLock};
 
-use unbound_ui::{App, EventKind, Executor, PlatformEvent, Runtime, ThreadPool};
+use unbound_ui::{
+    App, DirectionMode, Env, EventKind, Executor, PlatformEvent, Runtime, ThreadPool,
+};
 
 use crate::commands::CommandQueue;
 use crate::layout::{LayoutParams, LayoutState, LeafHost};
@@ -47,11 +49,12 @@ impl<A: App> Window<A> {
     pub fn new(
         saved: Option<&[u8]>,
         screen: Screen,
+        env: Env,
         executor: Arc<dyn Executor>,
         waker: Arc<dyn Fn() + Send + Sync>,
     ) -> Window<A> {
         let queue = CommandQueue::new();
-        let rt = Runtime::<A>::new(saved, queue.sink(), executor, waker);
+        let rt = Runtime::<A>::with_env(env, saved, queue.sink(), executor, waker);
         let mut w = Window {
             rt,
             queue,
@@ -104,9 +107,19 @@ impl<A: App> AnyWindow for Window<A> {
     }
 
     fn layout(&mut self, constraints: [i32; 4], leaves: &mut dyn LeafHost) -> Vec<i32> {
+        // El aspecto de la app manda sobre el sistema (LocalLayoutDirection,
+        // LocalDensity.fontScale en Compose).
+        let a = self.queue.appearance();
+        let mut screen = self.screen;
+        match a.direction {
+            DirectionMode::Ltr => screen.rtl = false,
+            DirectionMode::Rtl => screen.rtl = true,
+            DirectionMode::System => {}
+        }
+        screen.font_scale *= a.text_scale;
         let params = LayoutParams {
             constraints,
-            screen: self.screen,
+            screen,
         };
         match crate::layout::layout(self.rt.tree(), &params, leaves, &mut self.layout) {
             Ok(out) => out,

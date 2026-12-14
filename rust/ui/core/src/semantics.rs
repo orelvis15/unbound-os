@@ -14,6 +14,8 @@ pub enum Role {
     Text,
     Button,
     Switch,
+    /// Opción de selección única; `checked` es si está elegida.
+    RadioButton,
     /// Hueco sin contenido (no se anuncia).
     None,
 }
@@ -25,7 +27,7 @@ pub struct SemanticsNode {
     /// Lo que se anuncia: la descripción si existe, si no el texto.
     pub label: String,
     pub enabled: bool,
-    /// Solo en interruptores.
+    /// Solo en interruptores y opciones.
     pub checked: Option<bool>,
     pub heading: bool,
     pub live_region: bool,
@@ -50,6 +52,7 @@ impl<M: Clone + 'static> Tree<M> {
             Kind::Text => Role::Text,
             Kind::Button => Role::Button,
             Kind::Switch => Role::Switch,
+            Kind::Radio => Role::RadioButton,
             Kind::Spacer => Role::None,
         };
         SemanticsNode {
@@ -57,7 +60,7 @@ impl<M: Clone + 'static> Tree<M> {
             role,
             label: p.description.clone().unwrap_or_else(|| p.text.clone()),
             enabled,
-            checked: (node.kind == Kind::Switch).then_some(p.checked),
+            checked: matches!(node.kind, Kind::Switch | Kind::Radio).then_some(p.checked),
             heading: p.heading,
             live_region: p.live_region,
             clickable: p.clickable && enabled,

@@ -7,6 +7,7 @@
 //!         | 2 id:u64 fuente:cadena args:bytes   (suscribir)
 //!         | 3 id:u64                            (retirar suscripción)
 //!         | 4 mensaje:cadena                    (composición rechazada)
+//!         | 5 tema:u8 escala:f32 dirección:u8   (aspecto de la ventana)
 //! ```
 //!
 //! Lo decodifica `apps/uihost/.../Commands.java`.
@@ -14,7 +15,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use unbound_ui::HostSink;
+use unbound_ui::{Appearance, HostSink};
 
 pub const MAGIC: &[u8; 4] = b"UBC1";
 
@@ -22,6 +23,7 @@ pub const MAGIC: &[u8; 4] = b"UBC1";
 struct Buf {
     count: u32,
     bytes: Vec<u8>,
+    appearance: Appearance,
 }
 
 /// Cola compartida entre el motor (como [`HostSink`]) y la frontera JNI.
@@ -45,6 +47,11 @@ impl CommandQueue {
         out.append(&mut b.bytes);
         b.count = 0;
         Some(out)
+    }
+
+    /// Último aspecto pedido por la app (para la dirección del diseño).
+    pub fn appearance(&self) -> Appearance {
+        self.0.borrow().appearance
     }
 
     pub fn compose_error(&self, message: &str) {
@@ -89,6 +96,14 @@ impl HostSink for CommandQueue {
         b.bytes.push(3);
         b.bytes.extend_from_slice(&id.to_le_bytes());
     }
+
+    fn appearance(&mut self, a: Appearance) {
+        let mut b = self.0.borrow_mut();
+        b.count += 1;
+        b.bytes.push(5);
+        b.bytes.extend_from_slice(&a.encode());
+        b.appearance = a;
+    }
 }
 
 #[cfg(test)]
@@ -104,9 +119,14 @@ mod tests {
         s.apply(vec![0xaa, 0xbb]);
         s.unsubscribe(1);
         q.compose_error("x");
+        s.appearance(unbound_ui::Appearance {
+            theme: unbound_ui::ThemeMode::Dark,
+            text_scale: 1.25,
+            direction: unbound_ui::DirectionMode::Rtl,
+        });
         let got = q.take().unwrap();
         let mut want = b"UBC1".to_vec();
-        want.extend_from_slice(&4u32.to_le_bytes());
+        want.extend_from_slice(&5u32.to_le_bytes());
         want.push(2);
         want.extend_from_slice(&1u64.to_le_bytes());
         want.extend_from_slice(&21u32.to_le_bytes());
@@ -121,7 +141,12 @@ mod tests {
         want.push(4);
         want.extend_from_slice(&1u32.to_le_bytes());
         want.push(b'x');
+        want.push(5);
+        want.push(2);
+        want.extend_from_slice(&1.25f32.to_le_bytes());
+        want.push(2);
         assert_eq!(got, want);
+        assert_eq!(q.appearance().direction, unbound_ui::DirectionMode::Rtl);
         assert_eq!(q.take(), None, "se vacía al tomarla");
     }
 }

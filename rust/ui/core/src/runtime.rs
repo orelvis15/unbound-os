@@ -17,6 +17,7 @@ use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
+use crate::env::{Appearance, Env};
 use crate::id::NodeId;
 use crate::patch::encode;
 use crate::tree::{ComposeError, EventKind, Tree};
@@ -39,6 +40,12 @@ pub trait App: Sized + 'static {
     /// Estado mínimo a conservar (con su propia versión de formato).
     fn save(&self) -> Option<Vec<u8>> {
         None
+    }
+
+    /// Aspecto de la ventana según el estado (tema, escala de texto,
+    /// dirección). Por defecto, el del sistema.
+    fn appearance(&self) -> Appearance {
+        Appearance::default()
     }
 
     /// Suscripciones vigentes según el estado.
@@ -71,11 +78,20 @@ enum Cmd<M> {
 /// Órdenes que un reductor deja para el motor.
 pub struct Ctx<M> {
     cmds: Vec<Cmd<M>>,
+    env: Arc<Env>,
 }
 
 impl<M> Ctx<M> {
-    fn new() -> Self {
-        Ctx { cmds: Vec::new() }
+    fn new(env: Arc<Env>) -> Self {
+        Ctx {
+            cmds: Vec::new(),
+            env,
+        }
+    }
+
+    /// Entorno del dispositivo (carpeta de datos, idioma, modo oscuro).
+    pub fn env(&self) -> &Env {
+        &self.env
     }
 
     /// Lanza `task` fuera del hilo de interfaz. Si ya había un efecto con esa
@@ -184,6 +200,8 @@ pub trait HostSink {
     fn apply(&mut self, batch: Vec<u8>);
     fn subscribe(&mut self, id: u64, source: &str, args: &[u8]);
     fn unsubscribe(&mut self, id: u64);
+    /// La app cambió su aspecto; llega antes del lote de esa composición.
+    fn appearance(&mut self, _appearance: Appearance) {}
 }
 
 struct Done<M> {
@@ -230,6 +248,8 @@ pub struct Runtime<A: App> {
     last_error: Option<ComposeError>,
     stats: Stats,
     destroyed: bool,
+    env: Arc<Env>,
+    appearance: Appearance,
 }
 
 impl<A: App> Runtime<A> {
@@ -241,7 +261,19 @@ impl<A: App> Runtime<A> {
         executor: Arc<dyn Executor>,
         waker: Arc<dyn Fn() + Send + Sync>,
     ) -> Runtime<A> {
-        let mut ctx = Ctx::new();
+        Runtime::with_env(Env::default(), saved, host, executor, waker)
+    }
+
+    /// Como [`Runtime::new`], con el entorno del dispositivo.
+    pub fn with_env(
+        env: Env,
+        saved: Option<&[u8]>,
+        host: Box<dyn HostSink>,
+        executor: Arc<dyn Executor>,
+        waker: Arc<dyn Fn() + Send + Sync>,
+    ) -> Runtime<A> {
+        let env = Arc::new(env);
+        let mut ctx = Ctx::new(env.clone());
         let app = A::init(saved, &mut ctx);
         let mut rt = Runtime {
             app,
@@ -259,6 +291,8 @@ impl<A: App> Runtime<A> {
             last_error: None,
             stats: Stats::default(),
             destroyed: false,
+            env,
+            appearance: Appearance::default(),
         };
         rt.run_cmds(ctx);
         rt.settle();
@@ -366,7 +400,7 @@ impl<A: App> Runtime<A> {
     fn process(&mut self) {
         while let Some(msg) = self.queue.pop_front() {
             self.stats.messages += 1;
-            let mut ctx = Ctx::new();
+            let mut ctx = Ctx::new(self.env.clone());
             self.app.update(msg, &mut ctx);
             self.run_cmds(ctx);
         }
@@ -376,6 +410,11 @@ impl<A: App> Runtime<A> {
     /// Suscripciones y composición tras procesar mensajes.
     fn settle(&mut self) {
         self.sync_subscriptions();
+        let a = self.app.appearance();
+        if a != self.appearance {
+            self.appearance = a;
+            self.host.appearance(a);
+        }
         self.render();
     }
 

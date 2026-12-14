@@ -32,6 +32,8 @@ pub enum Kind {
     Button = 11,
     Switch = 12,
     Spacer = 13,
+    /// Opción de un grupo de selección única (`RadioButton` + `selectable`).
+    Radio = 14,
 }
 
 impl Kind {
@@ -52,6 +54,7 @@ impl Kind {
             11 => Kind::Button,
             12 => Kind::Switch,
             13 => Kind::Spacer,
+            14 => Kind::Radio,
             _ => return None,
         })
     }
@@ -451,6 +454,7 @@ mod tests {
             Kind::Button,
             Kind::Switch,
             Kind::Spacer,
+            Kind::Radio,
         ] {
             assert_eq!(Kind::from_u8(k as u8), Some(k));
         }

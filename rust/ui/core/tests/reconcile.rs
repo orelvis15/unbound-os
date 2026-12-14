@@ -285,3 +285,25 @@ fn ten_thousand_keyed_rows_reorder_without_recreating() {
     }
     eprintln!("reordenar {n} filas: {elapsed:?}");
 }
+
+#[test]
+fn radio_click_sends_its_message_and_reports_selection() {
+    use unbound_ui::{EventKind, Role};
+    let mut t: Tree<u8> = Tree::new();
+    t.compose(|ui| {
+        ui.column("g", |ui| {
+            ui.radio("a", "Claro", true, 1).test_tag("a");
+            ui.radio("b", "Oscuro", false, 2).test_tag("b");
+        });
+    })
+    .unwrap();
+    let b = t.find_by_tag("b").unwrap();
+    assert_eq!(t.handler(b, &EventKind::Click), Some(2));
+    let s = t.semantics();
+    let a = s.find("a").unwrap();
+    assert_eq!(
+        (a.role, a.checked, a.clickable),
+        (Role::RadioButton, Some(true), true)
+    );
+    assert_eq!(s.find("b").unwrap().checked, Some(false));
+}
