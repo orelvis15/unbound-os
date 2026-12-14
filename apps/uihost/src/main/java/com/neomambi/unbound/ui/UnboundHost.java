@@ -52,6 +52,8 @@ public final class UnboundHost implements Commands.Sink {
         String testTag;
         Integer background;
         float cornerRadius;
+        String text = "";
+        int style = Theme.BODY;
 
         Node(long id, int kind, View view, NodeLayout container) {
             this.id = id;
@@ -343,6 +345,7 @@ public final class UnboundHost implements Commands.Sink {
         }
         view.setLayoutParams(new NodeLayout.Params());
         Node n = new Node(id, kind, view, container);
+        n.style = kind == Commands.KIND_BUTTON ? Theme.LABEL : Theme.BODY;
         view.setTag(n);
         Node parentNode = nodes.get(parent);
         n.parentEnabled = parentNode == null || (parentNode.enabled && parentNode.parentEnabled);
@@ -536,11 +539,18 @@ public final class UnboundHost implements Commands.Sink {
     private void apply(Node n, Commands.Props p) {
         View v = n.view;
         TextView tv = v instanceof TextView t ? t : null;
-        if (p.has(Commands.Props.TEXT) && tv != null) {
-            tv.setText(p.text);
+        boolean restyle = false;
+        if (p.has(Commands.Props.TEXT)) {
+            n.text = p.text;
+            restyle = true;
         }
         if (p.has(Commands.Props.STYLE) && tv != null) {
+            n.style = p.style;
             theme.text(tv, p.style);
+            restyle = true;
+        }
+        if (restyle && tv != null) {
+            tv.setText(theme.styled(tv, n.text, n.style));
         }
         if (p.has(Commands.Props.COLOR) && tv != null) {
             if (n.kind == Commands.KIND_BUTTON) {

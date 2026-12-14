@@ -6,7 +6,7 @@ use std::sync::{Arc, OnceLock};
 use unbound_ui::{App, EventKind, Executor, PlatformEvent, Runtime, ThreadPool};
 
 use crate::commands::CommandQueue;
-use crate::layout::{LayoutParams, LeafHost};
+use crate::layout::{LayoutParams, LayoutState, LeafHost};
 
 /// Parámetros de pantalla que fija el anfitrión al crear la ventana.
 #[derive(Copy, Clone, Debug, PartialEq)]
@@ -40,6 +40,7 @@ pub struct Window<A: App> {
     queue: CommandQueue,
     screen: Screen,
     seen_errors: u64,
+    layout: LayoutState,
 }
 
 impl<A: App> Window<A> {
@@ -56,6 +57,7 @@ impl<A: App> Window<A> {
             queue,
             screen,
             seen_errors: 0,
+            layout: LayoutState::default(),
         };
         w.note_errors();
         w
@@ -106,7 +108,14 @@ impl<A: App> AnyWindow for Window<A> {
             constraints,
             screen: self.screen,
         };
-        crate::layout::layout(self.rt.tree(), &params, leaves)
+        match crate::layout::layout(self.rt.tree(), &params, leaves, &mut self.layout) {
+            Ok(out) => out,
+            Err(e) => {
+                // Árbol que Compose rechazaría: se informa con el siguiente lote.
+                self.queue.compose_error(&format!("diseño: {e}"));
+                Vec::new()
+            }
+        }
     }
 
     fn save(&self) -> Option<Vec<u8>> {

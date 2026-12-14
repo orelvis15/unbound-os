@@ -81,19 +81,28 @@ final class Theme {
         tv.setLetterSpacing(s[2] / s[0]);
         // Compose no añade el relleno de fuente (PlatformTextStyle por defecto).
         tv.setIncludeFontPadding(false);
-        int lineHeight = Math.round(TypedValue.applyDimension(
-                TypedValue.COMPLEX_UNIT_SP, s[1], tv.getResources().getDisplayMetrics()));
-        if (Build.VERSION.SDK_INT >= 28) {
-            tv.setLineHeight(lineHeight);
-        } else {
-            int metrics = tv.getPaint().getFontMetricsInt(null);
-            tv.setLineSpacing(lineHeight - metrics, 1f);
-        }
         if (Build.VERSION.SDK_INT >= 28) {
             tv.setTypeface(Typeface.create(Typeface.DEFAULT, (int) s[3], false));
         } else {
             tv.setTypeface(s[3] >= 500f ? Typeface.create("sans-serif-medium", Typeface.NORMAL) : Typeface.DEFAULT);
         }
+    }
+
+    /** Interlineado del estilo en píxeles (sp con la escala de fuente). */
+    float lineHeightPx(TextView tv, int style) {
+        return TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_SP, spec(style)[1], tv.getResources().getDisplayMetrics());
+    }
+
+    /** Texto con el interlineado de Compose ({@link LineHeightStyleSpan}). */
+    CharSequence styled(TextView tv, String text, int style) {
+        if (text == null || text.isEmpty()) {
+            return text == null ? "" : text;
+        }
+        android.text.SpannableString s = new android.text.SpannableString(text);
+        s.setSpan(new LineHeightStyleSpan(lineHeightPx(tv, style), 0, text.length()),
+                0, text.length(), android.text.Spanned.SPAN_INCLUSIVE_INCLUSIVE);
+        return s;
     }
 
     /** Botón relleno: contenedor de 40 dp dentro de un área táctil de 48 dp. */

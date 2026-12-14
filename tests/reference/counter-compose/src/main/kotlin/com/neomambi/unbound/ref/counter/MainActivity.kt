@@ -89,13 +89,15 @@ fun CounterScreen() {
         Text(
             "$count",
             style = MaterialTheme.typography.headlineSmall,
+            // Relleno antes de la semántica: los límites accesibles son los del
+            // texto, como en unbound-ui (semántica al final de la cadena).
             modifier = Modifier
+                .padding(vertical = 16.dp)
                 .testTag("count")
                 .semantics {
                     contentDescription = "Valor: $count"
                     liveRegion = LiveRegionMode.Polite
-                }
-                .padding(vertical = 16.dp),
+                },
         )
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Button(onClick = { count++ }, modifier = Modifier.testTag("add")) { Text("Sumar") }

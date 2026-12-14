@@ -8,4 +8,5 @@ publish.workspace = true
 
 [dependencies]
 unbound-ui = { path = "../core" }
+unbound-ui-layout = { path = "../layout" }
 jni = "0.22.4"
