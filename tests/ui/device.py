@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import re
+import struct
 import subprocess
 import time
 from dataclasses import dataclass
@@ -73,6 +75,24 @@ VARIANTS = {
             "UnboundStatus",
         ),
     },
+    "appearance": {
+        # A: referencia oficial (Compose + Material 3 + android.util.AtomicFile).
+        "compose": Variant(
+            "compose",
+            "com.neomambi.unbound.ref.appearance",
+            "com.neomambi.unbound.ref.appearance/.MainActivity",
+            REPO / "tests/reference/appearance-compose/build/outputs/apk/release/appearance-compose-release.apk",
+            "UnboundRef",
+        ),
+        # B: rust/apps/appearance sobre unbound-ui, sin código Java propio.
+        "rust": Variant(
+            "rust",
+            "com.neomambi.unbound.appearanceui",
+            "com.neomambi.unbound.appearanceui/com.neomambi.unbound.ui.UnboundActivity",
+            REPO / "apps/ui-appearance/build/outputs/apk/release/ui-appearance-release.apk",
+            "UnboundUi",
+        ),
+    },
 }
 
 
@@ -134,6 +154,30 @@ class Device:
             raise RuntimeError(f"captura de eventos fallida: {out[-400:]}")
         return [json.loads(line) for line in m.group(1).splitlines() if line.strip()]
 
+    READER = "com.neomambi.unbound.uireader/.ReaderService"
+    READER_APK = REPO / "tests/reference/uireader/build/outputs/apk/debug/uireader-debug.apk"
+
+    @contextlib.contextmanager
+    def screen_reader(self):
+        """Un lector de pantalla activo (el servicio de pruebas del driver), como
+        TalkBack encendido. Restaura la configuración anterior al salir."""
+        if "com.neomambi.unbound.uireader" not in self.sh("pm list packages com.neomambi.unbound.uireader", check=False):
+            self.install(self.READER_APK)
+        prev = self.sh("settings get secure enabled_accessibility_services", check=False).strip()
+        prev_on = self.sh("settings get secure accessibility_enabled", check=False).strip()
+        self.sh(f"settings put secure enabled_accessibility_services {self.READER}")
+        self.sh("settings put secure accessibility_enabled 1")
+        time.sleep(2.0)
+        try:
+            yield
+        finally:
+            if prev and prev != "null":
+                self.sh(f"settings put secure enabled_accessibility_services {prev}", check=False)
+            else:
+                self.sh("settings delete secure enabled_accessibility_services", check=False)
+            self.sh(f"settings put secure accessibility_enabled {prev_on if prev_on in ('0', '1') else 0}", check=False)
+            time.sleep(1.0)
+
     def a11y_click(self, res: str) -> bool:
         out = self.sh(f"am instrument -w -e cmd click -e res {res} {DRIVER}", timeout=60)
         return "clicked=true" in out
@@ -153,6 +197,19 @@ class Device:
             self.sh(f"su 0 kill -9 {pid}", check=False)
             time.sleep(0.5)
         return self.pid(package) is None
+
+    def pixel(self, x: int, y: int) -> tuple[int, int, int]:
+        """Color de un píxel de la pantalla (captura en bruto de screencap)."""
+        raw = subprocess.run([ADB, "-s", self.serial, "exec-out", "screencap"], capture_output=True, check=True).stdout
+        w, h, fmt = struct.unpack_from("<III", raw, 0)
+        header = 16 if len(raw) >= 16 + w * h * 4 else 12
+        off = header + (y * w + x) * 4
+        return raw[off], raw[off + 1], raw[off + 2]
+
+    def screen_px(self) -> tuple[int, int]:
+        raw = subprocess.run([ADB, "-s", self.serial, "exec-out", "screencap"], capture_output=True, check=True).stdout
+        w, h, _ = struct.unpack_from("<III", raw, 0)
+        return w, h
 
     def tap(self, x: int, y: int) -> None:
         self.sh(f"input tap {x} {y}")

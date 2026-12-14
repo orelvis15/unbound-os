@@ -56,6 +56,22 @@ public class UnboundActivity extends Activity {
     }
 
     @Override
+    protected void onStart() {
+        super.onStart();
+        if (host != null) {
+            host.start();
+        }
+    }
+
+    @Override
+    protected void onStop() {
+        if (host != null) {
+            host.stop();
+        }
+        super.onStop();
+    }
+
+    @Override
     protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
         byte[] state = host != null ? host.save() : null;

@@ -71,7 +71,25 @@ public final class UnboundHost implements Commands.Sink {
     private Theme theme;
     private final NodeLayout root;
     private final Map<Long, Node> nodes = new HashMap<>();
-    private final Map<Long, AutoCloseable> subscriptions = new HashMap<>();
+    /**
+     * Suscripciones pedidas por la app. Como {@code repeatOnLifecycle(STARTED)}:
+     * la fuente está abierta solo mientras la actividad está iniciada.
+     */
+    private final Map<Long, Subscription> subscriptions = new HashMap<>();
+    private boolean started;
+
+    private static final class Subscription {
+        final String source;
+        final byte[] args;
+        /** Apertura vigente; los datos de una anterior se descartan. */
+        int opening;
+        AutoCloseable running;
+
+        Subscription(String source, byte[] args) {
+            this.source = source;
+            this.args = args;
+        }
+    }
     private final Map<String, PlatformSource> sources;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final AtomicBoolean drainPosted = new AtomicBoolean();
@@ -135,8 +153,8 @@ public final class UnboundHost implements Commands.Sink {
         long h = handle;
         handle = 0;
         NativeUi.destroy(h);
-        for (AutoCloseable c : subscriptions.values()) {
-            closeQuietly(c);
+        for (Subscription sub : subscriptions.values()) {
+            closeRunning(sub);
         }
         subscriptions.clear();
     }
@@ -336,6 +354,7 @@ public final class UnboundHost implements Commands.Sink {
 
     /** Vuelve a aplicar el tema a un nodo ya creado. */
     private void restyle(Node n) {
+        n.view.forceLayout();
         if (n.view instanceof TextView tv) {
             theme.text(tv, n.style);
             tv.setText(theme.styled(tv, n.text, n.style));
@@ -513,45 +532,79 @@ public final class UnboundHost implements Commands.Sink {
 
     @Override
     public void subscribe(long id, String source, byte[] args) {
-        PlatformSource s = sources.get(source);
+        Subscription sub = new Subscription(source, args);
+        subscriptions.put(id, sub);
+        if (started) {
+            open(id, sub);
+        }
+    }
+
+    /** onStart: abre las fuentes (vuelve a leer lo que haya cambiado mientras tanto). */
+    void start() {
+        started = true;
+        for (Map.Entry<Long, Subscription> e : subscriptions.entrySet()) {
+            if (e.getValue().running == null) {
+                open(e.getKey(), e.getValue());
+            }
+        }
+    }
+
+    /** onStop: cierra las fuentes; la app conserva su último estado. */
+    void stop() {
+        started = false;
+        for (Subscription sub : subscriptions.values()) {
+            closeRunning(sub);
+        }
+    }
+
+    private void open(long id, Subscription sub) {
+        int opening = ++sub.opening;
         PlatformSource.Emitter out = new PlatformSource.Emitter() {
             @Override
             public void data(byte[] payload) {
-                main.post(() -> deliver(id, NativeUi.PLATFORM_DATA, payload));
+                main.post(() -> deliver(id, sub, opening, NativeUi.PLATFORM_DATA, payload));
             }
 
             @Override
             public void lost() {
-                main.post(() -> deliver(id, NativeUi.PLATFORM_LOST, null));
+                main.post(() -> deliver(id, sub, opening, NativeUi.PLATFORM_LOST, null));
             }
         };
+        PlatformSource s = sources.get(sub.source);
+        sub.running = () -> {};
         if (s == null) {
-            Log.w(TAG, "fuente desconocida: " + source);
-            subscriptions.put(id, () -> {});
+            Log.w(TAG, "fuente desconocida: " + sub.source);
             out.lost();
             return;
         }
         try {
-            subscriptions.put(id, s.start(activity, args, out));
+            sub.running = s.start(activity, sub.args, out);
         } catch (RuntimeException e) {
-            Log.e(TAG, "no se pudo suscribir a " + source, e);
-            subscriptions.put(id, () -> {});
+            Log.e(TAG, "no se pudo suscribir a " + sub.source, e);
             out.lost();
         }
     }
 
-    private void deliver(long id, int kind, byte[] payload) {
-        if (handle == 0 || !subscriptions.containsKey(id)) {
+    private void deliver(long id, Subscription sub, int opening, int kind, byte[] payload) {
+        if (handle == 0 || subscriptions.get(id) != sub || sub.opening != opening || sub.running == null) {
             return;
         }
         run(NativeUi.platform(handle, id, kind, payload));
     }
 
-    @Override
-    public void unsubscribe(long id) {
-        AutoCloseable c = subscriptions.remove(id);
+    private static void closeRunning(Subscription sub) {
+        AutoCloseable c = sub.running;
+        sub.running = null;
         if (c != null) {
             closeQuietly(c);
+        }
+    }
+
+    @Override
+    public void unsubscribe(long id) {
+        Subscription sub = subscriptions.remove(id);
+        if (sub != null) {
+            closeRunning(sub);
         }
     }
 
@@ -733,6 +786,12 @@ public final class UnboundHost implements Commands.Sink {
         }
         if (restyle && tv != null) {
             tv.setText(theme.styled(tv, n.text, n.style));
+        }
+        if ((restyle || p.has(Commands.Props.MAX_LINES)) && tv != null) {
+            // Sus parámetros guardan el tamaño que asignó el motor: para TextView
+            // el ancho es fijo y setText no pide medir si el alto no cambia.
+            // Sin esto, View.measure devolvería la medida del texto anterior.
+            tv.requestLayout();
         }
         if (p.has(Commands.Props.COLOR)) {
             n.color = p.color;

@@ -54,4 +54,5 @@ dependencies {
     implementation("androidx.compose.foundation:foundation:1.13.0")
     implementation("androidx.compose.ui:ui:1.13.0")
     implementation("androidx.compose.material3:material3:1.4.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.10.0")
 }

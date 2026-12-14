@@ -19,7 +19,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,6 +33,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import com.neomambi.unbound.common.TunnelStatus
 
 /** Variante A de APP-1: misma pantalla que rust/apps/settings. */
@@ -73,10 +73,11 @@ fun StatusScreen() {
     val context = LocalContext.current
     // Nada verificado sobrevive a la recreación: estado no guardable.
     var link by remember { mutableStateOf<Link>(Link.Waiting) }
-    DisposableEffect(Unit) {
+    // Vinculado mientras la pantalla está iniciada, como la guía de servicios vinculados.
+    LifecycleStartEffect(Unit) {
         val l = TunnelLink(context.applicationContext) { link = it }
         l.open()
-        onDispose { l.close() }
+        onStopOrDispose { l.close() }
     }
     val title = MaterialTheme.typography.titleLarge
     Column(

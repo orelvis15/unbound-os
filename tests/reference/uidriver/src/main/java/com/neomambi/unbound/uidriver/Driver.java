@@ -41,7 +41,10 @@ public final class Driver extends Instrumentation {
         Bundle out = new Bundle();
         int code = Activity.RESULT_OK;
         try {
-            UiAutomation ua = getUiAutomation();
+            // Sin suspender los servicios de accesibilidad activos (el lector de
+            // pruebas o TalkBack): UiAutomation los desactiva por defecto y
+            // Compose dejaría de emitir eventos semánticos.
+            UiAutomation ua = getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES);
             AccessibilityServiceInfo info = ua.getServiceInfo();
             info.flags |= AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS
                     | AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS;

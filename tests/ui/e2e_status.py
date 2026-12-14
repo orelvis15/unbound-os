@@ -142,6 +142,12 @@ def main() -> int:
     c.check("semántica igual a Compose", not behaviour, "; ".join(behaviour))
     for g in geometry:
         print(f"   geometría (informativa) {g}")
+    # El texto cambió desde «Conectando…»: un ancho distinto del de Compose
+    # delata una medida en caché del texto anterior (recortaría uno más largo).
+    for tag in ("state", "cause"):
+        if tag in a_sem and tag in b_sem:
+            wa, wb = a_sem[tag]["box_dp"][2], b_sem[tag]["box_dp"][2]
+            c.check(f"{tag}: ancho medido con el texto actual", abs(wa - wb) <= 2.0, f"A={wa} B={wb} dp")
     report_ab = {"compose": a_sem, "rust": b_sem, "behaviour": behaviour, "geometry": geometry}
 
     print("== 2. semántica")
@@ -235,16 +241,27 @@ def main() -> int:
             if pid:
                 dev.sh(f"su 0 kill -9 {pid}", check=False)
 
-        evs = dev.events_during(kill_tunnel, 9000)
-        mine = [e for e in evs if e.get("res") == announce_ids[name] and e["type"] == 2048 and e["changes"] & 2]
-        announcements[name] = mine
-        c.check(f"{name}: el indicador anuncia el cambio de texto", len(mine) >= 1,
+        # Con un lector activo, como TalkBack: sin él Compose no emite estos eventos.
+        with dev.screen_reader():
+            evs = dev.events_during(kill_tunnel, 9000)
+        # TalkBack lee una región viva en cualquier TYPE_WINDOW_CONTENT_CHANGED
+        # de su nodo: las vistas lo marcan como TEXT y Compose como UNDEFINED
+        # (y además SUBTREE). Se cuenta un anuncio por cada texto nuevo.
+        mine = [e for e in evs if e.get("res") == announce_ids[name] and e["type"] == 2048]
+        texts: list[str] = []
+        for e in mine:
+            if e.get("srcText") and (not texts or texts[-1] != e["srcText"]):
+                texts.append(e["srcText"])
+        announcements[name] = texts
+        c.check(f"{name}: el indicador anuncia el cambio de texto", len(texts) >= 1,
                 f"{len(evs)} eventos; ninguno del indicador")
         c.check(f"{name}: anunciado como región viva polite", bool(mine) and all(e["live"] == 1 for e in mine),
-                str([e["live"] for e in mine]))
-        texts = [e.get("srcText") for e in mine]
-        print(f"   {name}: {len(mine)} anuncios del indicador: {texts}")
+                str(sorted({e["live"] for e in mine})))
+        print(f"   {name}: {len(texts)} anuncios del indicador: {texts}")
     report_ab["announcements"] = announcements
+    for name in ("java", "rust"):
+        c.check(f"{name}: mismos anuncios que Compose", announcements[name] == announcements["compose"],
+                f"compose={announcements['compose']} {name}={announcements[name]}")
 
     failed = [r for r in c.results if not r["ok"]]
     out = REPO / "tests/ui/results"

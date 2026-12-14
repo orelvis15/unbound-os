@@ -1,0 +1,425 @@
+{
+  "serial": "emulator-5570",
+  "checks": [
+    {
+      "check": "B recibe una instantánea del túnel",
+      "ok": true,
+      "detail": "{\"state\": \"Bloqueado\", \"cause\": \"sin consentimiento VPN\", \"counters\": \"Recibido 0 B · Enviado 0 B · Descartado 0 paquetes\", \"isolation\": null, \"warning\": \"El motor de red no está instalado: el tráfico permanece bloqueado.\", \"mode\": \"Bloquear todo\"}"
+    },
+    {
+      "check": "paridad state",
+      "ok": true,
+      "detail": "A='Bloqueado' B='Bloqueado'"
+    },
+    {
+      "check": "paridad cause",
+      "ok": true,
+      "detail": "A='sin consentimiento VPN' B='sin consentimiento VPN'"
+    },
+    {
+      "check": "paridad counters",
+      "ok": true,
+      "detail": "A='Recibido 0 B · Enviado 0 B · Descartado 0 paquetes' B='Recibido 0 B · Enviado 0 B · Descartado 0 paquetes'"
+    },
+    {
+      "check": "paridad isolation",
+      "ok": true,
+      "detail": "A=None B=None"
+    },
+    {
+      "check": "paridad warning",
+      "ok": true,
+      "detail": "A='El motor de red no está instalado: el tráfico permanece bloqueado.' B='El motor de red no está instalado: el tráfico permanece bloqueado.'"
+    },
+    {
+      "check": "paridad mode",
+      "ok": true,
+      "detail": "A='Bloquear todo' B='Bloquear todo'"
+    },
+    {
+      "check": "semántica igual a Compose",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "state: ancho medido con el texto actual",
+      "ok": true,
+      "detail": "A=103.6 B=103.6 dp"
+    },
+    {
+      "check": "cause: ancho medido con el texto actual",
+      "ok": true,
+      "detail": "A=182.1 B=181.7 dp"
+    },
+    {
+      "check": "indicador como región viva polite",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "título como encabezado",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "el túnel corre",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "pérdida de la vinculación registrada",
+      "ok": true,
+      "detail": "[(1, 'conectada'), (1, 'conectada'), (1, 'perdida'), (1, 'perdida'), (2, 'conectada')]"
+    },
+    {
+      "check": "reconexión con época nueva",
+      "ok": true,
+      "detail": "[(1, 'conectada'), (1, 'conectada'), (1, 'perdida'), (1, 'perdida'), (2, 'conectada')]"
+    },
+    {
+      "check": "estado verificado de nuevo tras reconectar",
+      "ok": true,
+      "detail": "1.4 s"
+    },
+    {
+      "check": "A muestra de nuevo el estado tras reconectar",
+      "ok": true,
+      "detail": "'Bloqueado'"
+    },
+    {
+      "check": "«Sin verificar» al perder el servicio",
+      "ok": true,
+      "detail": "0.5 s"
+    },
+    {
+      "check": "causa: servicio no disponible",
+      "ok": true,
+      "detail": "'El servicio de túnel no está disponible.'"
+    },
+    {
+      "check": "sin cifras ni avisos no verificados",
+      "ok": true,
+      "detail": "{\"state\": \"Sin verificar\", \"cause\": \"El servicio de túnel no está disponible.\", \"counters\": null, \"isolation\": null, \"warning\": null, \"mode\": null}"
+    },
+    {
+      "check": "sigue «Sin verificar» (nada atrasado lo revierte)",
+      "ok": true,
+      "detail": "'Sin verificar'"
+    },
+    {
+      "check": "la pantalla Java coincide sin servicio",
+      "ok": true,
+      "detail": "A={'state': 'Sin verificar', 'cause': 'El servicio de túnel no está disponible.', 'counters': None, 'isolation': None, 'warning': None, 'mode': None} B={'state': 'Sin verificar', 'cause': 'El servicio de túnel no está disponible.', 'counters': None, 'isolation': None, 'warning': None, 'mode': None}"
+    },
+    {
+      "check": "tras rotar vuelve a leer el servicio",
+      "ok": true,
+      "detail": "0.7 s"
+    },
+    {
+      "check": "proceso de B eliminado en segundo plano",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "tras recrear el proceso vuelve a leer el servicio",
+      "ok": true,
+      "detail": "0.5 s"
+    },
+    {
+      "check": "paridad tras todo el recorrido",
+      "ok": true,
+      "detail": "A={'state': 'Bloqueado', 'cause': 'sin consentimiento VPN', 'counters': 'Recibido 0 B · Enviado 0 B · Descartado 0 paquetes', 'isolation': None, 'warning': 'El motor de red no está instalado: el tráfico permanece bloqueado.', 'mode': 'Bloquear todo'} B={'state': 'Bloqueado', 'cause': 'sin consentimiento VPN', 'counters': 'Recibido 0 B · Enviado 0 B · Descartado 0 paquetes', 'isolation': None, 'warning': 'El motor de red no está instalado: el tráfico permanece bloqueado.', 'mode': 'Bloquear todo'}"
+    },
+    {
+      "check": "compose: el indicador anuncia el cambio de texto",
+      "ok": true,
+      "detail": "14 eventos; ninguno del indicador"
+    },
+    {
+      "check": "compose: anunciado como región viva polite",
+      "ok": true,
+      "detail": "[1]"
+    },
+    {
+      "check": "java: el indicador anuncia el cambio de texto",
+      "ok": true,
+      "detail": "10 eventos; ninguno del indicador"
+    },
+    {
+      "check": "java: anunciado como región viva polite",
+      "ok": true,
+      "detail": "[1]"
+    },
+    {
+      "check": "rust: el indicador anuncia el cambio de texto",
+      "ok": true,
+      "detail": "6 eventos; ninguno del indicador"
+    },
+    {
+      "check": "rust: anunciado como región viva polite",
+      "ok": true,
+      "detail": "[1]"
+    },
+    {
+      "check": "java: mismos anuncios que Compose",
+      "ok": true,
+      "detail": "compose=['Sin verificar', 'Bloqueado'] java=['Sin verificar', 'Bloqueado']"
+    },
+    {
+      "check": "rust: mismos anuncios que Compose",
+      "ok": true,
+      "detail": "compose=['Sin verificar', 'Bloqueado'] rust=['Sin verificar', 'Bloqueado']"
+    }
+  ],
+  "ab": {
+    "compose": {
+      "app": {
+        "text": "Unbound",
+        "desc": null,
+        "enabled": true,
+        "heading": true,
+        "live": 0,
+        "actionClick": false,
+        "role": "text",
+        "checkable": false,
+        "checked": false,
+        "coll": null,
+        "item": null,
+        "box_dp": [
+          24.0,
+          75.8,
+          96.4,
+          32.0
+        ]
+      },
+      "state": {
+        "text": "Bloqueado",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 1,
+        "actionClick": false,
+        "role": "text",
+        "checkable": false,
+        "checked": false,
+        "coll": null,
+        "item": null,
+        "box_dp": [
+          24.0,
+          184.0,
+          103.6,
+          28.2
+        ]
+      },
+      "cause": {
+        "text": "sin consentimiento VPN",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 0,
+        "actionClick": false,
+        "role": "text",
+        "checkable": false,
+        "checked": false,
+        "coll": null,
+        "item": null,
+        "box_dp": [
+          24.0,
+          220.2,
+          182.1,
+          24.0
+        ]
+      },
+      "counters": {
+        "text": "Recibido 0 B · Enviado 0 B · Descartado 0 paquetes",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 0,
+        "actionClick": false,
+        "role": "text",
+        "checkable": false,
+        "checked": false,
+        "coll": null,
+        "item": null,
+        "box_dp": [
+          24.0,
+          252.2,
+          286.5,
+          16.0
+        ]
+      },
+      "warning": {
+        "text": "El motor de red no está instalado: el tráfico permanece bloqueado.",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 0,
+        "actionClick": false,
+        "role": "text",
+        "checkable": false,
+        "checked": false,
+        "coll": null,
+        "item": null,
+        "box_dp": [
+          24.0,
+          276.2,
+          363.4,
+          48.0
+        ]
+      },
+      "mode": {
+        "text": "Bloquear todo",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 0,
+        "actionClick": false,
+        "role": "text",
+        "checkable": false,
+        "checked": false,
+        "coll": null,
+        "item": null,
+        "box_dp": [
+          24.0,
+          400.4,
+          106.3,
+          24.0
+        ]
+      }
+    },
+    "rust": {
+      "app": {
+        "text": "Unbound",
+        "desc": null,
+        "enabled": true,
+        "heading": true,
+        "live": 0,
+        "actionClick": false,
+        "role": "text",
+        "checkable": false,
+        "checked": false,
+        "coll": null,
+        "item": null,
+        "box_dp": [
+          24.0,
+          75.8,
+          96.4,
+          32.0
+        ]
+      },
+      "state": {
+        "text": "Bloqueado",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 1,
+        "actionClick": false,
+        "role": "text",
+        "checkable": false,
+        "checked": false,
+        "coll": null,
+        "item": null,
+        "box_dp": [
+          24.0,
+          184.0,
+          103.6,
+          28.2
+        ]
+      },
+      "cause": {
+        "text": "sin consentimiento VPN",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 0,
+        "actionClick": false,
+        "role": "text",
+        "checkable": false,
+        "checked": false,
+        "coll": null,
+        "item": null,
+        "box_dp": [
+          24.0,
+          220.2,
+          181.7,
+          24.0
+        ]
+      },
+      "counters": {
+        "text": "Recibido 0 B · Enviado 0 B · Descartado 0 paquetes",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 0,
+        "actionClick": false,
+        "role": "text",
+        "checkable": false,
+        "checked": false,
+        "coll": null,
+        "item": null,
+        "box_dp": [
+          24.0,
+          252.2,
+          286.1,
+          16.0
+        ]
+      },
+      "warning": {
+        "text": "El motor de red no está instalado: el tráfico permanece bloqueado.",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 0,
+        "actionClick": false,
+        "role": "text",
+        "checkable": false,
+        "checked": false,
+        "coll": null,
+        "item": null,
+        "box_dp": [
+          24.0,
+          276.2,
+          363.4,
+          48.0
+        ]
+      },
+      "mode": {
+        "text": "Bloquear todo",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 0,
+        "actionClick": false,
+        "role": "text",
+        "checkable": false,
+        "checked": false,
+        "coll": null,
+        "item": null,
+        "box_dp": [
+          24.0,
+          400.4,
+          105.9,
+          24.0
+        ]
+      }
+    },
+    "behaviour": [],
+    "geometry": [],
+    "announcements": {
+      "compose": [
+        "Sin verificar",
+        "Bloqueado"
+      ],
+      "java": [
+        "Sin verificar",
+        "Bloqueado"
+      ],
+      "rust": [
+        "Sin verificar",
+        "Bloqueado"
+      ]
+    }
+  }
+}

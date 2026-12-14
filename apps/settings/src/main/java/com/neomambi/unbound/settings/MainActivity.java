@@ -85,10 +85,28 @@ public final class MainActivity extends Activity implements TunnelClient.Callbac
             }
         });
 
+        // Vinculado solo mientras la pantalla está iniciada (guía de servicios
+        // vinculados): al volver se lee de nuevo el estado aunque el servicio
+        // haya desaparecido y vuelto mientras tanto.
         client = new TunnelClient(this, this);
-        client.bind();
         mesh = new MeshSection(this, findViewById(R.id.mesh_container));
         mesh.bind();
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        if (client != null) {
+            client.bind();
+        }
+    }
+
+    @Override
+    protected void onStop() {
+        if (client != null) {
+            client.unbind();
+        }
+        super.onStop();
     }
 
     @Override
@@ -107,9 +125,6 @@ public final class MainActivity extends Activity implements TunnelClient.Callbac
 
     @Override
     protected void onDestroy() {
-        if (client != null) {
-            client.unbind();
-        }
         if (mesh != null) {
             mesh.unbind();
         }
