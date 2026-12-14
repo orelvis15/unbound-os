@@ -19,17 +19,65 @@ sobre Android de fábrica sin compilar la ROM, ver [LABORATORIO.md](LABORATORIO.
   y `build-tools`, NDK r29+ y Rust con los destinos `aarch64-linux-android` y `x86_64-linux-android`.
   Alternativa: compilar `prebuilt/` en otra máquina (por ejemplo el Mac) y copiarlo a
   `vendor/unbound/prebuilt/`.
+- En Ubuntu 24.04, `sudo bash scripts/host-setup-ubuntu.sh` instala las dependencias y `repo` y
+  crea el usuario de compilación `builder`.
+
+### Windows 11 con WSL2
+
+Un PC con Windows sirve si compila dentro de WSL2. Pasos, como administrador:
+
+1. `wsl --install --no-distribution` y reiniciar. Por SSH ese comando no instala nada (responde
+   que WSL no está instalado); en ese caso, activar la característica y usar el paquete oficial:
+   ```bat
+   dism /online /enable-feature /featurename:Microsoft-Windows-Subsystem-Linux /all /norestart
+   curl.exe -L -o wsl.msi https://github.com/microsoft/WSL/releases/download/<versión>/wsl.<versión>.x64.msi
+   certutil -hashfile wsl.msi SHA256     & rem comparar con el digest de la release
+   msiexec /i wsl.msi /quiet /norestart
+   shutdown /r /t 15
+   ```
+2. `%USERPROFILE%\.wslconfig`, ajustado a la RAM del PC (ejemplo para 16 GB):
+   ```ini
+   [wsl2]
+   memory=13GB
+   swap=32GB
+   processors=12
+   vmIdleTimeout=-1
+   [general]
+   instanceIdleTimeout=-1
+   ```
+   Los dos `IdleTimeout=-1` evitan que WSL apague la distribución al cerrar la sesión, que
+   cortaría una descarga o una compilación de horas.
+3. `wsl --install -d Ubuntu-24.04 --no-launch`, luego
+   `wsl -d Ubuntu-24.04 -u root -- bash /mnt/c/<ruta>/host-setup-ubuntu.sh builder` y
+   `wsl --terminate Ubuntu-24.04` para aplicar `/etc/wsl.conf` (systemd, usuario por defecto y
+   sin la ruta de Windows en el `PATH`).
+4. El árbol va en el disco de Linux (`/home/builder`), nunca en `/mnt/c`. Las tareas largas se
+   lanzan como unidades de systemd para que sobrevivan a la sesión SSH, por ejemplo:
+   ```bash
+   sudo systemd-run --unit=unbound-build --uid=builder -E HOME=/home/builder \
+     -p LimitNOFILE=1048576 -p StandardOutput=append:/home/builder/build.log \
+     -p StandardError=append:/home/builder/build.log \
+     bash -c 'cd ~/unbound && bash vendor/unbound/scripts/build-image.sh <producto>'
+   ```
+   y se siguen con `tail -f ~/build.log` o `systemctl status unbound-build`.
+5. Desactivar la suspensión con corriente mientras dure (`powercfg /change standby-timeout-ac 0`).
 
 ## 2. Árbol de fuentes
 
 ```bash
 mkdir unbound && cd unbound
-repo init -u https://github.com/orelvis15/unbound-os -b main -m unbound.xml
-repo sync -c -j8
+repo init -u https://github.com/orelvis15/unbound-os -b main -m unbound.xml \
+  --depth=1 --no-clone-bundle --no-use-superproject   # sin historial: ahorra disco
+repo sync -c -j8 --no-tags --no-clone-bundle --retry-fetches=3
 repo manifest -r -o ../unbound-revision.xml     # registrar revisiones exactas (§14)
 bash vendor/unbound/patches/apply.sh            # parches propios, idempotente
 bash vendor/unbound/scripts/build-apks.sh       # motor Rust + APK → vendor/unbound/prebuilt
+bash vendor/unbound/scripts/build-image.sh unbound_sdk_phone64_arm64-cur-userdebug
 ```
+
+`build-image.sh` aplica los parches, ejecuta `lunch` y `m` con un número de trabajos acorde a la
+RAM (`JOBS=` para fijarlo), genera el zip del emulador en los productos `unbound_sdk_*` y deja
+huella y sumas SHA-256 en `$OUT/unbound-build-info.txt`.
 
 `unbound.xml` incluye `default.xml` de GrapheneOS sin cambios y añade `vendor/unbound`. Para
 incorporar una versión nueva de GrapheneOS:
