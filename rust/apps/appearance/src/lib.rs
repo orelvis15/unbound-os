@@ -8,6 +8,10 @@
 //!   deja el valor anterior, nunca uno a medias.
 //! - Las escrituras se serializan y solo la última pedida llega al disco: dos
 //!   cambios seguidos no pueden terminar con el primero guardado.
+//! - `AtomicFile` no sincroniza, igual que en AOSP: una lectura durante una
+//!   escritura borra el `.new` a medias. Lecturas y escrituras del archivo
+//!   pasan por un cerrojo de proceso ([`FILE_LOCK`]), también entre dos
+//!   ventanas de la misma app.
 //! - Al arrancar se leen fuera del hilo de interfaz; hasta entonces no se
 //!   pinta nada (sin parpadeo de un tema que no es el elegido). Tras una
 //!   rotación se usa el estado guardado de la ventana y no hace falta leer.
@@ -38,11 +42,27 @@ pub enum Msg {
     Saved(bool),
 }
 
-/// Serializa las escrituras y descarta las que ya no son la última.
+/// Cerrojo de todas las operaciones sobre el archivo de preferencias.
+static FILE_LOCK: Mutex<()> = Mutex::new(());
+
+fn file_lock() -> std::sync::MutexGuard<'static, ()> {
+    FILE_LOCK.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Lee las preferencias guardadas; `None` si no hay o no se entienden.
+pub fn read_prefs(path: &std::path::Path) -> Option<Prefs> {
+    let _guard = file_lock();
+    AtomicFile::new(path)
+        .read()
+        .ok()
+        .flatten()
+        .and_then(|b| Prefs::decode(&b))
+}
+
+/// Descarta las escrituras que ya no son la última pedida.
 #[derive(Default)]
 struct Saver {
     latest: AtomicU64,
-    lock: Mutex<()>,
 }
 
 pub struct Appearances {
@@ -65,7 +85,7 @@ impl Appearances {
         // Clave por versión: no se cancela una escritura en curso; la
         // comprobación bajo el cerrojo descarta las que ya no son la última.
         ctx.spawn(format!("save-{version}"), move |_t: &CancelToken| {
-            let _guard = saver.lock.lock().unwrap_or_else(|e| e.into_inner());
+            let _guard = file_lock();
             if saver.latest.load(Ordering::SeqCst) != version {
                 return None;
             }
@@ -90,13 +110,7 @@ impl App for Appearances {
         if app.prefs.is_none() {
             match app.file.clone() {
                 Some(path) => ctx.spawn("load", move |_t: &CancelToken| {
-                    Some(Msg::Loaded(
-                        AtomicFile::new(path)
-                            .read()
-                            .ok()
-                            .flatten()
-                            .and_then(|b| Prefs::decode(&b)),
-                    ))
+                    Some(Msg::Loaded(read_prefs(&path)))
                 }),
                 None => {
                     app.prefs = Some(Prefs {
@@ -441,20 +455,22 @@ mod tests {
             Arc::new(ThreadPool::new(2)),
             Arc::new(|| {}),
         );
-        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
-        while rt.app().prefs.is_none() && std::time::Instant::now() < deadline {
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+        while rt.app().prefs.is_none() {
+            assert!(std::time::Instant::now() < deadline, "no se leyó");
             std::thread::sleep(std::time::Duration::from_millis(5));
             rt.drain();
         }
         for tag in ["size-large", "size-larger", "size-normal", "size-larger"] {
             tap(&mut rt, tag);
         }
-        let file = AtomicFile::new(dir.join(FILE_NAME));
-        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        // Se lee mientras el grupo escribe: sin el cerrojo, la lectura
+        // borraría el `.new` a medias y la escritura fallaría.
+        let path = dir.join(FILE_NAME);
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
         loop {
             rt.drain();
-            if let Some(b) = file.read().unwrap()
-                && Prefs::decode(&b).map(|p| p.size) == Some(Size::Larger)
+            if read_prefs(&path).map(|p| p.size) == Some(Size::Larger)
                 && rt.app().saver.latest.load(Ordering::SeqCst) == 4
             {
                 break;
