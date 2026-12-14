@@ -35,6 +35,8 @@ pub enum ColorRole {
     Surface = 4,
     OnSurface = 5,
     OnSurfaceVariant = 6,
+    /// Fondo de diálogos (`AlertDialog`).
+    SurfaceContainerHigh = 7,
 }
 
 impl ColorRole {
@@ -47,6 +49,7 @@ impl ColorRole {
             4 => ColorRole::Surface,
             5 => ColorRole::OnSurface,
             6 => ColorRole::OnSurfaceVariant,
+            7 => ColorRole::SurfaceContainerHigh,
             _ => return None,
         })
     }
@@ -71,6 +74,11 @@ pub enum Kind {
     /// Lista perezosa vertical (`LazyColumn`): solo se componen los elementos
     /// visibles y los que pide la medida.
     LazyColumn = 5,
+    /// Ventana de diálogo (`Dialog` de Compose): su contenido no ocupa sitio
+    /// en el padre; el anfitrión lo muestra en su propia ventana, centrada.
+    Dialog = 6,
+    /// Fila de botones de `AlertDialog` (`AlertDialogFlowRow`).
+    DialogButtons = 7,
     Text = 10,
     Button = 11,
     Switch = 12,
@@ -85,7 +93,13 @@ impl Kind {
     pub fn is_container(self) -> bool {
         matches!(
             self,
-            Kind::Column | Kind::Row | Kind::Box | Kind::VerticalScroll | Kind::LazyColumn
+            Kind::Column
+                | Kind::Row
+                | Kind::Box
+                | Kind::VerticalScroll
+                | Kind::LazyColumn
+                | Kind::Dialog
+                | Kind::DialogButtons
         )
     }
 
@@ -96,6 +110,8 @@ impl Kind {
             3 => Kind::Box,
             4 => Kind::VerticalScroll,
             5 => Kind::LazyColumn,
+            6 => Kind::Dialog,
+            7 => Kind::DialogButtons,
             10 => Kind::Text,
             11 => Kind::Button,
             12 => Kind::Switch,
@@ -105,6 +121,38 @@ impl Kind {
             _ => return None,
         })
     }
+}
+
+/// Aspecto de un botón de Material 3.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash, Default)]
+#[repr(u8)]
+pub enum ButtonStyle {
+    /// `Button`: relleno con el color primario.
+    #[default]
+    Filled = 0,
+    /// `TextButton`: sin fondo, texto en el color primario.
+    Text = 1,
+}
+
+impl ButtonStyle {
+    pub fn from_u8(v: u8) -> Option<ButtonStyle> {
+        Some(match v {
+            0 => ButtonStyle::Filled,
+            1 => ButtonStyle::Text,
+            _ => return None,
+        })
+    }
+}
+
+/// Título de panel (`SemanticsPropertyReceiver.paneTitle`).
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub enum PaneTitle {
+    /// Texto de la app.
+    Text(String),
+    /// El de los diálogos de Material 3 (`Strings.Dialog`, «Cuadro de
+    /// diálogo» en español): lo resuelve el anfitrión con los mismos recursos
+    /// traducidos que material3 1.4.0, para cada idioma.
+    Dialog,
 }
 
 /// Mayúsculas automáticas del teclado (`KeyboardCapitalization`).
@@ -497,6 +545,8 @@ pub struct ContainerParams {
     pub vertical: Vertical,
     /// Contenido de `Box`.
     pub content_alignment: Alignment,
+    /// `Box(propagateMinConstraints = true)`.
+    pub propagate_min_constraints: bool,
     /// Datos de `LazyColumn`.
     pub lazy: Option<LazyParams>,
 }
@@ -546,6 +596,11 @@ pub struct Props {
     /// no, el anfitrión hace la acción por defecto de Compose (Siguiente y
     /// Anterior mueven el foco, Hecho oculta el teclado).
     pub ime_handler: bool,
+    /// Aspecto de un botón.
+    pub button_style: ButtonStyle,
+    /// Título de panel (`Modifier.semantics { paneTitle = … }`): TalkBack lo
+    /// anuncia cuando el panel aparece.
+    pub pane_title: Option<PaneTitle>,
 }
 
 impl Default for Props {
@@ -568,6 +623,8 @@ impl Default for Props {
             hint: None,
             keyboard: KeyboardOptions::default(),
             ime_handler: false,
+            button_style: ButtonStyle::Filled,
+            pane_title: None,
         }
     }
 }
@@ -592,6 +649,8 @@ pub enum Prop {
     Hint(Option<String>),
     Keyboard(KeyboardOptions),
     ImeHandler(bool),
+    ButtonStyle(ButtonStyle),
+    PaneTitle(Option<PaneTitle>),
 }
 
 impl Props {
@@ -653,6 +712,12 @@ impl Props {
         }
         if self.ime_handler != old.ime_handler {
             out.push(Prop::ImeHandler(self.ime_handler));
+        }
+        if self.button_style != old.button_style {
+            out.push(Prop::ButtonStyle(self.button_style));
+        }
+        if self.pane_title != old.pane_title {
+            out.push(Prop::PaneTitle(self.pane_title.clone()));
         }
         out
     }

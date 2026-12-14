@@ -77,7 +77,7 @@ for abi in "${abis[@]}"; do
     "$toolchain/bin/llvm-strip" --strip-unneeded -o "$out" "$so"
 
     exported="$("$toolchain/bin/llvm-readelf" --dyn-syms --wide "$out" | grep -c 'Java_com_neomambi_unbound_ui_NativeUi_' || true)"
-    [[ "$exported" -eq 12 ]] || die "$abi: $exported de 12 símbolos JNI exportados"
+    [[ "$exported" -eq 13 ]] || die "$abi: $exported de 13 símbolos JNI exportados"
     if "$toolchain/bin/llvm-readelf" --program-headers --wide "$out" | awk '$1=="LOAD" && $NF!="0x4000" {bad=1} END {exit !bad}'; then
         die "$abi: algún segmento LOAD no está alineado a 16 KB"
     fi

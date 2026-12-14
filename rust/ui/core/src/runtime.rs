@@ -9,6 +9,11 @@
 //!   estado (`DisposableEffect`): el motor da de alta las nuevas y de baja las
 //!   que desaparecen, exactamente una vez. Un evento de una suscripción ya
 //!   retirada se descarta.
+//! - Las órdenes a la plataforma (`ctx.call`: cambiar el modo del túnel,
+//!   copiar al portapapeles…) se entregan al anfitrión a lo sumo una vez, en
+//!   el momento en que el reductor las pide: no dependen del estado, así que
+//!   no se repiten al volver de segundo plano ni al recomponer. Su resultado
+//!   llega como mensaje; si la ventana se cierra antes, se descarta.
 //! - El estado que debe sobrevivir a la rotación o a la muerte del proceso lo
 //!   decide la app (`save`), pequeño y sin secretos (`rememberSaveable`).
 
@@ -70,9 +75,29 @@ impl CancelToken {
 
 type Task<M> = Box<dyn FnOnce(&CancelToken) -> Option<M> + Send>;
 
+type CallMap<M> = Box<dyn FnOnce(CallResult) -> Option<M>>;
+
 enum Cmd<M> {
-    Spawn { key: String, task: Task<M> },
+    Spawn {
+        key: String,
+        task: Task<M>,
+    },
     Cancel(String),
+    Call {
+        target: String,
+        args: Vec<u8>,
+        map: CallMap<M>,
+    },
+}
+
+/// Resultado de una orden a la plataforma ([`Ctx::call`]).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum CallResult {
+    /// La capacidad respondió (formato propio de cada una).
+    Ok(Vec<u8>),
+    /// No existe la capacidad o su servicio no estaba disponible: la orden no
+    /// se ejecutó.
+    Unavailable,
 }
 
 /// Órdenes que un reductor deja para el motor.
@@ -109,6 +134,23 @@ impl<M> Ctx<M> {
 
     pub fn cancel(&mut self, key: impl Into<String>) {
         self.cmds.push(Cmd::Cancel(key.into()));
+    }
+
+    /// Orden de una sola vez a una capacidad del anfitrión (p. ej.
+    /// `unbound.tunnel.setMode`). El anfitrión la ejecuta exactamente una vez
+    /// y `on_result` traduce su respuesta en un mensaje; si la ventana se
+    /// cierra antes, la respuesta se descarta.
+    pub fn call(
+        &mut self,
+        target: impl Into<String>,
+        args: Vec<u8>,
+        on_result: impl FnOnce(CallResult) -> Option<M> + 'static,
+    ) {
+        self.cmds.push(Cmd::Call {
+            target: target.into(),
+            args,
+            map: Box::new(on_result),
+        });
     }
 }
 
@@ -202,6 +244,10 @@ pub trait HostSink {
     fn unsubscribe(&mut self, id: u64);
     /// La app cambió su aspecto; llega antes del lote de esa composición.
     fn appearance(&mut self, _appearance: Appearance) {}
+    /// Orden de una sola vez ([`Ctx::call`]); el anfitrión responde con
+    /// [`Runtime::call_result`] y el mismo `id`. Sin anfitrión que la atienda,
+    /// la orden queda sin respuesta.
+    fn call(&mut self, _id: u64, _target: &str, _args: &[u8]) {}
 }
 
 struct Done<M> {
@@ -222,6 +268,8 @@ pub struct Stats {
     pub stale_results: u64,
     /// Eventos de suscripciones retiradas.
     pub stale_platform_events: u64,
+    /// Respuestas a órdenes desconocidas o ya respondidas.
+    pub stale_call_results: u64,
     pub compose_errors: u64,
 }
 
@@ -244,6 +292,8 @@ pub struct Runtime<A: App> {
     subs: HashMap<String, ActiveSub<A::Msg>>,
     sub_keys: HashMap<u64, String>,
     next_sub: u64,
+    calls: HashMap<u64, CallMap<A::Msg>>,
+    next_call: u64,
     queue: VecDeque<A::Msg>,
     last_error: Option<ComposeError>,
     stats: Stats,
@@ -290,6 +340,8 @@ impl<A: App> Runtime<A> {
             subs: HashMap::new(),
             sub_keys: HashMap::new(),
             next_sub: 0,
+            calls: HashMap::new(),
+            next_call: 0,
             queue: VecDeque::new(),
             last_error: None,
             stats: Stats::default(),
@@ -390,6 +442,27 @@ impl<A: App> Runtime<A> {
         }
     }
 
+    /// Respuesta del anfitrión a una orden ([`Ctx::call`]). Cada orden se
+    /// responde una vez; una respuesta repetida o desconocida se descarta.
+    pub fn call_result(&mut self, id: u64, result: CallResult) {
+        if self.destroyed {
+            return;
+        }
+        let Some(map) = self.calls.remove(&id) else {
+            self.stats.stale_call_results += 1;
+            return;
+        };
+        if let Some(msg) = map(result) {
+            self.queue.push_back(msg);
+        }
+        self.process();
+    }
+
+    /// Órdenes enviadas al anfitrión que aún no tienen respuesta.
+    pub fn pending_calls(&self) -> usize {
+        self.calls.len()
+    }
+
     /// Recoge en el hilo de interfaz los resultados de los efectos.
     pub fn drain(&mut self) {
         if self.destroyed {
@@ -431,6 +504,8 @@ impl<A: App> Runtime<A> {
         }
         self.subs.clear();
         self.sub_keys.clear();
+        // Las respuestas que lleguen después se descartan.
+        self.calls.clear();
     }
 
     fn process(&mut self) {
@@ -479,6 +554,12 @@ impl<A: App> Runtime<A> {
                     if let Some((_, token)) = self.effects.remove(&key) {
                         token.cancel();
                     }
+                }
+                Cmd::Call { target, args, map } => {
+                    self.next_call += 1;
+                    let id = self.next_call;
+                    self.calls.insert(id, map);
+                    self.host.call(id, &target, &args);
                 }
                 Cmd::Spawn { key, task } => {
                     if let Some((_, token)) = self.effects.remove(&key) {

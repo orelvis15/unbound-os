@@ -71,6 +71,11 @@ public class CommandsTest {
         }
 
         @Override
+        public void call(long id, String target, byte[] args) {
+            log.add("call " + id + " " + target + " " + Arrays.toString(args));
+        }
+
+        @Override
         public void appearance(int theme, float textScale, int direction) {
             log.add("appearance " + theme + " " + textScale + " " + direction);
         }
@@ -118,6 +123,8 @@ public class CommandsTest {
         assertEquals(8.5f, column.cornerRadius, 0f);
         assertTrue(column.selectableGroup);
         assertFalse(column.has(Commands.Props.TEXT));
+        assertTrue(column.has(Commands.Props.PANE_TITLE));
+        assertEquals(Commands.Props.PANE_NONE, column.paneTitleKind);
 
         Commands.Props button = r.props.get(1);
         assertEquals("Sumar ñ ✓", button.text);
@@ -135,6 +142,9 @@ public class CommandsTest {
         assertEquals(4, Commands.Keyboard.imeAction(button.keyboard));
         assertTrue(Commands.Keyboard.singleLine(button.keyboard));
         assertTrue(button.imeHandler);
+        assertEquals(Commands.Props.BUTTON_TEXT, button.buttonStyle);
+        assertEquals(Commands.Props.PANE_TEXT, button.paneTitleKind);
+        assertEquals("Diálogo", button.paneTitle);
 
         Commands.Props update = r.props.get(2);
         assertTrue(update.has(Commands.Props.ENABLED));
@@ -144,6 +154,8 @@ public class CommandsTest {
         assertTrue(update.liveRegion);
         assertTrue(update.has(Commands.Props.COLOR));
         assertNull(update.color);
+        assertEquals(Commands.Props.PANE_DIALOG, update.paneTitleKind);
+        assertNull(update.paneTitle);
     }
 
     static void u32(ByteArrayOutputStream o, int v) {
@@ -209,6 +221,27 @@ public class CommandsTest {
         assertThrows(Commands.FormatException.class, () -> Commands.readBatch(bad, 0, bad.length, new Recorder()));
         Commands.read(null, new Recorder());
         assertArrayEquals(new byte[0], new byte[0]);
+    }
+
+    /** Orden 6 tal como la escribe commands.rs (prueba a_call_is_one_command_with_its_id_target_and_args). */
+    @Test
+    public void callCommand() throws Exception {
+        ByteArrayOutputStream o = new ByteArrayOutputStream();
+        o.write('U');
+        o.write('B');
+        o.write('C');
+        o.write('1');
+        u32(o, 1);
+        o.write(6);
+        u64(o, 7);
+        str(o, "unbound.tunnel.setMode");
+        u32(o, 1);
+        o.write(1);
+        Recorder r = new Recorder();
+        Commands.read(o.toByteArray(), r);
+        assertEquals(List.of("call 7 unbound.tunnel.setMode [1]"), r.log);
+        byte[] cut = Arrays.copyOf(o.toByteArray(), o.size() - 1);
+        assertThrows(Commands.FormatException.class, () -> Commands.read(cut, new Recorder()));
     }
 
     /** Orden 5 tal como la escribe commands.rs (prueba envelope_layout_matches_the_java_decoder). */

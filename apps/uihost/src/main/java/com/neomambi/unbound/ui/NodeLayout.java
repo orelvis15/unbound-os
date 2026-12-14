@@ -27,6 +27,8 @@ class NodeLayout extends ViewGroup {
 
     private final UnboundHost host;
     private final boolean root;
+    /** Raíz de su pasada de medida: 0 la ventana, o el id de un diálogo. */
+    long passRoot;
     /** Contenido de un {@link Scroll}: su tamaño no lo fija el padre. */
     boolean scrollContent;
     int contentWidth;

@@ -16,6 +16,7 @@
 //!        | 5                                         (Layout)
 //! prop   = etiqueta:u8 valor
 //! cadena = n:u32 utf8[n]        opcional = 0 | 1 valor
+//! panel  = 0 | 1 cadena | 2     (sin título, texto de la app, el de diálogo de M3)
 //! ```
 
 use crate::id::NodeId;
@@ -69,6 +70,8 @@ mod tag {
     pub const HINT: u8 = 15;
     pub const KEYBOARD: u8 = 16;
     pub const IME_HANDLER: u8 = 17;
+    pub const BUTTON_STYLE: u8 = 18;
+    pub const PANE_TITLE: u8 = 19;
 }
 
 /// Codifica un lote.
@@ -221,6 +224,21 @@ fn put_props(w: &mut Vec<u8>, props: &[Prop]) {
                 w.push(tag::IME_HANDLER);
                 w.push(u8::from(*b));
             }
+            Prop::ButtonStyle(b) => {
+                w.push(tag::BUTTON_STYLE);
+                w.push(*b as u8);
+            }
+            Prop::PaneTitle(t) => {
+                w.push(tag::PANE_TITLE);
+                match t {
+                    None => w.push(0),
+                    Some(crate::props::PaneTitle::Text(text)) => {
+                        w.push(1);
+                        put_str(w, text);
+                    }
+                    Some(crate::props::PaneTitle::Dialog) => w.push(2),
+                }
+            }
         }
     }
 }
@@ -368,6 +386,16 @@ impl<'a> Reader<'a> {
                 tag::SELECTABLE_GROUP => Prop::SelectableGroup(self.bool()?),
                 tag::HINT => Prop::Hint(self.opt_string()?),
                 tag::IME_HANDLER => Prop::ImeHandler(self.bool()?),
+                tag::BUTTON_STYLE => Prop::ButtonStyle(
+                    crate::props::ButtonStyle::from_u8(self.u8()?)
+                        .ok_or(DecodeError("estilo de botón"))?,
+                ),
+                tag::PANE_TITLE => Prop::PaneTitle(match self.u8()? {
+                    0 => None,
+                    1 => Some(crate::props::PaneTitle::Text(self.string()?)),
+                    2 => Some(crate::props::PaneTitle::Dialog),
+                    _ => return Err(DecodeError("título de panel")),
+                }),
                 tag::KEYBOARD => {
                     let v = self.u32()?;
                     Prop::Keyboard(
@@ -409,6 +437,7 @@ pub(crate) mod tests {
                         Prop::Color(Some(Color::Role(ColorRole::OnPrimaryContainer))),
                         Prop::CornerRadius(Dp(8.5)),
                         Prop::SelectableGroup(true),
+                        Prop::PaneTitle(None),
                     ],
                 },
                 Patch::Create {
@@ -431,6 +460,8 @@ pub(crate) mod tests {
                             single_line: true,
                         }),
                         Prop::ImeHandler(true),
+                        Prop::ButtonStyle(crate::props::ButtonStyle::Text),
+                        Prop::PaneTitle(Some(crate::props::PaneTitle::Text("Diálogo".into()))),
                     ],
                 },
                 Patch::Order {
@@ -449,6 +480,7 @@ pub(crate) mod tests {
                         Prop::Heading(true),
                         Prop::LiveRegion(true),
                         Prop::Color(None),
+                        Prop::PaneTitle(Some(crate::props::PaneTitle::Dialog)),
                     ],
                 },
                 Patch::Remove { id: b },

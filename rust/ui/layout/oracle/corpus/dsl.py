@@ -32,6 +32,10 @@ def row(*children, mods=(), arr=None, va=None):
 def col(*children, mods=(), arr=None, ha=None):
     return node("column", list(children), list(mods), arrangement=arr, horizontalAlignment=ha)
 
+def dbuttons(*children, mods=(), main=8, cross=12):
+    """Fila de botones de AlertDialog (AlertDialogFlowRow de material3 1.4.0)."""
+    return node("dialogButtons", list(children), list(mods), mainAxisSpacing=main, crossAxisSpacing=cross)
+
 def spacer(*mods):
     return node("spacer", None, list(mods))
 

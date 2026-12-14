@@ -9,6 +9,10 @@
 #
 # BUNDLE=<paquete firmado> importa ese paquete antes del modo Tor (por ejemplo,
 # puentes obfs4 creados con bundle/make_bundle.py --bridge).
+#
+# UI=rust cambia los modos desde la pantalla en Rust (apps/ui-settings, APP-6)
+# tocando la opción y confirmando, en vez de con LabControlActivity; cada
+# cambio debe dejar exactamente un setMode aceptado de esa app.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 avd="${1:?AVD}"; port="${2:?puerto}"; apk="${3:-}"
@@ -36,6 +40,11 @@ if [[ -n "$apk" ]]; then
   a reboot
   wait_boot
 fi
+if [[ "${UI:-}" == rust ]]; then
+  root="$(cd "$here/../.." && pwd)"
+  a install -r "$root/apps/ui-settings/build/outputs/apk/release/ui-settings-release.apk" >/dev/null
+  a install -r "$root/tests/reference/uidriver/build/outputs/apk/debug/uidriver-debug.apk" >/dev/null
+fi
 for _ in {1..30}; do a shell ip addr show tun0 >/dev/null 2>&1 && break; sleep 2; done
 echo "lockdown=$(a shell settings get secure always_on_vpn_lockdown | tr -d '\r') tun0=$(a shell ip -4 -o addr show tun0 | awk '{print $4}')"
 # Qué implementación de la lógica de control arrancó (Java o Rust, según la APK).
@@ -49,13 +58,20 @@ if [[ -n "${BUNDLE:-}" ]]; then
 fi
 a logcat -c || true  # Android 8 a veces no puede vaciarlo; se filtra por etiqueta
 states="$here/out/sessions/$serial/estados.log"
+set_mode() {  # $1 = modo
+  if [[ "${UI:-}" == rust ]]; then
+    python3 "$here/ui_mode.py" "$serial" "$1" | tee -a "$here/out/sessions/$serial/ui.log"
+  else
+    a shell am start -n com.neomambi.unbound.tunnel/.LabControlActivity --ei mode "$1" >/dev/null
+  fi
+}
 save_states() { a logcat -d -s UnboundTunnel | grep -E "estado|perfil" >> "$states" || true; }
-a shell am start -n com.neomambi.unbound.tunnel/.LabControlActivity --ei mode 0 >/dev/null
+set_mode 0
 sleep 5
 save_states
 bash "$here/run-probe.sh" "$serial" NET-01-bloqueo
 a logcat -c || true  # Android 8 a veces no puede vaciarlo; se filtra por etiqueta
-a shell am start -n com.neomambi.unbound.tunnel/.LabControlActivity --ei mode 1 >/dev/null
+set_mode 1
 if [[ "${EXPECT:-tor}" == blocked ]]; then
   # NET-05 (puentes inalcanzables): con puentes, el motor reintenta la sonda
   # hasta 300 s y entonces bloquea con una causa. Debe acabar BLOCKED, sin fugas.
@@ -78,5 +94,5 @@ else
   a logcat -d -s UnboundTunnel | grep estado | tail -5
 fi
 save_states
-a shell am start -n com.neomambi.unbound.tunnel/.LabControlActivity --ei mode 0 >/dev/null
+set_mode 0
 bash "$here/session.sh" stop "$serial"

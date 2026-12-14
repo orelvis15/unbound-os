@@ -14,12 +14,9 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.ParcelFileDescriptor;
-import android.os.RemoteCallbackList;
-import android.os.RemoteException;
 import android.system.OsConstants;
 import android.util.Log;
 
-import com.neomambi.unbound.common.IUnboundTunnelListener;
 import com.neomambi.unbound.common.Unbound;
 import com.neomambi.unbound.common.TunnelStatus;
 import com.neomambi.unbound.tunnel.core.ConfigBundle;
@@ -59,7 +56,6 @@ public final class TunnelService extends VpnService {
 
     private static volatile TunnelService instance;
 
-    private final RemoteCallbackList<IUnboundTunnelListener> listeners = new RemoteCallbackList<>();
     private final SecureRandom random = new SecureRandom();
 
     private HandlerThread thread;
@@ -137,9 +133,10 @@ public final class TunnelService extends VpnService {
         handler.post(() -> {
             controller.onRevoked();
             closeTun();
+            // Lo último que oyen los suscriptores: el servicio está parado.
+            StatusListeners.broadcast(ControlService.stoppedStatus(this));
         });
         thread.quitSafely();
-        listeners.kill();
         super.onDestroy();
     }
 
@@ -177,14 +174,6 @@ public final class TunnelService extends VpnService {
             }
         }
         return s;
-    }
-
-    void addListener(IUnboundTunnelListener l) {
-        listeners.register(l);
-    }
-
-    void removeListener(IUnboundTunnelListener l) {
-        listeners.unregister(l);
     }
 
     TransportStore transports() {
@@ -471,18 +460,6 @@ public final class TunnelService extends VpnService {
     }
 
     private void broadcastStatus() {
-        TunnelStatus s = status();
-        int n = listeners.beginBroadcast();
-        try {
-            for (int i = 0; i < n; i++) {
-                try {
-                    listeners.getBroadcastItem(i).onStatus(s);
-                } catch (RemoteException ignored) {
-                    // cliente desaparecido
-                }
-            }
-        } finally {
-            listeners.finishBroadcast();
-        }
+        StatusListeners.broadcast(status());
     }
 }

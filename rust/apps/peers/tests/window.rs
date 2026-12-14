@@ -51,7 +51,7 @@ fn window() -> Window<Peers> {
 fn layout(w: &mut Window<Peers>) -> Vec<i32> {
     for _ in 0..=unbound_ui_android::window::MAX_LAZY_ROUNDS {
         let _ = w.take();
-        let out = w.layout([0, 400, 0, 1000], &mut Leaves);
+        let out = w.layout(0, [0, 400, 0, 1000], &mut Leaves);
         if out != [-1] {
             let _ = w.take();
             return out;

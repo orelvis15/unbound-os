@@ -68,6 +68,8 @@ pub(crate) struct Handlers<M> {
     pub(crate) on_text: Option<Rc<dyn Fn(String) -> M>>,
     /// Tecla de acción del teclado en un campo.
     pub(crate) on_ime_action: Option<M>,
+    /// Petición de cerrar un diálogo (atrás o toque fuera).
+    pub(crate) on_dismiss: Option<M>,
 }
 
 impl<M> Default for Handlers<M> {
@@ -77,6 +79,7 @@ impl<M> Default for Handlers<M> {
             on_toggle: None,
             on_text: None,
             on_ime_action: None,
+            on_dismiss: None,
         }
     }
 }
@@ -311,6 +314,35 @@ impl<M: Clone + 'static> Ui<M> {
         self.push(el)
     }
 
+    /// Diálogo en su propia ventana, como `Dialog(onDismissRequest)` de
+    /// Compose con `DialogProperties()` por defecto: atrás y un toque fuera
+    /// del contenido piden cerrarlo con `on_dismiss`, pero solo se cierra
+    /// cuando la app deja de declararlo. El contenido se mide y coloca aparte
+    /// (como `DialogLayout`: el mayor de los hijos, arriba a la izquierda) y no
+    /// ocupa sitio en el padre.
+    pub fn dialog(
+        &mut self,
+        key: impl Into<Key>,
+        on_dismiss: M,
+        content: impl FnOnce(&mut Ui<M>),
+    ) -> NodeBuilder<'_, M> {
+        let mut inner = self.nested();
+        content(&mut inner);
+        let mut el = Element::new(key.into(), Kind::Dialog);
+        el.children = inner.children;
+        el.handlers.on_dismiss = Some(on_dismiss);
+        self.push(el)
+    }
+
+    /// Fila de botones de `AlertDialog` (solo para [`Ui::alert_dialog`]).
+    pub(crate) fn dialog_buttons(
+        &mut self,
+        key: impl Into<Key>,
+        content: impl FnOnce(&mut Ui<M>),
+    ) -> NodeBuilder<'_, M> {
+        self.container(key.into(), Kind::DialogButtons, content)
+    }
+
     pub fn spacer(&mut self, key: impl Into<Key>) -> NodeBuilder<'_, M> {
         self.push(Element::new(key.into(), Kind::Spacer))
     }
@@ -440,6 +472,25 @@ impl<M> NodeBuilder<'_, M> {
 
     /// Las opciones hijas forman un grupo de selección única
     /// (`Modifier.selectableGroup()` de Compose).
+    /// Botón de texto de Material 3 (`TextButton`) en lugar de `Button`.
+    pub fn text_button(self) -> Self {
+        self.el.props.button_style = crate::props::ButtonStyle::Text;
+        self
+    }
+
+    /// Título de panel para TalkBack (`Modifier.semantics { paneTitle = … }`).
+    pub fn pane_title(self, title: crate::props::PaneTitle) -> Self {
+        self.el.props.pane_title = Some(title);
+        self
+    }
+
+    /// `Box(propagateMinConstraints = true)`: el hijo recibe también las
+    /// cotas mínimas de la caja.
+    pub fn propagate_min_constraints(self) -> Self {
+        self.el.params.propagate_min_constraints = true;
+        self
+    }
+
     pub fn selectable_group(self) -> Self {
         self.el.props.selectable_group = true;
         self

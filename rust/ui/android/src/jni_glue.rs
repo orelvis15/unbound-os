@@ -247,6 +247,7 @@ pub fn event<'local>(
             1 => EventKind::Click,
             2 => EventKind::Toggle(value),
             3 => EventKind::ImeAction,
+            4 => EventKind::DismissRequest,
             _ => return Ok(JByteArray::default()),
         };
         with_window(env, handle, |w| w.event(target as u64, kind))
@@ -291,6 +292,25 @@ pub fn platform<'local>(
     .resolve::<LogErrorAndDefault>()
 }
 
+/// Respuesta a una orden: `ok` 1 con `data`, 0 si la capacidad no estaba.
+pub fn call_result<'local>(
+    mut env: EnvUnowned<'local>,
+    handle: jlong,
+    id: jlong,
+    ok: jint,
+    data: JByteArray<'local>,
+) -> JByteArray<'local> {
+    env.with_env(|env| {
+        let result = if ok == 1 {
+            unbound_ui::CallResult::Ok(read_bytes(env, &data).unwrap_or_default())
+        } else {
+            unbound_ui::CallResult::Unavailable
+        };
+        with_window(env, handle, |w| w.call_result(id as u64, result))
+    })
+    .resolve::<LogErrorAndDefault>()
+}
+
 pub fn drain<'local>(mut env: EnvUnowned<'local>, handle: jlong) -> JByteArray<'local> {
     env.with_env(|env| with_window(env, handle, |w| w.drain()))
         .resolve::<LogErrorAndDefault>()
@@ -314,6 +334,7 @@ pub fn save<'local>(mut env: EnvUnowned<'local>, handle: jlong) -> JByteArray<'l
 pub fn layout<'local>(
     mut env: EnvUnowned<'local>,
     handle: jlong,
+    root: jlong,
     min_w: jint,
     max_w: jint,
     min_h: jint,
@@ -337,7 +358,7 @@ pub fn layout<'local>(
                 out,
             };
             catch_unwind(AssertUnwindSafe(|| {
-                w.layout([min_w, max_w, min_h, max_h], &mut leaves)
+                w.layout(root as u64, [min_w, max_w, min_h, max_h], &mut leaves)
             }))
             .unwrap_or_default()
         };
@@ -511,6 +532,18 @@ macro_rules! export_app {
         }
 
         #[unsafe(no_mangle)]
+        pub extern "system" fn Java_com_neomambi_unbound_ui_NativeUi_callResult<'local>(
+            env: $crate::jni::EnvUnowned<'local>,
+            _class: $crate::jni::objects::JClass<'local>,
+            handle: $crate::jni::sys::jlong,
+            id: $crate::jni::sys::jlong,
+            ok: $crate::jni::sys::jint,
+            data: $crate::jni::objects::JByteArray<'local>,
+        ) -> $crate::jni::objects::JByteArray<'local> {
+            $crate::glue::call_result(env, handle, id, ok, data)
+        }
+
+        #[unsafe(no_mangle)]
         pub extern "system" fn Java_com_neomambi_unbound_ui_NativeUi_drain<'local>(
             env: $crate::jni::EnvUnowned<'local>,
             _class: $crate::jni::objects::JClass<'local>,
@@ -524,12 +557,13 @@ macro_rules! export_app {
             env: $crate::jni::EnvUnowned<'local>,
             _class: $crate::jni::objects::JClass<'local>,
             handle: $crate::jni::sys::jlong,
+            root: $crate::jni::sys::jlong,
             min_w: $crate::jni::sys::jint,
             max_w: $crate::jni::sys::jint,
             min_h: $crate::jni::sys::jint,
             max_h: $crate::jni::sys::jint,
         ) -> $crate::jni::objects::JIntArray<'local> {
-            $crate::glue::layout(env, handle, min_w, max_w, min_h, max_h)
+            $crate::glue::layout(env, handle, root, min_w, max_w, min_h, max_h)
         }
 
         #[unsafe(no_mangle)]

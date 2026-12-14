@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copiado de androidx.compose.material3 1.4.0 (m3c_dialog, Apache 2.0):
+     el título de panel de los diálogos, con las mismas traducciones. -->
+<resources>
+    <string name="unbound_m3c_dialog">"डायलग"</string>
+</resources>

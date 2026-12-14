@@ -11,4 +11,11 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
+
+    <!-- DialogWindowTheme de androidx.compose.ui 1.13.0: tema de la ventana de
+         un diálogo sobre el de la actividad (y su android:dialogTheme). -->
+    <style name="UnboundDialogWindowTheme">
+        <item name="android:windowClipToOutline">false</item>
+        <item name="android:windowIsTranslucent">true</item>
+    </style>
 </resources>

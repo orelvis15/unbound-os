@@ -74,12 +74,13 @@
             android:layout_marginTop="16dp"
             android:text="@string/device_key" />
 
+        <!-- Un toque la copia. Sin textIsSelectable: con él, el primer toque
+             solo daba el foco al texto y no llegaba al oyente de clics. -->
         <TextView
             android:id="@+id/device_key"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:fontFamily="monospace"
-            android:textIsSelectable="true" />
+            android:fontFamily="monospace" />
 
         <TextView
             android:layout_width="match_parent"

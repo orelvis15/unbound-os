@@ -8,6 +8,7 @@
 //!         | 3 id:u64                            (retirar suscripción)
 //!         | 4 mensaje:cadena                    (composición rechazada)
 //!         | 5 tema:u8 escala:f32 dirección:u8   (aspecto de la ventana)
+//!         | 6 id:u64 destino:cadena args:bytes  (orden de una sola vez)
 //! ```
 //!
 //! Lo decodifica `apps/uihost/.../Commands.java`.
@@ -97,6 +98,15 @@ impl HostSink for CommandQueue {
         b.bytes.extend_from_slice(&id.to_le_bytes());
     }
 
+    fn call(&mut self, id: u64, target: &str, args: &[u8]) {
+        let mut b = self.0.borrow_mut();
+        b.count += 1;
+        b.bytes.push(6);
+        b.bytes.extend_from_slice(&id.to_le_bytes());
+        put_bytes(&mut b.bytes, target.as_bytes());
+        put_bytes(&mut b.bytes, args);
+    }
+
     fn appearance(&mut self, a: Appearance) {
         let mut b = self.0.borrow_mut();
         b.count += 1;
@@ -148,5 +158,21 @@ mod tests {
         assert_eq!(got, want);
         assert_eq!(q.appearance().direction, unbound_ui::DirectionMode::Rtl);
         assert_eq!(q.take(), None, "se vacía al tomarla");
+    }
+
+    #[test]
+    fn a_call_is_one_command_with_its_id_target_and_args() {
+        let q = CommandQueue::new();
+        let mut s = q.sink();
+        s.call(7, "unbound.tunnel.setMode", &[1]);
+        let mut want = b"UBC1".to_vec();
+        want.extend_from_slice(&1u32.to_le_bytes());
+        want.push(6);
+        want.extend_from_slice(&7u64.to_le_bytes());
+        want.extend_from_slice(&22u32.to_le_bytes());
+        want.extend_from_slice(b"unbound.tunnel.setMode");
+        want.extend_from_slice(&1u32.to_le_bytes());
+        want.push(1);
+        assert_eq!(q.take().unwrap(), want);
     }
 }

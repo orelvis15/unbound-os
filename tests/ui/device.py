@@ -174,6 +174,14 @@ class Device:
             raise RuntimeError(f"volcado fallido: {out[-400:]}")
         return [json.loads(line) for line in m.group(1).splitlines() if line.strip()]
 
+    def windows(self) -> list[dict]:
+        """Ventanas de aplicación en pantalla, de arriba abajo."""
+        out = self.sh(f"am instrument -w -e cmd windows {DRIVER}", timeout=60)
+        m = re.search(r"INSTRUMENTATION_RESULT: windows=(.*?)\nINSTRUMENTATION_CODE", out, re.S)
+        if not m:
+            raise RuntimeError(f"ventanas: {out[-400:]}")
+        return [json.loads(line) for line in m.group(1).splitlines() if line.strip()]
+
     def events_during(self, action, ms: int = 8000) -> list[dict]:
         """Eventos de accesibilidad (los que recibe TalkBack) mientras se ejecuta `action`."""
         self.adb("logcat", "-c")

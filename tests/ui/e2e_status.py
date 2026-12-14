@@ -49,6 +49,8 @@ JAVA_IDS = {
     "warning": "status_warning",
 }
 FIELDS = ("state", "cause", "counters", "isolation", "warning", "mode")
+# Desde APP-6 el modo es la opción marcada del grupo (mode-*).
+MODE_TAGS = ("mode-tor", "mode-vpn", "mode-local", "mode-block")
 
 
 class Checks:
@@ -76,7 +78,9 @@ def java_view(nodes: list[dict]) -> dict[str, str | None]:
 
 def rust_view(dev: Device) -> tuple[dict[str, str | None], dict]:
     s = tagged(dev.dump(), dev.density())
-    return {k: (s[k]["text"] if k in s else None) for k in FIELDS}, s
+    v = {k: (s[k]["text"] if k in s else None) for k in FIELDS if k != "mode"}
+    v["mode"] = next((s[t]["text"] for t in MODE_TAGS if s.get(t, {}).get("checked")), None)
+    return v, s
 
 
 def wait_rust(dev: Device, pred, timeout: float) -> tuple[bool, dict, float]:

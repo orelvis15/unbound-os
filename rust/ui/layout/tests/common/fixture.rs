@@ -406,6 +406,10 @@ pub fn node_from(v: &Value) -> NodeSpec {
             NodeKind::Leaf
         }
         "spacer" => NodeKind::Spacer,
+        "dialogButtons" => NodeKind::DialogButtons {
+            main_axis_spacing: Dp(v.get("mainAxisSpacing").unwrap().as_f32()),
+            cross_axis_spacing: Dp(v.get("crossAxisSpacing").unwrap().as_f32()),
+        },
         other => panic!("tipo de nodo desconocido {other}"),
     };
     NodeSpec {
@@ -770,6 +774,14 @@ pub fn node_to(n: &NodeSpec) -> Value {
             }
         }
         NodeKind::Spacer => f.push(("kind", Value::str("spacer"))),
+        NodeKind::DialogButtons {
+            main_axis_spacing,
+            cross_axis_spacing,
+        } => {
+            f.push(("kind", Value::str("dialogButtons")));
+            f.push(("mainAxisSpacing", Value::float(main_axis_spacing.0)));
+            f.push(("crossAxisSpacing", Value::float(cross_axis_spacing.0)));
+        }
         // El oráculo de la medida de listas está en las pruebas de lazy.
         NodeKind::LazyColumn { .. } => unreachable!("las fijaciones no generan listas perezosas"),
     }

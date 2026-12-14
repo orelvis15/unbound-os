@@ -478,6 +478,14 @@ fun NodeView(node: JsonObject, rec: Record, scopes: Scopes) {
             )
         }
         "spacer" -> Spacer(modifier)
+        "dialogButtons" ->
+            AlertDialogFlowRow(
+                mainAxisSpacing = node.dp("mainAxisSpacing"),
+                crossAxisSpacing = node.dp("crossAxisSpacing"),
+                modifier = modifier,
+            ) {
+                children.forEach { NodeView(it.jsonObject, rec, Scopes()) }
+            }
         else -> error("tipo de nodo desconocido: $kind")
     }
 }

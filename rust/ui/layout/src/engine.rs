@@ -808,7 +808,7 @@ impl Engine<'_> {
                 key: self.key(node),
                 reason: "una lista perezosa no tiene medidas intrínsecas",
             }),
-            NodeKind::Box { .. } | NodeKind::Spacer => {
+            NodeKind::Box { .. } | NodeKind::Spacer | NodeKind::DialogButtons { .. } => {
                 // Intrínsecas por defecto de `MeasurePolicy`: medir con
                 // `DefaultIntrinsicMeasurable` y `Constraints(maxHeight = h)`.
                 let c = if k.is_width() {
@@ -819,6 +819,9 @@ impl Engine<'_> {
                 let c = self.cons(node, c)?;
                 let (w, h) = match self.nodes[node as usize].kind {
                     NodeKind::Spacer => spacer_size(c),
+                    NodeKind::DialogButtons { .. } => {
+                        self.dialog_buttons_measure(node, c, Mode::Intrinsic(k))?
+                    }
                     _ => self.box_measure(node, c, Mode::Intrinsic(k))?,
                 };
                 Ok(self.intrinsic_layout(node, w, h, k)?)
@@ -860,7 +863,111 @@ impl Engine<'_> {
             NodeKind::Row { .. } => self.row_column_measure(node, c, true),
             NodeKind::Column { .. } => self.row_column_measure(node, c, false),
             NodeKind::LazyColumn { first } => self.lazy_measure(node, c, first),
+            NodeKind::DialogButtons { .. } => self.dialog_buttons_measure(node, c, Mode::Real),
         }
+    }
+
+    /// `AlertDialogFlowRow` (material3 1.4.0, `AlertDialog.kt`): cada botón se
+    /// mide con las cotas del nodo; una línea nueva empieza cuando el botón no
+    /// cabe en `maxWidth`. Las líneas se guardan al revés (la última arriba) y
+    /// cada una se reparte con `Arrangement.End`.
+    fn dialog_buttons_measure(
+        &mut self,
+        node: u32,
+        c: Constraints,
+        mode: Mode,
+    ) -> Result<(i32, i32), LayoutError> {
+        let nodes = self.nodes;
+        let n = &nodes[node as usize];
+        let NodeKind::DialogButtons {
+            main_axis_spacing,
+            cross_axis_spacing,
+        } = n.kind
+        else {
+            unreachable!("dialog_buttons_measure en un nodo que no es DialogButtons")
+        };
+        let main_spacing = main_axis_spacing.round_to_px(self.density);
+        let cross_spacing = cross_axis_spacing.round_to_px(self.density);
+        // Líneas en el orden de colocación (`sequences.add(0, …)`), con el
+        // ancho de cada botón; las posiciones verticales van en el orden en
+        // que se cerraron las líneas, como en el original.
+        let mut sequences: Vec<Vec<(u32, i32)>> = Vec::new();
+        let mut cross_positions: Vec<i32> = Vec::new();
+        let mut main_space = 0i32;
+        let mut cross_space = 0i32;
+        let mut current: Vec<(u32, i32)> = Vec::new();
+        let mut current_main = 0i32;
+        let mut current_cross = 0i32;
+        let mut start_new = |current: &mut Vec<(u32, i32)>,
+                             current_main: &mut i32,
+                             current_cross: &mut i32,
+                             sequences: &mut Vec<Vec<(u32, i32)>>| {
+            if !sequences.is_empty() {
+                cross_space = cross_space.wrapping_add(cross_spacing);
+            }
+            sequences.insert(0, std::mem::take(current));
+            cross_positions.push(cross_space);
+            cross_space = cross_space.wrapping_add(*current_cross);
+            main_space = main_space.max(*current_main);
+            *current_main = 0;
+            *current_cross = 0;
+        };
+        for &child in &n.children {
+            let p = self.measure_target(child.0, 0, c, mode)?;
+            let fits = current.is_empty()
+                || current_main.wrapping_add(main_spacing).wrapping_add(p.w) <= c.max_width;
+            if !fits {
+                start_new(
+                    &mut current,
+                    &mut current_main,
+                    &mut current_cross,
+                    &mut sequences,
+                );
+            }
+            if !current.is_empty() {
+                current_main = current_main.wrapping_add(main_spacing);
+            }
+            current.push((child.0, p.w));
+            current_main = current_main.wrapping_add(p.w);
+            current_cross = current_cross.max(p.h);
+        }
+        if !current.is_empty() {
+            start_new(
+                &mut current,
+                &mut current_main,
+                &mut current_cross,
+                &mut sequences,
+            );
+        }
+        let width = main_space.max(c.min_width);
+        let height = cross_space.max(c.min_height);
+        if mode == Mode::Real {
+            let mut sizes = Vec::new();
+            let mut positions = Vec::new();
+            for (i, line) in sequences.iter().enumerate() {
+                sizes.clear();
+                sizes.extend(
+                    line.iter()
+                        .enumerate()
+                        .map(|(j, &(_, w))| w + if j + 1 < line.len() { main_spacing } else { 0 }),
+                );
+                positions.clear();
+                positions.resize(line.len(), 0);
+                crate::Arrangement::End.arrange_horizontal(
+                    self.density,
+                    width,
+                    &sizes,
+                    self.direction,
+                    &mut positions,
+                );
+                for (j, &(ch, _)) in line.iter().enumerate() {
+                    // `place`: `Arrangement.End` ya tiene en cuenta la dirección.
+                    self.place_child(ch, positions[j], cross_positions[i]);
+                }
+            }
+            self.b.lines[node as usize] = [UNSPECIFIED; 2];
+        }
+        Ok((width, height))
     }
 
     /// Medida de una lista perezosa: la decide su estado ([`LazyLists`]); el

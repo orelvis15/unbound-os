@@ -30,12 +30,20 @@ public class UnboundActivity extends Activity {
         super.onCreate(saved);
         System.loadLibrary(libraryName());
         byte[] state = saved != null ? saved.getByteArray(STATE_KEY) : null;
-        host = new UnboundHost(this, state, sources());
+        host = new UnboundHost(this, state, sources(), actions());
         setContentView(host.rootView());
     }
 
     /** Servicios de la plataforma que la app puede pedir por nombre. */
     protected Map<String, PlatformSource> sources() {
+        return Map.of();
+    }
+
+    /**
+     * Órdenes de una sola vez que la app puede pedir por nombre, además de las
+     * genéricas ({@code unbound.toast}, {@code unbound.clipboard.copy}).
+     */
+    protected Map<String, PlatformAction> actions() {
         return Map.of();
     }
 

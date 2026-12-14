@@ -90,6 +90,7 @@ referencia, en pruebas automáticas y en el emulador:
 | 3. APP-2 (preferencias de aspecto) | **Hecho en el emulador** |
 | 3. APP-3 (lista de 10 000 pares) | **Hecho en el emulador** (ver abajo) |
 | 3. APP-4 (conversación con campo de texto) | **Hecho en el emulador** (ver abajo) |
+| 3. APP-6 (cambio de modo con confirmación) | **Hecho en el emulador** (ver abajo); la importación de paquetes sigue en Java |
 | 4. Dibujante propio | Pendiente |
 | 5. Servicios de sistema | Pendiente |
 
@@ -99,7 +100,7 @@ Porta la medida y colocación de Compose `foundation-layout` 1.13.1 (más
 `Scroll.kt` de `foundation` y las piezas de `ui`, `ui-unit` y `ui-util`; lista
 completa en `rust/ui/layout/NOTICE`).
 
-- **3.183 casos** (1.183 escritos a mano en 15 categorías y 2.000 árboles
+- **3.225 casos** (1.225 escritos a mano en 16 categorías y 2.000 árboles
   aleatorios), generados por un oráculo que ejecuta Compose real (Compose
   Multiplatform 1.13.0 en la JVM): **0 diferencias** de posición o tamaño.
   130 de ellos son casos en los que Compose lanza una excepción y el motor
@@ -114,8 +115,13 @@ completa en `rust/ui/layout/NOTICE`).
 - Listas perezosas: `LazyListState` y la medida de `LazyList` de
   `foundation` 1.13 (`lazy.rs`), con su oráculo propio
   (`oracle/corpus/lazy.py`, `LazyOracle.kt`).
-- Falta: `FlowRow`/`FlowColumn`, rejillas, recolocación incremental y caché
-  de intrínsecos.
+- Botones de diálogo: `AlertDialogFlowRow` de Material 3 1.4.0 (separación
+  de 8 dp en la línea y 12 dp entre líneas, cada línea alineada al final y la
+  primera abajo), comparado con una copia literal del código de material3 en
+  el oráculo (`M3AlertDialogFlowRow.kt`): 42 casos, también intrínsecos y
+  desbordes.
+- Falta: `FlowRow`/`FlowColumn` generales, rejillas, recolocación
+  incremental y caché de intrínsecos.
 
 ### Núcleo `unbound-ui` y anfitrión Android
 
@@ -133,6 +139,27 @@ completa en `rust/ui/layout/NOTICE`).
   `CollectionItemInfo` con el algoritmo de `CollectionInfo.kt` de Compose.
 - Fuentes de la plataforma abiertas solo con la actividad iniciada, como
   `repeatOnLifecycle(STARTED)`.
+- Órdenes de una sola vez (`Ctx::call`, orden 6 de `UBC1`): la app pide algo
+  a la plataforma (cambiar el modo del túnel, copiar, mostrar un `Toast`) y
+  recibe una respuesta, como mucho una. El anfitrión la ejecuta en el mismo
+  turno que el evento que la pidió, así una confirmación no se pierde si la
+  actividad se recrea justo después; las respuestas tardías, repetidas o
+  desconocidas se descartan y se cuentan. Las órdenes son interfaces Java sin
+  lógica (`PlatformAction`): las genéricas en `BuiltinActions` y las de cada
+  app en su actividad (`TunnelActions` en `apps/ui-settings`).
+- Diálogos (`Ui::dialog`, como `Dialog` de Compose, y `Ui::alert_dialog`,
+  como `AlertDialog` de Material 3 1.4.0 con `TextButton`): el contenido va
+  en su propia ventana y su propia pasada de colocación, con la estructura de
+  Material (`sizeIn(280..560 dp)`, superficie `surfaceContainerHigh` con
+  esquinas de 28 dp, relleno de 24 dp, título `headlineSmall`, texto
+  `bodyMedium` con `weight(1, fill = false)` y botones al final). La ventana
+  porta `DialogWrapper` y `DialogLayout`: tema translúcido sin título,
+  `WRAP_CONTENT` centrado, atrás y Esc piden cerrar, un toque fuera del
+  contenido al levantar el dedo pide cerrar, `cancel()` no cierra nada por
+  sí solo y el título del panel es la cadena `m3c_dialog` de material3 en sus
+  86 idiomas. Los eventos de la propia ventana no llevan el texto del
+  contenido, como en Compose: TalkBack anuncia el panel, no lee el diálogo
+  entero al abrirse.
 - Listas perezosas (`Ui::lazy_column`, como `LazyColumn` con `key`): la app
   solo compone las filas de la ventana que pide la medida. Si a la medida le
   faltan filas, el anfitrión las compone y repite (la subcomposición de
@@ -170,6 +197,8 @@ Variantes: **A** referencia oficial en Jetpack Compose + Material 3
 | APP-2 (`tests/ui/e2e.py --app appearance`): tema, tamaño e idioma; toque físico y activación por accesibilidad; árabe de derecha a izquierda; rotación, muerte del proceso y cierre forzado | Comprobaciones de cada variante en verde, **0 diferencias A/B** de comportamiento y **0 de geometría** (> 2 dp) en las siete instantáneas, también en árabe con texto «Muy grande» |
 | APP-3 (`tests/ui/e2e.py --app peers`): lista de 10 000 pares; arrastre lento, accesibilidad adelante y atrás, mensaje y par nuevo insertados arriba, fila leída al tocarla, rotación, muerte del proceso, lanzamientos y cierre forzado | **34/34 en cada variante, 0 diferencias A/B de comportamiento.** El arrastre desplaza exactamente lo arrastrado menos la pendiente táctil (979 px), una página de accesibilidad son los 2.033 px visibles, y la primera fila y su desplazamiento coinciden al píxel tras rotar y tras matar el proceso. Con el foco de accesibilidad en una fila (lector con exploración táctil), un mensaje que la inserta otra por encima no le quita el foco (R-01). Lanzamientos con `input swipe`: medianas de 4.771 px (A) y 4.728 px (B), un 0,9 % de diferencia, dentro de la variación del propio A |
 | APP-4 (`tests/ui/e2e.py --app chat`): campo de texto controlado como `BasicTextField(String)` con el aspecto de `OutlinedTextField`, con el teclado de pruebas (`tests/reference/uiime`); composición, acentos, emoji con ZWJ, borrado por puntos de código, árabe, selección y reemplazo, Intro, tecla Enviar del teclado, botón y `ACTION_CLICK`, `ACTION_SET_TEXT` y `ACTION_IME_ENTER`, recibos duplicados y desordenados, rotación, muerte del proceso con recibos pendientes y cierre forzado | **86/86 (43 por variante), 0 diferencias A/B de comportamiento y 0 de geometría** (> 2 dp) en 19 instantáneas, y el mismo estado del editor visto por el teclado en los 27 pasos: texto, selección, composición, `inputType` (`0x2c001`: texto, varias líneas, mayúscula al empezar frase, autocorrección) e `imeOptions` (`0x2000004`: Enviar, sin pantalla completa), sin pista en `EditorInfo` y un reinicio del teclado al vaciar el campo tras enviar. Única diferencia aceptada y anotada: la tecla Borrar tras un emoji de familia (ver abajo) |
+| APP-6 (`tests/ui/e2e_mode.py`) contra el túnel real: opciones de modo, clave del equipo y botón de ajustes VPN; diálogo de confirmación en su ventana; cerrar con «Cancelar», atrás y un toque fuera; rotación y muerte del proceso con el diálogo abierto; confirmar sin consentimiento (se abre la petición del sistema), con consentimiento, con dos toques seguidos y hacia VPN sin configurar; copiar la clave | **B pasa todas sus comprobaciones**: pantalla y diálogo con la semántica de A y **0 diferencias de geometría** (> 2 dp), ventana del diálogo con los límites de la de Compose, el mismo título de panel y los mismos anuncios del lector; exactamente **un `setMode` por confirmación** (contado en el registro de auditoría del túnel, con el uid de la app) y ninguno al cerrar; los mismos avisos que A'. **82/82** con las tres variantes. El orden del aviso de panel frente a los de la ventana cambia de una ejecución a otra en A y en B, así que se comparan los anuncios sin su orden |
+| Ensayo de red con captura cambiando el modo desde B (`UI=rust tests/lab/trial-protected.sh`): bloqueo, NET-01, Tor hasta `READY_TOR`, sonda por Tor y vuelta al bloqueo | **PASS, 0 fugas en 16.511 paquetes**; cada cambio, un `setMode` aceptado pedido por B; con los puentes inalcanzables de NET-05 aún configurados, 0 fugas en 1.021 paquetes |
 | Textos de estado | 228 casos generados por `TunnelStatus.java` e idénticos en Rust (`rust/apps/settings/tests/golden/status-text.tsv`) |
 | Formato `unbound.tunnel.status` | Bytes del codificador Java decodificados en Rust campo a campo (`status-payload-v1.hex`) |
 
@@ -204,6 +233,16 @@ Cada uno tiene ahora una prueba que lo detecta.
 | Intro en un campo de varias líneas enviaba el mensaje | anfitrión | `TextView` llama al oyente de acciones con `IME_NULL` también para Intro; como `KeyCommand.NEW_LINE` de Compose, solo es acción en una línea y en varias es salto de línea |
 | Al ganar el foco, el cursor saltaba al final | anfitrión | `ArrowKeyMovementMethod.onTakeFocus` lo mueve; `BasicTextField` conserva la selección de su `TextFieldValue` (0 al recrear). Se mantiene la selección |
 | `ACTION_IME_ENTER` solo existía con el foco, y la accesibilidad publicaba varias líneas y tipo de entrada | anfitrión | Como Compose: la acción siempre que el campo está habilitado, por el mismo camino que la tecla del teclado, y sin `isMultiLine` ni `inputType` en el nodo |
+| Al abrirse el diálogo, la ventana enviaba en su evento el texto de todas sus vistas y TalkBack lo habría leído entero como título; Compose solo anuncia el panel | anfitrión | `UnboundDialog.dispatchPopulateAccessibilityEvent` rellena el evento como `Dialog` pero sin el texto del contenido, igual que una `AndroidComposeView` |
+| Los botones del diálogo con desborde medían en el oráculo menos de lo que mide Compose: la caja de prueba ocultaba el desborde del hijo | banco de pruebas | El `modifier` va directamente al `Layout` de la copia de `AlertDialogFlowRow` |
+| Las etiquetas de prueba no se veían dentro del diálogo de Compose: es otra composición y `testTagsAsResourceId` no pasa a su ventana | referencia | La propiedad se pone también en el `modifier` del `AlertDialog` |
+| La prueba tocaba «fuera» del diálogo en la barra de estado (otra ventana) o en el margen transparente de la ventana de `AlertDialog`, que cuenta como dentro | banco de pruebas | El punto se calcula fuera de los límites de la ventana del diálogo |
+| La petición de consentimiento VPN del sistema no se cierra con atrás y se apilaba entre ejecuciones | banco de pruebas | Se rechaza con su botón «Cancelar» |
+| Una pantalla suscrita con el servicio de túnel parado no se enteraba de nada al arrancarlo: la lista de suscriptores era del servicio y la suscripción se perdía. La pantalla Java lo tapaba volviendo a leer tras cada cambio | túnel | Lista de suscriptores del proceso (`StatusListeners`), que sobrevive a parar y arrancar el servicio; al pararse se avisa del estado «detenido» |
+| Con dos toques seguidos sobre «Cambiar», la pantalla Java y la referencia en Compose cambiaban el modo dos veces: el diálogo aún no se había cerrado al llegar el segundo toque (`AlertDialog` se cierra en un mensaje posterior al clic; el `onClick` de Compose usaba el modo capturado al componer) | pantalla Java y referencia | Java: una bandera por diálogo; Compose: se lee el estado al pulsar (`pending?.let`). B ya lo hacía (`pending.take()`) y la prueba lo exige a las tres variantes |
+| En la pantalla Java, el primer toque sobre la clave del equipo no la copiaba: el texto era seleccionable y ese toque solo le daba el foco | pantalla Java | Sin `textIsSelectable`: un toque copia, como en A y B |
+| La prueba tocaba una opción con coordenadas viejas cuando la pantalla Java se recolocaba tras un cambio de estado, y caía en otra | banco de pruebas | Se toca cuando el nodo deja de moverse y se comprueba que el diálogo pregunta por ese modo |
+| La barra del portapapeles de Android 13+ se quedaba con el toque de la variante siguiente | banco de pruebas | Espera a que desaparezca entre variantes |
 
 ### Mediciones (emulador API 35 arm64, Mac cargado)
 
@@ -239,6 +278,16 @@ teclado de pruebas y 10 mensajes enviados con su tecla): Compose 322
 fotogramas, p50/p90/p99 de 17/18/20 ms y 26.513 kB de PSS después; Rust 254
 fotogramas, 17/18/18 ms y **18.877 kB**. APK para arm64: 918 KB en Rust frente
 a 1.185 KB en Compose.
+
+Diálogo de confirmación (`e2e_mode.py`, paso 9: cinco veces abrir y cerrar
+con «Cancelar», y memoria con el diálogo abierto): Compose 279 fotogramas,
+15 lentos, p50/p90/p99 de 17/18/32 ms y 24.509 kB de PSS; Rust 365
+fotogramas, 20 lentos, 17/17/18 ms y 23.879 kB. Con el diálogo abierto las
+dos variantes pagan una segunda ventana con su propia superficie, así que la
+ventaja de memoria de B se reduce a unos 0,6 MB. B dibuja un 30 % más de
+fotogramas para lo mismo, sin más fotogramas lentos en proporción; está por
+averiguar de dónde salen (una posibilidad: el anfitrión pide colocar también
+la ventana principal en cada pasada del diálogo).
 
 Diferencia aceptada en APP-4: la tecla Borrar justo después de un emoji de
 familia (👩‍👩‍👧, cinco puntos de código unidos por ZWJ). Compose 1.13

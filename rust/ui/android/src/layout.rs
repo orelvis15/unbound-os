@@ -132,7 +132,16 @@ fn kind(k: Kind, p: &ContainerParams) -> lay::NodeKind {
         },
         Kind::Box => lay::NodeKind::Box {
             content_alignment: align2(p.content_alignment),
-            propagate_min_constraints: false,
+            propagate_min_constraints: p.propagate_min_constraints,
+        },
+        // Raíz de su propia pasada: `DialogLayout` coloca cada hijo arriba a la
+        // izquierda y mide lo que mida el mayor, como un `Box()`.
+        Kind::Dialog => lay::NodeKind::BOX,
+        // AlertDialog.kt (material3 1.4.0): ButtonsMainAxisSpacing y
+        // ButtonsCrossAxisSpacing.
+        Kind::DialogButtons => lay::NodeKind::DialogButtons {
+            main_axis_spacing: lay::Dp(8.0),
+            cross_axis_spacing: lay::Dp(12.0),
         },
         Kind::Spacer => lay::NodeKind::Spacer,
         Kind::LazyColumn => lay::NodeKind::LazyColumn {
@@ -221,14 +230,22 @@ fn modifiers(chain: &[Mod], k: Kind, out: &mut Vec<lay::LayoutModifier>) {
     }
 }
 
-/// Construye el árbol de diseño desde `id` y devuelve su nodo.
+/// Construye el árbol de diseño desde `id` y devuelve su nodo. Los diálogos
+/// que cuelgan de él no entran: cada uno se mide en su propia pasada.
 fn build<M: Clone + 'static>(tree: &Tree<M>, id: NodeId, lt: &mut lay::LayoutTree) -> lay::NodeId {
     let k = tree.kind(id).expect("nodo vivo");
     let (chain, params) = tree.layout_data(id).expect("nodo vivo");
     let mut mods = Vec::with_capacity(chain.0.len() + 1);
-    modifiers(&chain.0, k, &mut mods);
+    // El `modifier` de un diálogo no tiene a quién aplicarse (en Compose,
+    // `Dialog` no lo recibe): la raíz de su pasada no lleva modificadores.
+    if k != Kind::Dialog {
+        modifiers(&chain.0, k, &mut mods);
+    }
     let node = lt.add(id.to_u64(), kind(k, params), mods);
     for c in tree.children(id) {
+        if tree.kind(*c) == Some(Kind::Dialog) {
+            continue;
+        }
         let child = build(tree, *c, lt);
         lt.append_child(node, child);
     }
@@ -262,19 +279,28 @@ impl lay::LeafMeasure for Leaves<'_> {
     }
 }
 
-/// Mide y coloca todo el árbol. Devuelve
-/// `[ancho, alto, (índice, generación, x, y, w, h, wc, hc)*]` en preorden, con
-/// x e y relativas al contenido del padre. De las listas perezosas solo salen
-/// los elementos colocados: el resto de los compuestos no se ven.
+/// Mide y coloca el árbol desde `pass_root`: la raíz de la ventana
+/// ([`NodeId::ROOT`]) o un diálogo, cuyo contenido va en su propia ventana.
+/// Devuelve `[ancho, alto, (índice, generación, x, y, w, h, wc, hc)*]` en
+/// preorden, con x e y relativas al contenido del padre (los hijos directos de
+/// la raíz de la pasada, relativas a ella). De las listas perezosas solo salen
+/// los elementos colocados: el resto de los compuestos no se ven. Los
+/// diálogos que cuelgan del árbol no salen: tienen su propia pasada.
 pub fn layout<M: Clone + 'static>(
     tree: &Tree<M>,
+    pass_root: NodeId,
     p: &LayoutParams,
     leaves: &mut dyn LeafHost,
     state: &mut LayoutState,
     lists: &mut crate::lazy::Lists,
 ) -> Result<Vec<i32>, lay::LayoutError> {
+    // Un diálogo que ya no existe (el anfitrión aún no aplicó su baja): nada
+    // que colocar.
+    if pass_root != NodeId::ROOT && tree.kind(pass_root) != Some(Kind::Dialog) {
+        return Ok(Vec::new());
+    }
     state.tree.clear();
-    let root = build(tree, NodeId::ROOT, &mut state.tree);
+    let root = build(tree, pass_root, &mut state.tree);
     let [min_w, max_w, min_h, max_h] = p.constraints;
     let c = lay::Constraints::new(min_w, max_w, min_h, max_h);
     let density = lay::Density::new(p.screen.density, p.screen.font_scale);
@@ -300,9 +326,9 @@ pub fn layout<M: Clone + 'static>(
     out.push(size.width);
     out.push(size.height);
     // Preorden con el origen del contenido de cada padre.
-    let root_inner = result.inner(NodeId::ROOT.to_u64()).unwrap_or_default();
+    let root_inner = result.inner(pass_root.to_u64()).unwrap_or_default();
     let mut stack: Vec<(NodeId, i32, i32)> = tree
-        .children(NodeId::ROOT)
+        .children(pass_root)
         .iter()
         .rev()
         .map(|c| (*c, root_inner.x, root_inner.y))
@@ -392,6 +418,87 @@ mod tests {
             .collect()
     }
 
+    /// AlertDialog de material3 1.4.0 a 2,0 con hojas de 100×40: la pasada
+    /// principal no ve el diálogo y la suya reproduce `BasicAlertDialog` (280
+    /// dp de mínimo), `Column(padding 24)`, los márgenes del título (16) y del
+    /// texto (24) y la fila de botones al final.
+    #[test]
+    fn alert_dialog_has_its_own_pass_with_material_geometry() {
+        let mut t: Tree<M> = Tree::new();
+        t.compose(|ui| {
+            ui.column("c", |ui| {
+                ui.text("a", "A");
+                ui.alert_dialog(
+                    "d",
+                    unbound_ui::AlertDialog::new(M, unbound_ui::DialogButton::new("Cambiar", M))
+                        .dismiss_button(unbound_ui::DialogButton::new("Cancelar", M))
+                        .title("¿Cambiar?")
+                        .text("Texto"),
+                );
+            });
+        })
+        .unwrap();
+        let main = layout(
+            &t,
+            NodeId::ROOT,
+            &params(800, 1600),
+            &mut Fixed,
+            &mut LayoutState::default(),
+            &mut crate::lazy::Lists::default(),
+        )
+        .unwrap();
+        // Solo la columna y su texto.
+        assert_eq!(rects(&main).len(), 2);
+        let column = t.children(NodeId::ROOT)[0];
+        let dialog = t.children(column)[1];
+        assert_eq!(t.kind(dialog), Some(Kind::Dialog));
+        let p = LayoutParams {
+            constraints: [0, 800, 0, 1600],
+            ..params(800, 1600)
+        };
+        let out = layout(
+            &t,
+            dialog,
+            &p,
+            &mut Fixed,
+            &mut LayoutState::default(),
+            &mut crate::lazy::Lists::default(),
+        )
+        .unwrap();
+        assert_eq!(&out[..2], &[560, 296]);
+        let r: Vec<[i32; 4]> = rects(&out)
+            .iter()
+            .map(|e| [e[2], e[3], e[4], e[5]])
+            .collect();
+        assert_eq!(
+            r,
+            vec![
+                [0, 0, 560, 296],    // BasicAlertDialog
+                [0, 0, 560, 296],    // Surface
+                [48, 48, 464, 200],  // Column(padding 24)
+                [0, 0, 100, 40],     // caja del título
+                [0, 0, 100, 40],     // título
+                [0, 72, 100, 40],    // caja del texto
+                [0, 0, 100, 40],     // texto
+                [248, 160, 216, 40], // caja de los botones (al final)
+                [0, 0, 216, 40],     // AlertDialogFlowRow
+                [0, 0, 100, 40],     // Cancelar
+                [116, 0, 100, 40],   // Cambiar
+            ]
+        );
+        // Un id que no es un diálogo no se coloca.
+        let none = layout(
+            &t,
+            column,
+            &p,
+            &mut Fixed,
+            &mut LayoutState::default(),
+            &mut crate::lazy::Lists::default(),
+        )
+        .unwrap();
+        assert!(none.is_empty());
+    }
+
     #[test]
     fn centered_column_with_padding_matches_compose_arithmetic() {
         let mut t: Tree<M> = Tree::new();
@@ -407,6 +514,7 @@ mod tests {
         .unwrap();
         let out = layout(
             &t,
+            NodeId::ROOT,
             &params(1000, 2000),
             &mut Fixed,
             &mut LayoutState::default(),
@@ -436,6 +544,7 @@ mod tests {
         .unwrap();
         let out = layout(
             &t,
+            NodeId::ROOT,
             &params(320, 100),
             &mut Fixed,
             &mut LayoutState::default(),
@@ -462,6 +571,7 @@ mod tests {
         p.screen.rtl = true;
         let out = layout(
             &t,
+            NodeId::ROOT,
             &p,
             &mut Fixed,
             &mut LayoutState::default(),
@@ -485,6 +595,7 @@ mod tests {
         .unwrap();
         let out = layout(
             &t,
+            NodeId::ROOT,
             &params(300, 200),
             &mut Fixed,
             &mut LayoutState::default(),
@@ -522,6 +633,7 @@ mod tests {
         .unwrap();
         let out = layout(
             &t,
+            NodeId::ROOT,
             &params(300, 200),
             &mut Panic,
             &mut LayoutState::default(),

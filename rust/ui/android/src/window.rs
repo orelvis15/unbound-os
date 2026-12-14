@@ -31,11 +31,14 @@ pub trait AnyWindow {
     fn take(&mut self) -> Option<Vec<u8>>;
     fn event(&mut self, target: u64, kind: EventKind) -> Option<Vec<u8>>;
     fn platform(&mut self, subscription: u64, ev: PlatformEvent) -> Option<Vec<u8>>;
+    /// Respuesta del anfitrión a una orden (`ctx.call`).
+    fn call_result(&mut self, id: u64, result: unbound_ui::CallResult) -> Option<Vec<u8>>;
     fn drain(&mut self) -> Option<Vec<u8>>;
-    /// Medida y colocación: `[ancho, alto, (índice, generación, x, y, w, h, wc, hc)*]`.
+    /// Medida y colocación de la ventana (`root` 0) o de un diálogo (`root`,
+    /// su id): `[ancho, alto, (índice, generación, x, y, w, h, wc, hc)*]`.
     /// `[-1]` si una lista perezosa necesitó componer elementos: el anfitrión
     /// aplica el lote pendiente (`take`) y vuelve a pedir la colocación.
-    fn layout(&mut self, constraints: [i32; 4], leaves: &mut dyn LeafHost) -> Vec<i32>;
+    fn layout(&mut self, root: u64, constraints: [i32; 4], leaves: &mut dyn LeafHost) -> Vec<i32>;
     /// Desplaza la lista `node` (positivo: hacia delante) en la siguiente pasada.
     fn scroll(&mut self, node: u64, delta: f32);
     /// Lleva la lista `node` al elemento `index` en la siguiente pasada.
@@ -189,12 +192,17 @@ impl<A: App> AnyWindow for Window<A> {
         self.flush()
     }
 
+    fn call_result(&mut self, id: u64, result: unbound_ui::CallResult) -> Option<Vec<u8>> {
+        self.rt.call_result(id, result);
+        self.flush()
+    }
+
     fn drain(&mut self) -> Option<Vec<u8>> {
         self.rt.drain();
         self.flush()
     }
 
-    fn layout(&mut self, constraints: [i32; 4], leaves: &mut dyn LeafHost) -> Vec<i32> {
+    fn layout(&mut self, root: u64, constraints: [i32; 4], leaves: &mut dyn LeafHost) -> Vec<i32> {
         // El aspecto de la app manda sobre el sistema (LocalLayoutDirection,
         // LocalDensity.fontScale en Compose).
         let a = self.queue.appearance();
@@ -211,6 +219,7 @@ impl<A: App> AnyWindow for Window<A> {
         };
         match crate::layout::layout(
             self.rt.tree(),
+            unbound_ui::NodeId::from_u64(root),
             &params,
             leaves,
             &mut self.layout,

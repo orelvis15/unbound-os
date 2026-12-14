@@ -34,6 +34,10 @@ public final class Commands {
     public static final int KIND_BOX = 3;
     public static final int KIND_VERTICAL_SCROLL = 4;
     public static final int KIND_LAZY_COLUMN = 5;
+    /** Diálogo: su contenido va en su propia ventana. */
+    public static final int KIND_DIALOG = 6;
+    /** Fila de botones de {@code AlertDialog}. */
+    public static final int KIND_DIALOG_BUTTONS = 7;
     public static final int KIND_TEXT = 10;
     public static final int KIND_BUTTON = 11;
     public static final int KIND_SWITCH = 12;
@@ -62,6 +66,12 @@ public final class Commands {
         void unsubscribe(long id);
 
         void composeError(String message);
+
+        /**
+         * Orden de una sola vez ({@code ctx.call}): ejecutarla exactamente una
+         * vez y responder con {@code NativeUi.callResult} y el mismo id.
+         */
+        default void call(long id, String target, byte[] args) {}
 
         /**
          * Aspecto pedido por la app: tema (0 sistema, 1 claro, 2 oscuro),
@@ -104,6 +114,12 @@ public final class Commands {
                     sink.subscribe(id, source, args);
                 }
                 case 3 -> sink.unsubscribe(r.u64());
+                case 6 -> {
+                    long id = r.u64();
+                    String target = r.string();
+                    byte[] args = r.bytes();
+                    sink.call(id, target, args);
+                }
                 case 4 -> sink.composeError(r.string());
                 case 5 -> {
                     int theme = r.u8();
@@ -180,6 +196,18 @@ public final class Commands {
         public static final int HINT = 15;
         public static final int KEYBOARD = 16;
         public static final int IME_HANDLER = 17;
+        public static final int BUTTON_STYLE = 18;
+        public static final int PANE_TITLE = 19;
+
+        /** {@code ButtonStyle}: {@code Button} relleno. */
+        public static final int BUTTON_FILLED = 0;
+        /** {@code ButtonStyle}: {@code TextButton}. */
+        public static final int BUTTON_TEXT = 1;
+
+        /** Título de panel: ninguno, texto de la app o el de diálogo de Material 3. */
+        public static final int PANE_NONE = 0;
+        public static final int PANE_TEXT = 1;
+        public static final int PANE_DIALOG = 2;
 
         private int mask;
         public String text;
@@ -207,6 +235,11 @@ public final class Commands {
         public int keyboard;
         /** La app atiende la tecla de acción. */
         public boolean imeHandler;
+        public int buttonStyle;
+        /** {@link #PANE_NONE}, {@link #PANE_TEXT} o {@link #PANE_DIALOG}. */
+        public int paneTitleKind;
+        /** Con {@link #PANE_TEXT}. */
+        public String paneTitle;
 
         public boolean has(int tag) {
             return (mask & (1 << tag)) != 0;
@@ -373,7 +406,7 @@ public final class Commands {
 
         int role() throws FormatException {
             int r = u8();
-            if (r > 6) {
+            if (r > 7) {
                 throw new FormatException("rol de color");
             }
             return r;
@@ -411,6 +444,20 @@ public final class Commands {
                     case Props.SELECTABLE_GROUP -> p.selectableGroup = bool();
                     case Props.HINT -> p.hint = optString();
                     case Props.IME_HANDLER -> p.imeHandler = bool();
+                    case Props.BUTTON_STYLE -> {
+                        p.buttonStyle = u8();
+                        if (p.buttonStyle > Props.BUTTON_TEXT) {
+                            throw new FormatException("estilo de botón");
+                        }
+                    }
+                    case Props.PANE_TITLE -> {
+                        p.paneTitleKind = u8();
+                        switch (p.paneTitleKind) {
+                            case Props.PANE_NONE, Props.PANE_DIALOG -> p.paneTitle = null;
+                            case Props.PANE_TEXT -> p.paneTitle = string();
+                            default -> throw new FormatException("título de panel");
+                        }
+                    }
                     case Props.KEYBOARD -> {
                         p.keyboard = i32();
                         if ((p.keyboard >>> 11) != 0 || Keyboard.type(p.keyboard) < 1 || Keyboard.type(p.keyboard) > 9) {

@@ -60,6 +60,8 @@ pub enum EventKind {
     TextChanged(String),
     /// Tecla de acción del teclado en un campo.
     ImeAction,
+    /// Petición de cerrar un diálogo: atrás o un toque fuera de su contenido.
+    DismissRequest,
 }
 
 pub struct Tree<M> {
@@ -310,6 +312,10 @@ impl<M: Clone + 'static> Tree<M> {
             return None;
         }
         let node = self.arena.get(target)?;
+        // Como `onDismissRequest`: no depende de que algo esté habilitado.
+        if let EventKind::DismissRequest = kind {
+            return node.handlers.on_dismiss.clone();
+        }
         if !node.props.enabled || !self.ancestors_enabled(node.parent) {
             return None;
         }
@@ -335,7 +341,7 @@ impl<M: Clone + 'static> Tree<M> {
                 .on_toggle
                 .as_ref()
                 .map(|f: &Rc<dyn Fn(bool) -> M>| f(*v)),
-            EventKind::TextChanged(_) | EventKind::ImeAction => None,
+            EventKind::TextChanged(_) | EventKind::ImeAction | EventKind::DismissRequest => None,
         }
     }
 

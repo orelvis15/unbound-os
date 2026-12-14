@@ -382,4 +382,36 @@ c.add("cross_scope_root_parent_data", leaf(20, 20, wt(1), alb("Center"), mps(), 
 c.add("cross_scope_root_box_parent_data", box(leaf(5, 5), mods=[mps(), alv("Bottom")]))
 save("14_cross_scope.json", c)
 
+# ---------------------------------------------------------------- fila de botones de AlertDialog
+# Medidas de TextButton a 2,625 (Cancelar/Cambiar con labelLarge) y casos
+# límite: no caben, un solo botón, cotas mínimas, intrínsecas y RTL.
+c = Corpus()
+for d in DIRS:
+    for dens in (1, 2.625):
+        c.add(f"dialog_buttons_two_fit_{d}_{dens}", col(dbuttons(leaf(90, 40), leaf(80, 40)), mods=[width(300)], ha="End"),
+              dir=d, density=dens)
+        c.add(f"dialog_buttons_wrap_{d}_{dens}", col(dbuttons(leaf(160, 40), leaf(150, 48)), mods=[width(300)], ha="End"),
+              dir=d, density=dens)
+        c.add(f"dialog_buttons_exact_fit_{d}_{dens}", dbuttons(leaf(146, 40), leaf(146, 40)), c=(0, 300, 0, 300),
+              dir=d, density=dens)
+        c.add(f"dialog_buttons_three_two_lines_{d}_{dens}", dbuttons(leaf(100, 40), leaf(100, 30), leaf(120, 44)),
+              c=(0, 250, 0, 400), dir=d, density=dens)
+        c.add(f"dialog_buttons_min_constraints_{d}_{dens}", dbuttons(leaf(50, 40), leaf(60, 40)), c=(200, 300, 80, 300),
+              dir=d, density=dens)
+        c.add(f"dialog_buttons_padding_{d}_{dens}", dbuttons(leaf(50, 40), leaf(60, 40), mods=[padall(24)]),
+              c=(0, 300, 0, 300), dir=d, density=dens)
+        c.add(f"dialog_buttons_intrinsic_width_{d}_{dens}",
+              col(dbuttons(leaf(100, 40), leaf(120, 40), mods=[iw("Max")]), leaf(10, 10), mods=[iw("Min")]),
+              c=(0, 400, 0, 400), dir=d, density=dens)
+        c.add(f"dialog_buttons_intrinsic_height_{d}_{dens}",
+              row(dbuttons(leaf(100, 40), leaf(120, 30), mods=[ih("Max")]), leaf(10, 70)),
+              c=(0, 180, 0, 400), dir=d, density=dens)
+    c.add(f"dialog_buttons_single_{d}", dbuttons(leaf(80, 40)), c=(0, 300, 0, 300), dir=d)
+    c.add(f"dialog_buttons_empty_{d}", dbuttons(), c=(10, 300, 20, 300), dir=d)
+    c.add(f"dialog_buttons_one_too_wide_{d}", dbuttons(leaf(400, 40), leaf(50, 40)), c=(0, 300, 0, 300), dir=d)
+    c.add(f"dialog_buttons_infinite_width_{d}", dbuttons(leaf(100, 40), leaf(100, 40)), c=(0, INF, 0, INF), dir=d)
+    c.add(f"dialog_buttons_spacing_rounding_{d}", dbuttons(leaf(30, 10), leaf(30, 10), leaf(30, 10), main=3.3, cross=4.7),
+          c=(0, 70, 0, 100), dir=d, density=1.5)
+save("15_dialog_buttons.json", c)
+
 print("total", total)

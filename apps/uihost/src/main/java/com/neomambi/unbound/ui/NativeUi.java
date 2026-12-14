@@ -15,6 +15,8 @@ final class NativeUi {
     static final int EVENT_TOGGLE = 2;
     /** Tecla de acción del teclado en un campo. */
     static final int EVENT_IME_ACTION = 3;
+    /** Petición de cerrar un diálogo (atrás o un toque fuera). */
+    static final int EVENT_DISMISS_REQUEST = 4;
 
     /** Eventos de plataforma ({@code PlatformEvent} en Rust). */
     static final int PLATFORM_DATA = 1;
@@ -41,16 +43,20 @@ final class NativeUi {
 
     static native byte[] platform(long handle, long subscription, int kind, byte[] data);
 
+    /** Respuesta a una orden: {@code ok} 1 con {@code data}; 0 si no se pudo atender. */
+    static native byte[] callResult(long handle, long id, int ok, byte[] data);
+
     /** Recoge resultados de efectos (tras {@link UnboundHost#requestDrain}). */
     static native byte[] drain(long handle);
 
     /**
-     * Mide y coloca el árbol con las restricciones dadas (píxeles;
+     * Mide y coloca el árbol de la ventana ({@code root} 0) o el contenido de
+     * un diálogo ({@code root}, su id) con las restricciones dadas (píxeles;
      * {@link Integer#MAX_VALUE} = sin límite). Devuelve
      * {@code [ancho, alto, (índice, generación, x, y, w, h, wContenido, hContenido)*]};
      * x e y son relativas al contenido del padre.
      */
-    static native int[] layout(long handle, int minW, int maxW, int minH, int maxH);
+    static native int[] layout(long handle, long root, int minW, int maxW, int minH, int maxH);
 
     static native byte[] save(long handle);
 

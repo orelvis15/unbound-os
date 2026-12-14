@@ -43,6 +43,13 @@ pub enum NodeKind {
     /// orden: el hijo `k` es el elemento `first + k`. La mide quien implementa
     /// [`crate::LazyLists`].
     LazyColumn { first: usize },
+    /// Fila de botones de `AlertDialog` (`AlertDialogFlowRow`, material3
+    /// 1.4.0): los botones van al final y, si no caben, en otra línea; la
+    /// última línea (la del botón de confirmar) queda arriba.
+    DialogButtons {
+        main_axis_spacing: crate::Dp,
+        cross_axis_spacing: crate::Dp,
+    },
 }
 
 impl NodeKind {

@@ -210,10 +210,18 @@ public final class MainActivity extends Activity implements TunnelClient.Callbac
 
     private void confirmMode(int mode, RadioButton button) {
         String name = button == null ? "" : button.getText().toString();
+        // Una confirmación, un cambio: AlertDialog se cierra en un mensaje
+        // posterior al clic, y un segundo toque rápido llegaría antes.
+        boolean[] confirmed = {false};
         new AlertDialog.Builder(this)
                 .setTitle(getString(R.string.confirm_mode_title, name))
                 .setMessage(R.string.confirm_mode_msg)
-                .setPositiveButton(R.string.confirm, (d, w) -> applyMode(mode))
+                .setPositiveButton(R.string.confirm, (d, w) -> {
+                    if (!confirmed[0]) {
+                        confirmed[0] = true;
+                        applyMode(mode);
+                    }
+                })
                 .setNegativeButton(R.string.cancel, (d, w) -> pollStatus())
                 .setOnCancelListener(d -> pollStatus())
                 .show();

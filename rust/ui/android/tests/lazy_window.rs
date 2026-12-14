@@ -105,7 +105,7 @@ fn layout(w: &mut Window<List>) -> (Vec<i32>, u32) {
     let mut rounds = 0;
     loop {
         let _ = w.take();
-        let out = w.layout([1000, 1000, 1000, 1000], &mut Rows);
+        let out = w.layout(0, [1000, 1000, 1000, 1000], &mut Rows);
         if out != [-1] {
             let _ = w.take();
             return (out, rounds);
@@ -299,11 +299,11 @@ fn a_fling_keeps_rows_on_screen() {
     }
     for (i, d) in deltas.iter().enumerate() {
         w.scroll(node, *d);
-        let mut out = w.layout([1000, 1000, 1000, 1000], &mut Rows);
+        let mut out = w.layout(0, [1000, 1000, 1000, 1000], &mut Rows);
         let mut rounds = 0;
         while out == [-1] {
             let _ = w.take();
-            out = w.layout([1000, 1000, 1000, 1000], &mut Rows);
+            out = w.layout(0, [1000, 1000, 1000, 1000], &mut Rows);
             rounds += 1;
             assert!(rounds <= unbound_ui_android::window::MAX_LAZY_ROUNDS);
         }

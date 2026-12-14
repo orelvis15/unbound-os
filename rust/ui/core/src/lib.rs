@@ -12,7 +12,9 @@
 
 mod env;
 mod id;
+pub mod material;
 pub mod patch;
+pub mod platform;
 mod props;
 mod runtime;
 mod semantics;
@@ -22,15 +24,16 @@ mod ui;
 
 pub use env::{Appearance, DirectionMode, Env, ThemeMode};
 pub use id::NodeId;
+pub use material::{AlertDialog, DialogButton};
 pub use patch::{Patch, decode, encode};
 pub use props::{
-    Alignment, Arrangement, Capitalization, Color, ColorRole, ContainerParams, Dp, Horizontal,
-    ImeAction, KeyboardOptions, KeyboardType, Kind, LazyParams, Mod, Modifier, Prop, Props,
-    TextStyle, Vertical, dp,
+    Alignment, Arrangement, ButtonStyle, Capitalization, Color, ColorRole, ContainerParams, Dp,
+    Horizontal, ImeAction, KeyboardOptions, KeyboardType, Kind, LazyParams, Mod, Modifier,
+    PaneTitle, Prop, Props, TextStyle, Vertical, dp,
 };
 pub use runtime::{
-    App, CancelToken, Ctx, Executor, HostSink, PlatformEvent, Runtime, Stats, Subscription,
-    ThreadPool,
+    App, CallResult, CancelToken, Ctx, Executor, HostSink, PlatformEvent, Runtime, Stats,
+    Subscription, ThreadPool,
 };
 pub use semantics::{Role, SemanticsNode};
 pub use tree::{ComposeError, EventKind, Tree};

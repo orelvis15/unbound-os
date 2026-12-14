@@ -20,6 +20,8 @@ import java.util.List;
  *       región activa, límites).
  *   <li>{@code click -e res <id>}: {@code ACTION_CLICK} sobre el nodo con ese id
  *       (lo que hace TalkBack al tocar dos veces).
+ *   <li>{@code windows}: ventanas de aplicación en pantalla, de arriba abajo
+ *       (tipo, capa, foco, título del panel y límites), una por línea.
  *   <li>{@code events -e ms <n>}: escucha durante n milisegundos los eventos de
  *       accesibilidad que recibiría TalkBack y los devuelve, uno por línea (tipo,
  *       tipos de cambio de contenido, id, texto y región viva del origen). Se
@@ -45,9 +47,15 @@ public final class Driver extends Instrumentation {
             // pruebas o TalkBack): UiAutomation los desactiva por defecto y
             // Compose dejaría de emitir eventos semánticos.
             UiAutomation ua = getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES);
+            String cmd = args.getString("cmd", "dump");
             AccessibilityServiceInfo info = ua.getServiceInfo();
             info.flags |= AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS
                     | AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS;
+            if (cmd.equals("windows")) {
+                // Solo para listar ventanas: con este indicador el foco de
+                // accesibilidad de otras pruebas (R-01) no se conserva.
+                info.flags |= AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
+            }
             ua.setServiceInfo(info);
             try {
                 ua.waitForIdle(200, 5000);
@@ -55,12 +63,30 @@ public final class Driver extends Instrumentation {
                 // Una animación continua no debe impedir el volcado.
             }
             AccessibilityNodeInfo root = rootWithRetry(ua);
-            String cmd = args.getString("cmd", "dump");
             switch (cmd) {
                 case "dump" -> {
                     List<String> lines = new ArrayList<>();
                     dump(root, 0, lines);
                     out.putString("nodes", String.join("\n", lines));
+                }
+                case "windows" -> {
+                    List<String> lines = new ArrayList<>();
+                    for (android.view.accessibility.AccessibilityWindowInfo w : ua.getWindows()) {
+                        if (w.getType() != android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION) {
+                            continue;
+                        }
+                        Rect b = new Rect();
+                        w.getBoundsInScreen(b);
+                        StringBuilder sb = new StringBuilder("{");
+                        field(sb, "layer", w.getLayer());
+                        field(sb, "focused", w.isFocused());
+                        field(sb, "active", w.isActive());
+                        field(sb, "title", Build.VERSION.SDK_INT >= 24 ? str(w.getTitle()) : null);
+                        sb.append("\"bounds\":[").append(b.left).append(',').append(b.top).append(',')
+                                .append(b.right).append(',').append(b.bottom).append("]}");
+                        lines.add(sb.toString());
+                    }
+                    out.putString("windows", String.join("\n", lines));
                 }
                 case "click" -> {
                     String res = args.getString("res");
@@ -211,6 +237,9 @@ public final class Driver extends Instrumentation {
         field(sb, "visible", n.isVisibleToUser());
         field(sb, "heading", Build.VERSION.SDK_INT >= 28 && n.isHeading());
         field(sb, "live", n.getLiveRegion());
+        if (Build.VERSION.SDK_INT >= 28 && n.getPaneTitle() != null) {
+            field(sb, "paneTitle", str(n.getPaneTitle()));
+        }
         AccessibilityNodeInfo.CollectionInfo ci = n.getCollectionInfo();
         if (ci != null) {
             field(sb, "coll", ci.getRowCount() + "x" + ci.getColumnCount() + " mode " + ci.getSelectionMode());

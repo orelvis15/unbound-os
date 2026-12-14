@@ -47,6 +47,8 @@ final class Theme {
     final int primaryContainer;
     final int onPrimaryContainer;
     final int outline;
+    /** Fondo de los diálogos (Neutral92 / Neutral17). */
+    final int surfaceContainerHigh;
 
     Theme(Context ctx) {
         this(ctx, systemDark(ctx), 1f);
@@ -66,6 +68,7 @@ final class Theme {
             primaryContainer = 0xFF4F378B;
             onPrimaryContainer = 0xFFEADDFF;
             outline = 0xFF938F99;
+            surfaceContainerHigh = 0xFF2B2930;
         } else {
             primary = 0xFF6750A4;
             onPrimary = 0xFFFFFFFF;
@@ -75,6 +78,7 @@ final class Theme {
             primaryContainer = 0xFFEADDFF;
             onPrimaryContainer = 0xFF21005D;
             outline = 0xFF79747E;
+            surfaceContainerHigh = 0xFFECE6F0;
         }
     }
 
@@ -91,6 +95,7 @@ final class Theme {
             case 3 -> onPrimaryContainer;
             case 4 -> surface;
             case 6 -> onSurfaceVariant;
+            case 7 -> surfaceContainerHigh;
             default -> onSurface;
         };
     }
@@ -211,6 +216,39 @@ final class Theme {
         b.setTextColor(new ColorStateList(
                 new int[][] {{-android.R.attr.state_enabled}, {}},
                 new int[] {withAlpha(onSurface, 0.38f), onPrimary}));
+    }
+
+    /**
+     * {@code TextButton} de material3 1.4.0: sin contenedor (salvo que la app
+     * pida uno), forma completa de 40 dp, texto primario y
+     * {@code ButtonDefaults.TextButtonContentPadding} (12 dp a los lados y 8
+     * arriba y abajo), con el mismo mínimo de 58 × 40 dp y área táctil de 48 dp
+     * que {@code Button}.
+     */
+    void textButton(Button b, Integer container) {
+        GradientDrawable shape = new GradientDrawable();
+        shape.setCornerRadius(dp(20));
+        int bg = container != null ? container : 0x00000000;
+        shape.setColor(new ColorStateList(
+                new int[][] {{-android.R.attr.state_enabled}, {}},
+                new int[] {0x00000000, bg}));
+        GradientDrawable mask = new GradientDrawable();
+        mask.setCornerRadius(dp(20));
+        mask.setColor(0xFFFFFFFF);
+        Drawable ripple = new RippleDrawable(ColorStateList.valueOf(withAlpha(primary, 0.12f)), shape, mask);
+        b.setBackground(new TouchTarget(ripple, b, dp(40)));
+        b.setStateListAnimator(null);
+        b.setAllCaps(false);
+        b.setGravity(Gravity.CENTER);
+        b.setMinHeight(dp(48));
+        b.setMinimumHeight(dp(48));
+        b.setMinWidth(dp(58));
+        b.setMinimumWidth(dp(58));
+        b.setPadding(dp(12), dp(8), dp(12), dp(8));
+        // TextButtonTokens.DisabledLabelColor con DisabledLabelOpacity.
+        b.setTextColor(new ColorStateList(
+                new int[][] {{-android.R.attr.state_enabled}, {}},
+                new int[] {withAlpha(onSurfaceVariant, 0.38f), primary}));
     }
 
     /**

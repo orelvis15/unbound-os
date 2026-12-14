@@ -22,6 +22,8 @@ pub enum Role {
     List,
     /// Campo de texto editable.
     TextField,
+    /// Diálogo (`Modifier.semantics { dialog() }`), en su propia ventana.
+    Dialog,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -40,6 +42,7 @@ pub struct SemanticsNode {
     pub test_tag: Option<String>,
     /// Contenedor de opciones de selección única.
     pub selectable_group: bool,
+    pub pane_title: Option<crate::props::PaneTitle>,
     pub children: Vec<SemanticsNode>,
 }
 
@@ -54,7 +57,11 @@ impl<M: Clone + 'static> Tree<M> {
         let p = &node.props;
         let enabled = parent_enabled && p.enabled;
         let role = match node.kind {
-            Kind::Column | Kind::Row | Kind::Box | Kind::VerticalScroll => Role::Group,
+            Kind::Column | Kind::Row | Kind::Box | Kind::VerticalScroll | Kind::DialogButtons => {
+                Role::Group
+            }
+            // Otra ventana: su contenido es otro árbol para TalkBack.
+            Kind::Dialog => Role::Dialog,
             Kind::Text => Role::Text,
             Kind::Button => Role::Button,
             Kind::Switch => Role::Switch,
@@ -74,6 +81,7 @@ impl<M: Clone + 'static> Tree<M> {
             clickable: p.clickable && enabled,
             test_tag: p.test_tag.clone(),
             selectable_group: p.selectable_group,
+            pane_title: p.pane_title.clone(),
             children: node
                 .children
                 .iter()

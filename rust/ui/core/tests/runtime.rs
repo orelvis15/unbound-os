@@ -335,3 +335,140 @@ fn thread_pool_runs_effects_off_the_ui_thread() {
     rt.drain();
     assert_eq!(rt.app().loaded, Some(5));
 }
+
+// ---------------------------------------------------------------- órdenes
+
+/// Orden recibida: id, destino y argumentos.
+type SentCall = (u64, String, Vec<u8>);
+
+#[derive(Clone, Default)]
+struct CallLog(Rc<RefCell<Vec<SentCall>>>);
+
+struct CallHost(Rc<RefCell<Log>>, CallLog);
+
+impl HostSink for CallHost {
+    fn apply(&mut self, batch: Vec<u8>) {
+        FakeHost(self.0.clone()).apply(batch);
+    }
+    fn subscribe(&mut self, id: u64, source: &str, args: &[u8]) {
+        FakeHost(self.0.clone()).subscribe(id, source, args);
+    }
+    fn unsubscribe(&mut self, id: u64) {
+        FakeHost(self.0.clone()).unsubscribe(id);
+    }
+    fn call(&mut self, id: u64, target: &str, args: &[u8]) {
+        self.1
+            .0
+            .borrow_mut()
+            .push((id, target.to_string(), args.to_vec()));
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+enum CallMsg {
+    Ask(u8),
+    Answer(Option<Vec<u8>>),
+    Redraw,
+}
+
+#[derive(Default)]
+struct Caller {
+    answers: Vec<Option<Vec<u8>>>,
+    redraws: u32,
+}
+
+impl App for Caller {
+    type Msg = CallMsg;
+    fn init(_: Option<&[u8]>, _: &mut Ctx<CallMsg>) -> Self {
+        Caller::default()
+    }
+    fn update(&mut self, msg: CallMsg, ctx: &mut Ctx<CallMsg>) {
+        match msg {
+            CallMsg::Ask(b) => ctx.call("unbound.test.echo", vec![b], |r| {
+                Some(CallMsg::Answer(match r {
+                    unbound_ui::CallResult::Ok(bytes) => Some(bytes),
+                    unbound_ui::CallResult::Unavailable => None,
+                }))
+            }),
+            CallMsg::Answer(a) => self.answers.push(a),
+            CallMsg::Redraw => self.redraws += 1,
+        }
+    }
+    fn view(&self, ui: &mut Ui<CallMsg>) {
+        ui.text("n", format!("{} {}", self.answers.len(), self.redraws));
+    }
+    fn subscriptions(&self) -> Vec<Subscription<CallMsg>> {
+        // Cambia con el estado: las órdenes no deben depender de esto.
+        if self.redraws % 2 == 1 {
+            vec![Subscription::platform(
+                "w",
+                "unbound.test.watch",
+                vec![],
+                |_| None,
+            )]
+        } else {
+            Vec::new()
+        }
+    }
+}
+
+fn caller() -> (Runtime<Caller>, CallLog) {
+    let calls = CallLog::default();
+    let log = Rc::new(RefCell::new(Log::default()));
+    let rt = Runtime::<Caller>::new(
+        None,
+        Box::new(CallHost(log, calls.clone())),
+        Arc::new(Manual::default()),
+        Arc::new(|| {}),
+    );
+    (rt, calls)
+}
+
+#[test]
+fn a_call_reaches_the_host_once_and_answers_once() {
+    let (mut rt, calls) = caller();
+    rt.send(CallMsg::Ask(7));
+    // Recomponer y cambiar suscripciones no repite la orden.
+    for _ in 0..4 {
+        rt.send(CallMsg::Redraw);
+    }
+    assert_eq!(calls.0.borrow().len(), 1);
+    let (id, target, args) = calls.0.borrow()[0].clone();
+    assert_eq!(
+        (target.as_str(), args.as_slice()),
+        ("unbound.test.echo", &[7u8][..])
+    );
+    assert_eq!(rt.pending_calls(), 1);
+    rt.call_result(id, unbound_ui::CallResult::Ok(vec![1, 2]));
+    assert_eq!(rt.app().answers, vec![Some(vec![1, 2])]);
+    assert_eq!(rt.pending_calls(), 0);
+    // Una respuesta repetida o desconocida se descarta.
+    rt.call_result(id, unbound_ui::CallResult::Ok(vec![3]));
+    rt.call_result(999, unbound_ui::CallResult::Unavailable);
+    assert_eq!(rt.app().answers.len(), 1);
+    assert_eq!(rt.stats().stale_call_results, 2);
+}
+
+#[test]
+fn calls_get_their_own_ids_and_answers_in_any_order() {
+    let (mut rt, calls) = caller();
+    rt.send(CallMsg::Ask(1));
+    rt.send(CallMsg::Ask(2));
+    let ids: Vec<u64> = calls.0.borrow().iter().map(|c| c.0).collect();
+    assert_eq!(ids.len(), 2);
+    assert_ne!(ids[0], ids[1]);
+    rt.call_result(ids[1], unbound_ui::CallResult::Unavailable);
+    rt.call_result(ids[0], unbound_ui::CallResult::Ok(vec![1]));
+    assert_eq!(rt.app().answers, vec![None, Some(vec![1])]);
+}
+
+#[test]
+fn answers_after_destroy_are_dropped() {
+    let (mut rt, calls) = caller();
+    rt.send(CallMsg::Ask(1));
+    let id = calls.0.borrow()[0].0;
+    rt.destroy();
+    assert_eq!(rt.pending_calls(), 0);
+    rt.call_result(id, unbound_ui::CallResult::Ok(vec![1]));
+    assert!(rt.app().answers.is_empty());
+}

@@ -65,6 +65,10 @@ public final class UnboundHost implements Commands.Sink {
         boolean selectableGroup;
         /** La app atiende la tecla de acción de este campo. */
         boolean imeHandler;
+        /** {@code Commands.Props.BUTTON_*}. */
+        int buttonStyle;
+        /** Ventana de un nodo {@code KIND_DIALOG}. */
+        UnboundDialog dialog;
 
         Node(long id, int kind, View view, NodeLayout container) {
             this.id = id;
@@ -84,6 +88,10 @@ public final class UnboundHost implements Commands.Sink {
     /** Vueltas máximas de composición en una medida (como {@code MAX_LAZY_ROUNDS}). */
     private static final int MAX_LAZY_ROUNDS = 8;
     private final Map<Long, Node> nodes = new HashMap<>();
+    /** Diálogos vivos, en orden de alta (el último queda encima). */
+    private final java.util.LinkedHashSet<Node> dialogs = new java.util.LinkedHashSet<>();
+    /** Diálogos creados en el lote en curso: se muestran al terminarlo. */
+    private final java.util.List<Node> dialogsToShow = new java.util.ArrayList<>();
     /**
      * Suscripciones pedidas por la app. Como {@code repeatOnLifecycle(STARTED)}:
      * la fuente está abierta solo mientras la actividad está iniciada.
@@ -104,6 +112,7 @@ public final class UnboundHost implements Commands.Sink {
         }
     }
     private final Map<String, PlatformSource> sources;
+    private final Map<String, PlatformAction> actions;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final AtomicBoolean drainPosted = new AtomicBoolean();
     private final int[] measureOut = new int[4];
@@ -112,8 +121,14 @@ public final class UnboundHost implements Commands.Sink {
     private long lastVersion;
 
     UnboundHost(Activity activity, byte[] saved, Map<String, PlatformSource> sources) {
+        this(activity, saved, sources, Map.of());
+    }
+
+    UnboundHost(Activity activity, byte[] saved, Map<String, PlatformSource> sources,
+            Map<String, PlatformAction> actions) {
         this.activity = activity;
         this.sources = sources;
+        this.actions = BuiltinActions.with(actions);
         this.theme = new Theme(activity);
         root = new NodeLayout(activity, this, true);
         Node r = new Node(0L, Commands.KIND_BOX, root, root);
@@ -165,6 +180,12 @@ public final class UnboundHost implements Commands.Sink {
         }
         long h = handle;
         handle = 0;
+        // Como el onDispose de Dialog: la ventana se cierra con la composición.
+        for (Node d : dialogs) {
+            d.dialog.dismiss();
+        }
+        dialogs.clear();
+        dialogsToShow.clear();
         NativeUi.destroy(h);
         for (Subscription sub : subscriptions.values()) {
             closeRunning(sub);
@@ -285,7 +306,7 @@ public final class UnboundHost implements Commands.Sink {
             Trace.beginSection("unbound:layout");
             measuring = true;
             try {
-                out = NativeUi.layout(handle, c[0], c[1], d[0], d[1]);
+                out = NativeUi.layout(handle, r.passRoot, c[0], c[1], d[0], d[1]);
                 // Una lista perezosa necesitó componer elementos: se crean sus
                 // vistas y se repite (la subcomposición de LazyLayout).
                 for (int round = 0; out != null && out.length == 1 && out[0] == -1
@@ -296,7 +317,7 @@ public final class UnboundHost implements Commands.Sink {
                     } finally {
                         Trace.endSection();
                     }
-                    out = NativeUi.layout(handle, c[0], c[1], d[0], d[1]);
+                    out = NativeUi.layout(handle, r.passRoot, c[0], c[1], d[0], d[1]);
                 }
             } finally {
                 measuring = false;
@@ -335,6 +356,10 @@ public final class UnboundHost implements Commands.Sink {
             }
         }
         for (LazyList l : lazyLists) {
+            if (!within(l, r)) {
+                // De otra ventana: tiene su propia pasada.
+                continue;
+            }
             // De una lista solo se ven los elementos colocados.
             for (int i = 0, k = l.getChildCount(); i < k; i++) {
                 View child = l.getChildAt(i);
@@ -358,6 +383,16 @@ public final class UnboundHost implements Commands.Sink {
     }
 
     private boolean lazyTakePosted;
+
+    /** {@code v} cuelga de {@code ancestor} (misma ventana y misma pasada). */
+    private static boolean within(View v, View ancestor) {
+        for (ViewParent p = v.getParent(); p != null; p = p.getParent()) {
+            if (p == ancestor) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     /** Aplica lo pendiente tras una colocación (descartes de las listas). */
     private final Runnable takeLazy = () -> {
@@ -466,12 +501,41 @@ public final class UnboundHost implements Commands.Sink {
         theme = new Theme(activity, dark, textScale);
         root.setLayoutDirection(direction == 1 ? View.LAYOUT_DIRECTION_LTR
                 : direction == 2 ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LOCALE);
+        this.direction = direction;
+        for (Node d : dialogs) {
+            d.dialog.setRtl(rtl());
+            d.container.requestLayout();
+        }
         activity.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(theme.surface));
         applySystemBars();
         for (Node n : nodes.values()) {
             restyle(n);
         }
         root.requestLayout();
+    }
+
+    /** Dirección pedida por la app: 0 la del sistema, 1 LTR, 2 RTL. */
+    private int direction;
+
+    private boolean rtl() {
+        if (direction != 0) {
+            return direction == 2;
+        }
+        return activity.getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+    }
+
+    /** Aspecto de un botón según su estilo ({@code Button} o {@code TextButton}). */
+    private void styleButton(Node n) {
+        Button b = (Button) n.view;
+        if (n.buttonStyle == Commands.Props.BUTTON_TEXT) {
+            theme.textButton(b, background(n));
+        } else {
+            theme.filledButton(b, background(n));
+        }
+        Integer c = color(n);
+        if (c != null) {
+            b.setTextColor(c);
+        }
     }
 
     /** Vuelve a aplicar el tema a un nodo ya creado. */
@@ -484,11 +548,7 @@ public final class UnboundHost implements Commands.Sink {
             theme.text(tv, n.style);
             tv.setText(theme.styled(tv, n.text, n.style));
             if (n.kind == Commands.KIND_BUTTON) {
-                theme.filledButton((Button) tv, background(n));
-                Integer c = color(n);
-                if (c != null) {
-                    tv.setTextColor(c);
-                }
+                styleButton(n);
             } else {
                 Integer c = color(n);
                 tv.setTextColor(c != null ? c : theme.onSurface);
@@ -524,6 +584,13 @@ public final class UnboundHost implements Commands.Sink {
     @Override
     public void batchEnd(long version) {
         lastVersion = version;
+        // DisposableEffect(dialog) { dialog.show() }: tras aplicar la composición.
+        for (Node d : dialogsToShow) {
+            if (d.dialog != null && !activity.isFinishing() && !activity.isDestroyed()) {
+                d.dialog.show();
+            }
+        }
+        dialogsToShow.clear();
     }
 
     @Override
@@ -531,9 +598,19 @@ public final class UnboundHost implements Commands.Sink {
         View view;
         NodeLayout container = null;
         switch (kind) {
-            case Commands.KIND_COLUMN, Commands.KIND_ROW, Commands.KIND_BOX -> {
+            case Commands.KIND_COLUMN, Commands.KIND_ROW, Commands.KIND_BOX, Commands.KIND_DIALOG_BUTTONS -> {
                 container = new NodeLayout(activity, this, false);
                 view = container;
+            }
+            case Commands.KIND_DIALOG -> {
+                // El contenido va en su propia ventana y se mide en su propia
+                // pasada; en el padre queda un marcador que no ocupa sitio ni
+                // se anuncia (Dialog no emite nada en la composición del padre).
+                container = new NodeLayout(activity, this, true);
+                container.passRoot = id;
+                view = new View(activity);
+                view.setVisibility(View.GONE);
+                view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
             }
             case Commands.KIND_VERTICAL_SCROLL -> {
                 NodeLayout.Scroll s = new NodeLayout.Scroll(activity, this);
@@ -583,6 +660,13 @@ public final class UnboundHost implements Commands.Sink {
         Node n = new Node(id, kind, view, container);
         n.style = kind == Commands.KIND_BUTTON ? Theme.LABEL : Theme.BODY;
         view.setTag(n);
+        if (kind == Commands.KIND_DIALOG) {
+            container.setTag(n);
+            n.dialog = new UnboundDialog(activity, container, rtl(),
+                    () -> event(n, NativeUi.EVENT_DISMISS_REQUEST, false));
+            dialogs.add(n);
+            dialogsToShow.add(n);
+        }
         Node parentNode = nodes.get(parent);
         n.parentEnabled = parentNode == null || (parentNode.enabled && parentNode.parentEnabled);
         nodes.put(id, n);
@@ -616,6 +700,13 @@ public final class UnboundHost implements Commands.Sink {
 
     private void forget(Node n) {
         nodes.remove(n.id);
+        if (n.dialog != null) {
+            // onDispose: dismiss.
+            n.dialog.dismiss();
+            n.dialog = null;
+            dialogs.remove(n);
+            dialogsToShow.remove(n);
+        }
         if (n.view instanceof LazyList l) {
             l.stopFling();
             lazyLists.remove(l);
@@ -667,6 +758,9 @@ public final class UnboundHost implements Commands.Sink {
     @Override
     public void layout() {
         root.requestLayout();
+        for (Node d : dialogs) {
+            d.container.requestLayout();
+        }
     }
 
     @Override
@@ -675,6 +769,55 @@ public final class UnboundHost implements Commands.Sink {
         subscriptions.put(id, sub);
         if (started) {
             open(id, sub);
+        }
+    }
+
+    /**
+     * Orden de una sola vez: se ejecuta en el acto, en el mismo turno del
+     * hilo principal que el evento que la pidió (así una confirmación no se
+     * pierde si la actividad se recrea justo después), y se responde una vez.
+     * La respuesta siempre se entrega en un turno posterior, nunca dentro de
+     * la lectura de órdenes; si la ventana ya se cerró, se descarta.
+     */
+    @Override
+    public void call(long id, String target, byte[] args) {
+        PlatformAction a = actions.get(target);
+        java.util.concurrent.atomic.AtomicBoolean replied = new java.util.concurrent.atomic.AtomicBoolean();
+        PlatformAction.Reply reply = new PlatformAction.Reply() {
+            @Override
+            public void ok(byte[] payload) {
+                if (replied.compareAndSet(false, true)) {
+                    byte[] p = payload == null ? new byte[0] : payload;
+                    main.post(() -> answer(id, 1, p));
+                }
+            }
+
+            @Override
+            public void unavailable() {
+                if (replied.compareAndSet(false, true)) {
+                    main.post(() -> answer(id, 0, null));
+                }
+            }
+        };
+        if (a == null) {
+            Log.w(TAG, "orden desconocida: " + target);
+            reply.unavailable();
+            return;
+        }
+        if (handle == 0) {
+            return;
+        }
+        try {
+            a.run(activity, args, reply);
+        } catch (RuntimeException e) {
+            Log.w(TAG, "la orden " + target + " falló", e);
+            reply.unavailable();
+        }
+    }
+
+    private void answer(long id, int ok, byte[] payload) {
+        if (handle != 0) {
+            run(NativeUi.callResult(handle, id, ok, payload));
         }
     }
 
@@ -923,6 +1066,20 @@ public final class UnboundHost implements Commands.Sink {
 
     private void apply(Node n, Commands.Props p) {
         View v = n.view;
+        if (p.has(Commands.Props.BUTTON_STYLE)) {
+            n.buttonStyle = p.buttonStyle;
+            if (n.kind == Commands.KIND_BUTTON) {
+                styleButton(n);
+            }
+        }
+        if (p.has(Commands.Props.PANE_TITLE) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            // Como paneTitle de Compose: TalkBack anuncia el panel al aparecer.
+            v.setAccessibilityPaneTitle(switch (p.paneTitleKind) {
+                case Commands.Props.PANE_TEXT -> p.paneTitle;
+                case Commands.Props.PANE_DIALOG -> activity.getString(R.string.unbound_m3c_dialog);
+                default -> null;
+            });
+        }
         if (v instanceof TextFieldView tf) {
             applyField(n, tf, p);
         }
@@ -953,12 +1110,7 @@ public final class UnboundHost implements Commands.Sink {
         }
         if (p.has(Commands.Props.COLOR) && tv != null) {
             if (n.kind == Commands.KIND_BUTTON) {
-                Integer c = color(n);
-                if (c != null) {
-                    tv.setTextColor(c);
-                } else {
-                    theme.filledButton((Button) tv, background(n));
-                }
+                styleButton(n);
             } else {
                 Integer c = color(n);
                 tv.setTextColor(c != null ? c : theme.onSurface);
@@ -1107,7 +1259,7 @@ public final class UnboundHost implements Commands.Sink {
 
     private void applyBackground(Node n) {
         if (n.kind == Commands.KIND_BUTTON) {
-            theme.filledButton((Button) n.view, background(n));
+            styleButton(n);
             return;
         }
         Integer bg = background(n);

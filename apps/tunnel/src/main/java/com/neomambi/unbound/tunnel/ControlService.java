@@ -8,6 +8,7 @@ import android.os.Binder;
 import android.os.IBinder;
 import android.os.Process;
 import android.os.SystemClock;
+import android.util.Log;
 
 import com.neomambi.unbound.common.IUnboundTunnel;
 import com.neomambi.unbound.common.IUnboundTunnelListener;
@@ -71,6 +72,15 @@ public final class ControlService extends Service {
         @Override
         public int setMode(int mode, long consentNonce) {
             enforceCaller();
+            int result = changeMode(mode, consentNonce);
+            // Auditoría: cada petición de cambio deja una línea (sin datos de
+            // la persona), así se puede comprobar una por confirmación.
+            Log.i("UnboundControl", "setMode modo=" + mode + " uid=" + Binder.getCallingUid()
+                    + " resultado=" + result);
+            return result;
+        }
+
+        private int changeMode(int mode, long consentNonce) {
             synchronized (ControlService.this) {
                 boolean valid = consentNonce != 0 && consentNonce == nonce
                         && SystemClock.elapsedRealtime() < nonceExpires;
@@ -104,13 +114,7 @@ public final class ControlService extends Service {
         public TunnelStatus getStatus() {
             enforceCaller();
             TunnelService s = TunnelService.instance();
-            if (s == null) {
-                TunnelStatus st = new TunnelStatus();
-                st.state = TunnelStatus.STATE_BLOCKED;
-                st.cause = VpnService.prepare(ControlService.this) == null ? "servicio detenido" : "sin consentimiento VPN";
-                return st;
-            }
-            return s.status();
+            return s == null ? stoppedStatus(ControlService.this) : s.status();
         }
 
         @Override
@@ -156,19 +160,25 @@ public final class ControlService extends Service {
         @Override
         public void registerListener(IUnboundTunnelListener listener) {
             enforceCaller();
-            TunnelService s = TunnelService.instance();
-            if (s != null && listener != null) {
-                s.addListener(listener);
+            if (listener != null) {
+                StatusListeners.register(listener);
             }
         }
 
         @Override
         public void unregisterListener(IUnboundTunnelListener listener) {
             enforceCaller();
-            TunnelService s = TunnelService.instance();
-            if (s != null && listener != null) {
-                s.removeListener(listener);
+            if (listener != null) {
+                StatusListeners.unregister(listener);
             }
         }
     };
+
+    /** Estado sin {@link TunnelService} en marcha: bloqueado, con la causa. */
+    static TunnelStatus stoppedStatus(android.content.Context ctx) {
+        TunnelStatus st = new TunnelStatus();
+        st.state = TunnelStatus.STATE_BLOCKED;
+        st.cause = VpnService.prepare(ctx) == null ? "servicio detenido" : "sin consentimiento VPN";
+        return st;
+    }
 }
