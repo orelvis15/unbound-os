@@ -155,6 +155,34 @@ final class Theme {
                 new int[] {withAlpha(onSurface, 0.38f), primary, onSurfaceVariant});
     }
 
+    /**
+     * Fila de opción como la muestra de Material 3 (RadioGroupSample):
+     * {@code Row(height 56, selectable, padding horizontal 16)} con
+     * {@code RadioButton} (24 dp) y el texto con 16 dp delante. El círculo
+     * queda centrado a 28 dp del inicio y el texto empieza a 56 dp.
+     */
+    void radioRow(android.widget.RadioButton r) {
+        android.graphics.drawable.Drawable button = r.getButtonDrawable();
+        if (button != null) {
+            int w = button.getIntrinsicWidth();
+            int inset = Math.max(0, dp(28) - w / 2);
+            android.graphics.drawable.LayerDrawable row =
+                    new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] {button});
+            row.setLayerInsetRelative(0, inset, 0, 0, 0);
+            r.setButtonDrawable(row);
+            r.setPaddingRelative(Math.max(0, dp(56) - inset - w), 0, dp(16), 0);
+        }
+        r.setBackground(rowRipple());
+    }
+
+    /** Onda de toda la fila (ripple de M3: onSurface al 10 %). */
+    android.graphics.drawable.Drawable rowRipple() {
+        return new android.graphics.drawable.RippleDrawable(
+                ColorStateList.valueOf(withAlpha(onSurface, 0.10f)),
+                null,
+                new android.graphics.drawable.ColorDrawable(0xffffffff));
+    }
+
     static int withAlpha(int color, float alpha) {
         return (Math.round(alpha * 255) << 24) | (color & 0x00FFFFFF);
     }

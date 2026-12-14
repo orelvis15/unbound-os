@@ -112,6 +112,7 @@ public class CommandsTest {
         assertTrue(column.has(Commands.Props.BACKGROUND));
         assertEquals(Integer.valueOf(0xff102030), column.background);
         assertEquals(8.5f, column.cornerRadius, 0f);
+        assertTrue(column.selectableGroup);
         assertFalse(column.has(Commands.Props.TEXT));
 
         Commands.Props button = r.props.get(1);

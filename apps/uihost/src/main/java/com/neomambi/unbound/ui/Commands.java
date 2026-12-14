@@ -174,6 +174,7 @@ public final class Commands {
         public static final int HEADING = 11;
         public static final int LIVE_REGION = 12;
         public static final int TEST_TAG = 13;
+        public static final int SELECTABLE_GROUP = 14;
 
         private int mask;
         public String text;
@@ -190,6 +191,7 @@ public final class Commands {
         public boolean heading;
         public boolean liveRegion;
         public String testTag;
+        public boolean selectableGroup;
 
         public boolean has(int tag) {
             return (mask & (1 << tag)) != 0;
@@ -337,6 +339,7 @@ public final class Commands {
                     case Props.HEADING -> p.heading = bool();
                     case Props.LIVE_REGION -> p.liveRegion = bool();
                     case Props.TEST_TAG -> p.testTag = optString();
+                    case Props.SELECTABLE_GROUP -> p.selectableGroup = bool();
                     default -> throw new FormatException("propiedad " + tag);
                 }
                 p.set(tag);

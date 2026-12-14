@@ -34,6 +34,8 @@ pub struct SemanticsNode {
     /// Ofrece la acción de pulsar (o de alternar en un interruptor).
     pub clickable: bool,
     pub test_tag: Option<String>,
+    /// Contenedor de opciones de selección única.
+    pub selectable_group: bool,
     pub children: Vec<SemanticsNode>,
 }
 
@@ -65,6 +67,7 @@ impl<M: Clone + 'static> Tree<M> {
             live_region: p.live_region,
             clickable: p.clickable && enabled,
             test_tag: p.test_tag.clone(),
+            selectable_group: p.selectable_group,
             children: node
                 .children
                 .iter()

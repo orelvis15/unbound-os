@@ -173,30 +173,36 @@ impl App for Appearances {
                 .heading()
                 .test_tag("title");
             section(ui, "theme-title", s.theme);
-            for (key, label, t) in [
-                ("theme-system", s.theme_system, ThemeMode::System),
-                ("theme-light", s.theme_light, ThemeMode::Light),
-                ("theme-dark", s.theme_dark, ThemeMode::Dark),
-            ] {
-                option(ui, key, label, p.theme == t, Msg::Theme(t));
-            }
+            group(ui, "theme-group", |ui| {
+                for (key, label, t) in [
+                    ("theme-system", s.theme_system, ThemeMode::System),
+                    ("theme-light", s.theme_light, ThemeMode::Light),
+                    ("theme-dark", s.theme_dark, ThemeMode::Dark),
+                ] {
+                    option(ui, key, label, p.theme == t, Msg::Theme(t));
+                }
+            });
             section(ui, "size-title", s.size);
-            for (key, label, z) in [
-                ("size-normal", s.size_normal, Size::Normal),
-                ("size-large", s.size_large, Size::Large),
-                ("size-larger", s.size_larger, Size::Larger),
-            ] {
-                option(ui, key, label, p.size == z, Msg::Size(z));
-            }
+            group(ui, "size-group", |ui| {
+                for (key, label, z) in [
+                    ("size-normal", s.size_normal, Size::Normal),
+                    ("size-large", s.size_large, Size::Large),
+                    ("size-larger", s.size_larger, Size::Larger),
+                ] {
+                    option(ui, key, label, p.size == z, Msg::Size(z));
+                }
+            });
             section(ui, "lang-title", s.language);
-            for (lang, name) in LANGUAGE_NAMES {
-                let key = match lang {
-                    Lang::Es => "lang-es",
-                    Lang::En => "lang-en",
-                    Lang::Ar => "lang-ar",
-                };
-                option(ui, key, name, p.lang == lang, Msg::Lang(lang));
-            }
+            group(ui, "lang-group", |ui| {
+                for (lang, name) in LANGUAGE_NAMES {
+                    let key = match lang {
+                        Lang::Es => "lang-es",
+                        Lang::En => "lang-en",
+                        Lang::Ar => "lang-ar",
+                    };
+                    option(ui, key, name, p.lang == lang, Msg::Lang(lang));
+                }
+            });
             section(ui, "preview-title", s.preview);
             ui.text("preview", s.preview_text).test_tag("preview");
             if self.save_failed {
@@ -230,6 +236,14 @@ fn section(ui: &mut Ui<Msg>, key: &'static str, label: &str) {
         .style(TextStyle::Title)
         .heading()
         .modifier(Modifier::new().padding_each(0.0, 16.0, 0.0, 4.0));
+}
+
+/// Opciones de una misma elección (`Column(Modifier.selectableGroup())`).
+fn group(ui: &mut Ui<Msg>, key: &'static str, content: impl FnOnce(&mut Ui<Msg>)) {
+    ui.column(key, content)
+        .modifier(Modifier::new().fill_max_width())
+        .selectable_group()
+        .test_tag(key);
 }
 
 fn option(ui: &mut Ui<Msg>, key: &'static str, label: &str, selected: bool, msg: Msg) {
@@ -477,6 +491,44 @@ mod tests {
             }
             assert!(std::time::Instant::now() < deadline, "no se guardó");
             std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+    }
+}
+
+#[cfg(test)]
+mod semantics_tests {
+    use super::*;
+    use unbound_ui::{Role, Tree};
+
+    /// Cada elección es un grupo de selección única con sus tres opciones.
+    #[test]
+    fn options_form_selectable_groups() {
+        let app = Appearances {
+            prefs: Some(Prefs::default()),
+            save_failed: false,
+            file: None,
+            saver: Arc::new(Saver::default()),
+            default_lang: Lang::Es,
+        };
+        let mut t: Tree<Msg> = Tree::new();
+        t.compose(|ui| app.view(ui)).unwrap();
+        let s = t.semantics();
+        for (group, first) in [
+            ("theme-group", "theme-system"),
+            ("size-group", "size-normal"),
+            ("lang-group", "lang-es"),
+        ] {
+            let g = s.find(group).unwrap();
+            assert!(g.selectable_group);
+            assert_eq!(g.children.len(), 3);
+            assert!(g.children.iter().all(|c| c.role == Role::RadioButton));
+            let selected: Vec<_> = g
+                .children
+                .iter()
+                .filter(|c| c.checked == Some(true))
+                .collect();
+            assert_eq!(selected.len(), 1);
+            assert_eq!(selected[0].test_tag.as_deref(), Some(first));
         }
     }
 }

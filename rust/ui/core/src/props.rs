@@ -328,6 +328,9 @@ pub struct Props {
     pub live_region: bool,
     /// Identificador para pruebas (resource-id en UiAutomator).
     pub test_tag: Option<String>,
+    /// Grupo de opciones de selección única (`Modifier.selectableGroup()`):
+    /// TalkBack anuncia la posición («1 de 3»).
+    pub selectable_group: bool,
 }
 
 impl Default for Props {
@@ -346,6 +349,7 @@ impl Default for Props {
             heading: false,
             live_region: false,
             test_tag: None,
+            selectable_group: false,
         }
     }
 }
@@ -366,6 +370,7 @@ pub enum Prop {
     Heading(bool),
     LiveRegion(bool),
     TestTag(Option<String>),
+    SelectableGroup(bool),
 }
 
 impl Props {
@@ -415,6 +420,9 @@ impl Props {
         }
         if self.test_tag != old.test_tag {
             out.push(Prop::TestTag(self.test_tag.clone()));
+        }
+        if self.selectable_group != old.selectable_group {
+            out.push(Prop::SelectableGroup(self.selectable_group));
         }
         out
     }

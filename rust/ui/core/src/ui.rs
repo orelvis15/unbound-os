@@ -315,6 +315,13 @@ impl<M> NodeBuilder<'_, M> {
         self
     }
 
+    /// Las opciones hijas forman un grupo de selección única
+    /// (`Modifier.selectableGroup()` de Compose).
+    pub fn selectable_group(self) -> Self {
+        self.el.props.selectable_group = true;
+        self
+    }
+
     /// Hace pulsable cualquier nodo (por ejemplo una fila de lista).
     pub fn on_click(self, msg: M) -> Self {
         self.el.props.clickable = true;

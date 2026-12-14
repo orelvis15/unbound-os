@@ -56,6 +56,8 @@ public final class UnboundHost implements Commands.Sink {
         int style = Theme.BODY;
         /** Color de texto explícito de la app ({@code null}: el del tema). */
         Integer color;
+        /** Contenedor de opciones de selección única. */
+        boolean selectableGroup;
 
         Node(long id, int kind, View view, NodeLayout container) {
             this.id = id;
@@ -350,6 +352,7 @@ public final class UnboundHost implements Commands.Sink {
             }
             if (tv instanceof android.widget.RadioButton r) {
                 r.setButtonTintList(theme.radioTint());
+                r.setBackground(theme.rowRipple());
             }
         } else if (n.background != null) {
             applyBackground(n);
@@ -417,6 +420,7 @@ public final class UnboundHost implements Commands.Sink {
                 r.setButtonTintList(theme.radioTint());
                 r.setMinHeight(theme.dp(48));
                 r.setGravity(android.view.Gravity.CENTER_VERTICAL | android.view.Gravity.START);
+                theme.radioRow(r);
                 view = r;
             }
             default -> view = new View(activity);
@@ -612,8 +616,94 @@ public final class UnboundHost implements Commands.Sink {
                 if (n.heading && Build.VERSION.SDK_INT >= 28) {
                     info.setHeading(true);
                 }
+                collectionInfo(n, info);
             }
         });
+    }
+
+    // ------------------------------------------------------------------
+    // Grupos de selección única: port de setCollectionInfo y
+    // setCollectionItemInfo de Compose (ui/platform/accessibility/CollectionInfo.kt)
+    // para SemanticsProperties.SelectableGroup.
+
+    @SuppressWarnings("deprecation") // obtain(): API 21; el Builder es de API 33.
+    private void collectionInfo(Node n, AccessibilityNodeInfo info) {
+        if (n.selectableGroup) {
+            java.util.List<Node> items = selectableChildren(n);
+            if (!items.isEmpty()) {
+                boolean horizontal = horizontallyStacked(items);
+                int selected = 0;
+                for (Node c : items) {
+                    if (c.checked) {
+                        selected++;
+                    }
+                }
+                info.setCollectionInfo(AccessibilityNodeInfo.CollectionInfo.obtain(
+                        horizontal ? 1 : items.size(),
+                        horizontal ? items.size() : 1,
+                        false,
+                        selected <= 1
+                                ? AccessibilityNodeInfo.CollectionInfo.SELECTION_MODE_SINGLE
+                                : AccessibilityNodeInfo.CollectionInfo.SELECTION_MODE_MULTIPLE));
+            }
+        }
+        if (n.kind == Commands.KIND_RADIO) {
+            Node group = parentNode(n);
+            if (group != null && group.selectableGroup) {
+                java.util.List<Node> items = selectableChildren(group);
+                int index = items.indexOf(n);
+                if (index >= 0) {
+                    boolean horizontal = horizontallyStacked(items);
+                    info.setCollectionItemInfo(AccessibilityNodeInfo.CollectionItemInfo.obtain(
+                            horizontal ? 0 : index, 1, horizontal ? index : 0, 1, false, n.checked));
+                }
+            }
+        }
+    }
+
+    /** Opciones hijas en orden de colocación. */
+    private static java.util.List<Node> selectableChildren(Node group) {
+        java.util.List<Node> out = new java.util.ArrayList<>();
+        if (group.container == null) {
+            return out;
+        }
+        for (int i = 0; i < group.container.getChildCount(); i++) {
+            if (group.container.getChildAt(i).getTag() instanceof Node c && c.kind == Commands.KIND_RADIO) {
+                out.add(c);
+            }
+        }
+        return out;
+    }
+
+    private static Node parentNode(Node n) {
+        ViewParent p = n.view.getParent();
+        while (p instanceof View v) {
+            if (v.getTag() instanceof Node pn && pn.container != null) {
+                return pn;
+            }
+            p = v.getParent();
+        }
+        return null;
+    }
+
+    /** calculateIfHorizontallyStacked: compara los centros consecutivos. */
+    private static boolean horizontallyStacked(java.util.List<Node> items) {
+        if (items.size() < 2) {
+            return true;
+        }
+        float dx = 0;
+        float dy = 0;
+        int[] a = new int[2];
+        int[] b = new int[2];
+        for (int i = 0; i + 1 < items.size(); i++) {
+            View v1 = items.get(i).view;
+            View v2 = items.get(i + 1).view;
+            v1.getLocationOnScreen(a);
+            v2.getLocationOnScreen(b);
+            dx += Math.abs((a[0] + v1.getWidth() / 2f) - (b[0] + v2.getWidth() / 2f));
+            dy += Math.abs((a[1] + v1.getHeight() / 2f) - (b[1] + v2.getHeight() / 2f));
+        }
+        return dy < dx;
     }
 
     private void event(Node n, int kind, boolean value) {
@@ -723,6 +813,13 @@ public final class UnboundHost implements Commands.Sink {
         }
         if (p.has(Commands.Props.TEST_TAG)) {
             n.testTag = p.testTag;
+        }
+        if (p.has(Commands.Props.SELECTABLE_GROUP)) {
+            n.selectableGroup = p.selectableGroup;
+            // Como en Compose, el grupo es un nodo propio para TalkBack.
+            v.setImportantForAccessibility(p.selectableGroup
+                    ? View.IMPORTANT_FOR_ACCESSIBILITY_YES
+                    : View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
         }
     }
 

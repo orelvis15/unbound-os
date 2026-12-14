@@ -65,6 +65,7 @@ mod tag {
     pub const HEADING: u8 = 11;
     pub const LIVE_REGION: u8 = 12;
     pub const TEST_TAG: u8 = 13;
+    pub const SELECTABLE_GROUP: u8 = 14;
 }
 
 /// Codifica un lote.
@@ -195,6 +196,10 @@ fn put_props(w: &mut Vec<u8>, props: &[Prop]) {
             Prop::TestTag(s) => {
                 w.push(tag::TEST_TAG);
                 put_opt_str(w, s);
+            }
+            Prop::SelectableGroup(b) => {
+                w.push(tag::SELECTABLE_GROUP);
+                w.push(u8::from(*b));
             }
         }
     }
@@ -337,6 +342,7 @@ impl<'a> Reader<'a> {
                 tag::HEADING => Prop::Heading(self.bool()?),
                 tag::LIVE_REGION => Prop::LiveRegion(self.bool()?),
                 tag::TEST_TAG => Prop::TestTag(self.opt_string()?),
+                tag::SELECTABLE_GROUP => Prop::SelectableGroup(self.bool()?),
                 _ => return Err(DecodeError("prop")),
             });
         }
@@ -369,6 +375,7 @@ pub(crate) mod tests {
                     props: vec![
                         Prop::Background(Some(Color(0xff10_2030))),
                         Prop::CornerRadius(Dp(8.5)),
+                        Prop::SelectableGroup(true),
                     ],
                 },
                 Patch::Create {
