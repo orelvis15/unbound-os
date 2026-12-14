@@ -6,6 +6,9 @@
 #   5. cierra la sesión y emite el veredicto sobre todas las etiquetas
 #
 #   bash tests/lab/trial-protected.sh UnboundLab35_0 5560 apps/tunnel/build/outputs/apk/debug/tunnel-debug.apk
+#
+# BUNDLE=<paquete firmado> importa ese paquete antes del modo Tor (por ejemplo,
+# puentes obfs4 creados con bundle/make_bundle.py --bridge).
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 avd="${1:?AVD}"; port="${2:?puerto}"; apk="${3:-}"
@@ -35,6 +38,12 @@ if [[ -n "$apk" ]]; then
 fi
 for _ in {1..30}; do a shell ip addr show tun0 >/dev/null 2>&1 && break; sleep 2; done
 echo "lockdown=$(a shell settings get secure always_on_vpn_lockdown | tr -d '\r') tun0=$(a shell ip -4 -o addr show tun0 | awk '{print $4}')"
+if [[ -n "${BUNDLE:-}" ]]; then
+  a push "$BUNDLE" /sdcard/Android/data/com.neomambi.unbound.tunnel/files/bundle.unbound >/dev/null
+  a shell am start -n com.neomambi.unbound.tunnel/.LabControlActivity --ez import true >/dev/null
+  sleep 3
+  echo "paquete: $(a logcat -d -s UnboundLab | grep -o 'import [A-Z_]*' | tail -1)"
+fi
 a logcat -c || true  # Android 8 a veces no puede vaciarlo; se filtra por etiqueta
 states="$here/out/sessions/$serial/estados.log"
 save_states() { a logcat -d -s UnboundTunnel | grep -E "estado|perfil" >> "$states" || true; }
