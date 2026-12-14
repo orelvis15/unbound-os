@@ -10,13 +10,30 @@ import java.security.PublicKey;
 import java.security.Signature;
 import java.security.spec.ECGenParameterSpec;
 import java.util.Base64;
+import java.util.List;
 import java.util.Map;
 
 import org.json.JSONObject;
 import org.junit.Before;
 import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.junit.runners.Parameterized;
 
+/** Paquetes firmados, contra Java y contra Rust. */
+@RunWith(Parameterized.class)
 public class ConfigBundleTest {
+
+    @Parameterized.Parameters(name = "{0}")
+    public static List<Object[]> impls() {
+        return Impl.both();
+    }
+
+    private final Impl impl;
+
+    public ConfigBundleTest(Impl impl) {
+        this.impl = impl;
+        impl.check();
+    }
 
     private static final long NOW = 1_800_000_000L;
     private KeyPair kp;
@@ -28,7 +45,7 @@ public class ConfigBundleTest {
         g.initialize(new ECGenParameterSpec("secp256r1"));
         kp = g.generateKeyPair();
         String entry = "lab:" + Base64.getEncoder().encodeToString(kp.getPublic().getEncoded());
-        trusted = ConfigBundle.parseTrustedKeys(new String[] {entry, "roto", "x:@@@"});
+        trusted = impl.parseTrustedKeys(new String[] {entry, "roto", "x:@@@"});
         assertEquals(1, trusted.size());
     }
 
@@ -68,7 +85,7 @@ public class ConfigBundleTest {
 
     private void expect(byte[] raw, ConfigBundle.Error error) {
         try {
-            ConfigBundle.verify(raw, trusted, NOW);
+            impl.verify(raw, trusted, NOW);
             fail("se esperaba " + error);
         } catch (ConfigBundle.BundleException e) {
             assertEquals(error, e.error);
@@ -77,7 +94,7 @@ public class ConfigBundleTest {
 
     @Test
     public void validBundle() throws Exception {
-        ConfigBundle b = ConfigBundle.verify(sign(payload(NOW - 10, NOW + 3600, 1280), kp), trusted, NOW);
+        ConfigBundle b = impl.verify(sign(payload(NOW - 10, NOW + 3600, 1280), kp), trusted, NOW);
         assertEquals(1, b.wireguard.size());
         assertEquals("10.0.2.2:51820", b.wireguard.get(0).endpoint);
     }

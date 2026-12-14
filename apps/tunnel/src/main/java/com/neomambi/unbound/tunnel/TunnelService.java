@@ -22,10 +22,10 @@ import android.util.Log;
 import com.neomambi.unbound.common.IUnboundTunnelListener;
 import com.neomambi.unbound.common.Unbound;
 import com.neomambi.unbound.common.TunnelStatus;
-import com.neomambi.unbound.tunnel.core.Backoff;
 import com.neomambi.unbound.tunnel.core.ConfigBundle;
+import com.neomambi.unbound.tunnel.core.Core;
 import com.neomambi.unbound.tunnel.core.EngineConfig;
-import com.neomambi.unbound.tunnel.core.ProcNetOwner;
+import com.neomambi.unbound.tunnel.core.TunnelControl;
 import com.neomambi.unbound.tunnel.core.TunnelController;
 import com.neomambi.unbound.tunnel.engine.EngineCallbacks;
 import com.neomambi.unbound.tunnel.engine.NativeEngine;
@@ -64,7 +64,7 @@ public final class TunnelService extends VpnService {
 
     private HandlerThread thread;
     private Handler handler;
-    private TunnelController controller;
+    private TunnelControl controller;
     private PolicyStore policy;
     private TransportStore transports;
     private ConnectivityManager connectivity;
@@ -100,7 +100,8 @@ public final class TunnelService extends VpnService {
         thread = new HandlerThread("unbound-control");
         thread.start();
         handler = new Handler(thread.getLooper());
-        controller = new TunnelController(env, new Backoff(random::nextDouble));
+        // Java o Rust según Core.USE_NATIVE (mismo comportamiento).
+        controller = Core.newController(env, random::nextDouble);
         startForegroundCompat();
         handler.post(() -> {
             lockdown = Lockdown.apply(this) || systemLockdown();
@@ -355,7 +356,7 @@ public final class TunnelService extends VpnService {
             boolean useBridges = bundle != null && bundle.torUseBridges;
             boolean lowMemory = DeviceProfile.lowMemory(this);
             Log.i(TAG, "perfil " + (lowMemory ? "lite" : "normal") + " gen=" + generation);
-            return EngineConfig.tor(generation, torState.getAbsolutePath(), torCache.getAbsolutePath(),
+            return Core.torConfig(generation, torState.getAbsolutePath(), torCache.getAbsolutePath(),
                     bridges, useBridges, lowMemory);
         }
         if (mode == TunnelController.MODE_VPN) {
@@ -364,7 +365,7 @@ public final class TunnelService extends VpnService {
                 return null;
             }
             ConfigBundle.WireGuardProvider p = bundle.wireguard.get(0);
-            return EngineConfig.vpn(generation, p, transports.privateKeyFor(p),
+            return Core.vpnConfig(generation, p, transports.privateKeyFor(p),
                     vpnState.getAbsolutePath(), torCache.getAbsolutePath());
         }
         return null;
@@ -404,7 +405,7 @@ public final class TunnelService extends VpnService {
                 // Android 8–9 no tiene getConnectionOwnerUid, pero sí deja leer
                 // /proc/net. Si tampoco así se atribuye, el motor usa un grupo
                 // de circuitos compartido y lo informa (per_app_isolation=false).
-                int uid = ProcNetOwner.lookup(ipProtocol, src, srcPort, dst, dstPort);
+                int uid = Core.procNetLookup(ipProtocol, src, srcPort, dst, dstPort);
                 if (BuildConfig.DEBUG) {
                     // Solo laboratorio: comprobar la atribución en Android 8–9.
                     Log.i(TAG, uid < 0
@@ -439,7 +440,7 @@ public final class TunnelService extends VpnService {
         int state = controller == null ? TunnelStatus.STATE_BLOCKED : controller.state();
         String cause = controller == null ? "" : controller.cause();
         String text = lockdown || systemLockdown()
-                ? TunnelStatus.describeWithLastFailure(state, cause,
+                ? Core.describeWithLastFailure(state, cause,
                         controller == null ? "" : controller.lastFailure())
                 : getString(R.string.no_lockdown);
         Notification.Builder nb = new Notification.Builder(this, TunnelApp.CHANNEL_STATUS)

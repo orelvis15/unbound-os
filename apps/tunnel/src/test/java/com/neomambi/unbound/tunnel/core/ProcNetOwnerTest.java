@@ -4,27 +4,42 @@ import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.junit.runners.Parameterized;
 
-import java.io.BufferedReader;
-import java.io.StringReader;
 import java.net.InetAddress;
+import java.util.List;
 
+/** Atribución de UID por /proc/net, contra Java y contra Rust. */
+@RunWith(Parameterized.class)
 public class ProcNetOwnerTest {
+
+    @Parameterized.Parameters(name = "{0}")
+    public static List<Object[]> impls() {
+        return Impl.both();
+    }
+
+    private final Impl impl;
+
+    public ProcNetOwnerTest(Impl impl) {
+        this.impl = impl;
+        impl.check();
+    }
 
     private static final String HEADER =
             "  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode\n";
 
-    private static int find(String body, String local, int lport, String remote, int rport, boolean udp)
+    private int find(String body, String local, int lport, String remote, int rport, boolean udp)
             throws Exception {
-        return ProcNetOwner.find(new BufferedReader(new StringReader(HEADER + body)),
+        return impl.find(HEADER + body,
                 ProcNetOwner.mapped(InetAddress.getByName(local)), lport,
                 ProcNetOwner.mapped(InetAddress.getByName(remote)), rport, udp);
     }
 
     @Test
     public void decodesLittleEndianIpv4AndPort() {
-        assertArrayEquals(ProcNetOwner.mapped(loopback()), ProcNetOwner.address("0100007F:1F90"));
-        assertEquals(8080, ProcNetOwner.port("0100007F:1F90"));
+        assertArrayEquals(ProcNetOwner.mapped(loopback()), impl.address("0100007F:1F90"));
+        assertEquals(8080, impl.port("0100007F:1F90"));
     }
 
     @Test

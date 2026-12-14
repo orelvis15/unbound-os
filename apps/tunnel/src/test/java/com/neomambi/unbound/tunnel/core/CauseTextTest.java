@@ -4,39 +4,57 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 import com.neomambi.unbound.common.TunnelStatus;
-import org.junit.Test;
+import java.util.List;
 
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.junit.runners.Parameterized;
+
+/** Texto de las causas (TunnelStatus), contra Java y contra Rust. */
+@RunWith(Parameterized.class)
 public class CauseTextTest {
+
+    @Parameterized.Parameters(name = "{0}")
+    public static List<Object[]> impls() {
+        return Impl.both();
+    }
+
+    private final Impl impl;
+
+    public CauseTextTest(Impl impl) {
+        this.impl = impl;
+        impl.check();
+    }
 
     @Test
     public void engineCodesAreExplainedAndKeptForSupport() {
-        String t = TunnelStatus.describeCause("bootstrap-timeout");
+        String t = impl.describeCause("bootstrap-timeout");
         assertTrue(t, t.contains("puentes"));
         assertTrue(t, t.endsWith("(bootstrap-timeout)"));
-        assertTrue(TunnelStatus.describeCause("pt-unsupported").contains("obfs4"));
-        assertTrue(TunnelStatus.describeCause("invalid-config:tor.bridges").endsWith("(invalid-config:tor.bridges)"));
-        assertTrue(TunnelStatus.describeCause("bootstrap 40%").startsWith("Conectando con Tor"));
+        assertTrue(impl.describeCause("pt-unsupported").contains("obfs4"));
+        assertTrue(impl.describeCause("invalid-config:tor.bridges").endsWith("(invalid-config:tor.bridges)"));
+        assertTrue(impl.describeCause("bootstrap 40%").startsWith("Conectando con Tor"));
     }
 
     @Test
     public void serviceTextAndUnknownCodesPassThrough() {
-        assertEquals("sin red", TunnelStatus.describeCause("sin red"));
-        assertEquals("cambio de modo", TunnelStatus.describeCause("cambio de modo"));
-        assertEquals("algo-nuevo", TunnelStatus.describeCause("algo-nuevo"));
-        assertEquals("", TunnelStatus.describeCause(null));
-        assertEquals("", TunnelStatus.describeCause(""));
+        assertEquals("sin red", impl.describeCause("sin red"));
+        assertEquals("cambio de modo", impl.describeCause("cambio de modo"));
+        assertEquals("algo-nuevo", impl.describeCause("algo-nuevo"));
+        assertEquals("", impl.describeCause(null));
+        assertEquals("", impl.describeCause(""));
     }
     @Test
     public void lastFailureIsShownOnlyWhileNotConnected() {
-        String t = TunnelStatus.describeWithLastFailure(
+        String t = impl.describeWithLastFailure(
                 TunnelStatus.STATE_CONNECTING, "bootstrap 0%", "bootstrap-timeout");
         assertTrue(t, t.startsWith("Conectando con Tor"));
         assertTrue(t, t.contains("\nÚltimo fallo: "));
         assertTrue(t, t.endsWith("(bootstrap-timeout)"));
-        assertEquals(TunnelStatus.describeCause("verified"), TunnelStatus.describeWithLastFailure(
+        assertEquals(impl.describeCause("verified"), impl.describeWithLastFailure(
                 TunnelStatus.STATE_READY_TOR, "verified", "bootstrap-timeout"));
-        assertEquals("sin repetir la misma causa", TunnelStatus.describeCause("bootstrap-timeout"),
-                TunnelStatus.describeWithLastFailure(TunnelStatus.STATE_BLOCKED, "bootstrap-timeout", "bootstrap-timeout"));
-        assertEquals("sin red", TunnelStatus.describeWithLastFailure(TunnelStatus.STATE_BLOCKED, "sin red", ""));
+        assertEquals("sin repetir la misma causa", impl.describeCause("bootstrap-timeout"),
+                impl.describeWithLastFailure(TunnelStatus.STATE_BLOCKED, "bootstrap-timeout", "bootstrap-timeout"));
+        assertEquals("sin red", impl.describeWithLastFailure(TunnelStatus.STATE_BLOCKED, "sin red", ""));
     }
 }

@@ -17,7 +17,7 @@ package com.neomambi.unbound.tunnel.core;
  *   <li>Reintentos con espera exponencial de 1 a 60 s con variación aleatoria.</li>
  * </ul>
  */
-public final class TunnelController {
+public final class TunnelController implements TunnelControl {
 
     public static final int MODE_BLOCK = 0;
     public static final int MODE_TOR = 1;
