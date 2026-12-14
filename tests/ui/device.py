@@ -208,6 +208,28 @@ class Device:
         vals = dict(re.findall(r"^(\w+): (.*)$", out, re.M))
         return vals
 
+    def set_setup_done(self, package: str, done: bool) -> None:
+        """Marca (o borra) el asistente de primera ejecución de una variante de
+        Ajustes: la preferencia `setup_done` de `ui.xml`, la misma en las tres.
+        Con `su` del emulador, porque las variantes release no admiten
+        `run-as`. La app se detiene antes: lee el fichero al arrancar."""
+        self.sh(f"am force-stop {package}")
+        d = f"/data/data/{package}/shared_prefs"
+        if not done:
+            self.sh(f"su 0 rm -f {d}/ui.xml")
+            return
+        xml = ("<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>\n"
+               "    <boolean name=\"setup_done\" value=\"true\" />\n</map>\n")
+        b64 = base64.b64encode(xml.encode()).decode()
+        uid = self.sh(f"su 0 stat -c %u /data/data/{package}").strip()
+        # La etiqueta SELinux de la carpeta de la app, con sus categorías
+        # (restorecon deja solo «s0» y la app no podría leer el fichero).
+        label = self.sh(f"su 0 ls -dZ /data/data/{package}").split()[0]
+        self.sh(
+            f"su 0 sh -c 'mkdir -p {d} && echo {b64} | base64 -d > {d}/ui.xml && "
+            f"chown -R {uid}:{uid} {d} && chmod 771 {d} && chmod 660 {d}/ui.xml && chcon -R {label} {d}'"
+        )
+
     def pid(self, package: str) -> str | None:
         out = self.sh(f"pidof {package}", check=False).strip()
         return out or None

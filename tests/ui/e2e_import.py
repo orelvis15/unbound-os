@@ -43,7 +43,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from device import REPO, Device  # noqa: E402
+from device import REPO, VARIANTS, Device  # noqa: E402
 from e2e_mode import TUNNEL, Checks, Screen, poll, resumed, toast_is, toasts, uid_of  # noqa: E402
 from semantics import compare  # noqa: E402
 
@@ -186,12 +186,9 @@ def main() -> int:
     lab(dev, "--ez clear true")
     J, A, B = Screen(dev, "java"), Screen(dev, "compose"), Screen(dev, "rust")
     java_pkg = J.v.package
-    dev.sh(
-        f"run-as {java_pkg} sh -c 'mkdir -p shared_prefs && printf "
-        "\"<?xml version=\\\"1.0\\\" encoding=\\\"utf-8\\\" standalone=\\\"yes\\\" ?>"
-        "<map><boolean name=\\\"setup_done\\\" value=\\\"true\\\" /></map>\" > shared_prefs/ui.xml'",
-        check=False,
-    )
+    # Las tres variantes abren el asistente la primera vez: se marca como hecho.
+    for _v in VARIANTS["status"].values():
+        dev.set_setup_done(_v.package, True)
     uids = {s.name: uid_of(dev, s.v.package) for s in (J, A, B)}
 
     print("== 1. botón")

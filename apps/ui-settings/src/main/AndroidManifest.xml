@@ -6,6 +6,7 @@
 
     <queries>
         <package android:name="com.neomambi.unbound.tunnel" />
+        <package android:name="com.neomambi.unbound.mesh" />
     </queries>
 
     <application

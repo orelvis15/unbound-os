@@ -278,12 +278,9 @@ def main() -> int:
             return 2
     dev.sh(f"pm enable {TUNNEL}", check=False)
     java_pkg = VARIANTS["status"]["java"].package
-    dev.sh(
-        f"run-as {java_pkg} sh -c 'mkdir -p shared_prefs && printf "
-        "\"<?xml version=\\\"1.0\\\" encoding=\\\"utf-8\\\" standalone=\\\"yes\\\" ?>"
-        "<map><boolean name=\\\"setup_done\\\" value=\\\"true\\\" /></map>\" > shared_prefs/ui.xml'",
-        check=False,
-    )
+    # Las tres variantes abren el asistente la primera vez: se marca como hecho.
+    for _v in VARIANTS["status"].values():
+        dev.set_setup_done(_v.package, True)
     consent_before = dev.sh(f"appops get {TUNNEL} ACTIVATE_VPN", check=False).split(":")[-1].split(";")[0].strip()
     dev.sh(f"appops set {TUNNEL} ACTIVATE_VPN ignore")
     dev.rotate(0)

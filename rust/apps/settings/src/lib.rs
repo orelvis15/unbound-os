@@ -24,13 +24,28 @@
 //! haya muerto con el selector delante (como `OpenDocument` de Compose). Cada
 //! documento leído pide exactamente una importación al servicio.
 //!
+//! APP-8: Ajustes completos, como la app Java.
+//!
+//! - **Asistente de primera ejecución** (`SetupActivity`): mientras no se haya
+//!   hecho (la fuente [`SETUP_SOURCE`] lee la misma preferencia `setup_done`
+//!   que la app Java), la pantalla es el asistente. Tor viene preseleccionado.
+//!   «Continuar» abre el consentimiento VPN del túnel con resultado
+//!   ([`platform::LAUNCH`]); con el permiso concedido pide un solo `setMode`
+//!   del modo elegido y, salvo que el túnel siga necesitando consentimiento o
+//!   no conteste, marca el asistente como hecho. La elección se guarda, así
+//!   que sobrevive a la rotación y a la muerte del proceso con el
+//!   consentimiento delante (la app Java vuelve entonces a Tor).
+//! - **Malla local** (`MeshSection`): resumen del servicio de malla y un botón
+//!   para abrir la app de mensajes, activo solo si está instalada.
+//!
 //! Los textos son los de la app Java (`apps/settings`), comprobados uno a uno.
 
 pub mod status;
 
 use unbound_ui::{
     AlertDialog, App, CallResult, Ctx, DialogButton, Modifier, PlatformEvent, Subscription,
-    TextStyle, Ui, platform,
+    TextStyle, Ui,
+    platform::{self, Format},
 };
 
 use status::{Event, TunnelStatus};
@@ -64,6 +79,110 @@ pub const IMPORT_INVALID: &str = "Archivo no válido.";
 /// `MAX_IMPORT` de la app Java: un paquete mayor no se lee.
 pub const MAX_IMPORT: u32 = 64 * 1024;
 
+pub const SETUP_TITLE: &str = "Bienvenido a Unbound OS";
+pub const SETUP_INTRO: &str = "Este teléfono arranca bloqueado: ninguna aplicación sale a Internet hasta que elijas cómo protegerla y la conexión se verifique.";
+pub const SETUP_CHOOSE: &str = "Elige cómo salir a Internet";
+pub const SETUP_LIMITS: &str = "Límites: las llamadas, SMS y el módem quedan fuera del túnel. El operador ve que usas un túnel, cuándo y cuánto. Iniciar sesión en una cuenta con tu identidad anula el anonimato.";
+pub const SETUP_CONTINUE: &str = "Continuar";
+pub const NEEDS_CONSENT: &str = "Hace falta autorizar la VPN de Unbound.";
+pub const MESH_TITLE: &str = "Malla local";
+pub const MESH_OPEN: &str = "Abrir mensajes locales";
+pub const MESH_UNAVAILABLE: &str = "Servicio de malla no disponible.";
+
+/// Modos del asistente y su descripción (`activity_setup.xml`).
+pub const SETUP_MODES: [(i32, &str, &str); 3] = [
+    (
+        status::MODE_TOR,
+        "setup-tor",
+        "Mayor anonimato: el destino no ve tu dirección y la red no ve el destino. Más lento. Solo TCP: las videollamadas y algunas apps pueden fallar.",
+    ),
+    (
+        status::MODE_VPN,
+        "setup-vpn",
+        "Más velocidad y compatibilidad. El proveedor VPN ve tu dirección y los destinos. Requiere importar una configuración firmada.",
+    ),
+    (
+        status::MODE_LOCAL,
+        "setup-local",
+        "Sin Internet. Solo mensajes con teléfonos cercanos.",
+    ),
+];
+
+/// `R.string.mesh_summary` con el tamaño ya formateado por Android.
+pub fn mesh_summary(c: &MeshCounts, size: &str) -> String {
+    format!(
+        "{} contactos verificados. Cola: {} propios, {} de otros ({}). Reenvío para otros: {}.",
+        c.contacts,
+        c.own,
+        c.relay,
+        size,
+        if c.relaying {
+            "activado"
+        } else {
+            "desactivado"
+        }
+    )
+}
+
+/// Fuente con `1 hecho:u8`: si el asistente ya se hizo (`SetupState.java`).
+pub const SETUP_SOURCE: &str = "unbound.settings.setup";
+/// Fuente con el resumen de la malla (`MeshSummarySource.java`).
+pub const MESH_SOURCE: &str = "unbound.mesh.summary";
+/// Nombre con que el anfitrión abre el consentimiento VPN del túnel con
+/// resultado (`StatusActivity.launchers`).
+pub const LAUNCH_CONSENT: &str = "consent";
+
+/// Contadores de la malla (`getQueueStatsJson` y `listContactsJson`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MeshCounts {
+    pub contacts: u32,
+    pub own: u32,
+    pub relay: u32,
+    pub bytes: i64,
+    pub relaying: bool,
+}
+
+/// Lo que se sabe de la malla.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MeshInfo {
+    /// Hay app de mensajes que abrir.
+    pub launchable: bool,
+    /// `None` sin servicio.
+    pub counts: Option<MeshCounts>,
+}
+
+impl MeshInfo {
+    /// `1 abrible:u8 0` o `1 abrible:u8 1 contactos:u32 propios:u32
+    /// deOtros:u32 bytes:i64 reenvío:u8`.
+    pub fn decode(b: &[u8]) -> Option<MeshInfo> {
+        match b {
+            [1, l @ (0 | 1), 0] => Some(MeshInfo {
+                launchable: *l == 1,
+                counts: None,
+            }),
+            [1, l @ (0 | 1), 1, rest @ ..] if rest.len() == 21 => {
+                let u = |i: usize| u32::from_le_bytes(rest[i..i + 4].try_into().unwrap());
+                let relaying = match rest[20] {
+                    0 => false,
+                    1 => true,
+                    _ => return None,
+                };
+                Some(MeshInfo {
+                    launchable: *l == 1,
+                    counts: Some(MeshCounts {
+                        contacts: u(0),
+                        own: u(4),
+                        relay: u(8),
+                        bytes: i64::from_le_bytes(rest[12..20].try_into().unwrap()),
+                        relaying,
+                    }),
+                })
+            }
+            _ => None,
+        }
+    }
+}
+
 /// `R.string.confirm_mode_title` con el nombre del modo.
 pub fn confirm_mode_title(mode: i32) -> String {
     format!("¿Cambiar a {}?", status::mode_name(mode))
@@ -80,6 +199,10 @@ pub mod action {
     pub const REQUEST_CONSENT: &str = "unbound.tunnel.requestConsent";
     /// `Settings.ACTION_VPN_SETTINGS`.
     pub const OPEN_VPN_SETTINGS: &str = "unbound.settings.openVpn";
+    /// Marca el asistente como hecho (`setup_done`). Sin argumentos.
+    pub const SETUP_DONE: &str = "unbound.settings.setupDone";
+    /// Abre la app de mensajes locales. Sin argumentos.
+    pub const OPEN_MESH: &str = "unbound.mesh.open";
     /// `importConfig(paquete)`: los argumentos son el paquete; resultado
     /// `código:i32`.
     pub const IMPORT_CONFIG: &str = "unbound.tunnel.importConfig";
@@ -126,6 +249,24 @@ pub enum Msg {
     Document(PlatformEvent),
     /// Respuesta de `importConfig`.
     Imported(CallResult),
+    /// Fuente [`SETUP_SOURCE`].
+    Setup(PlatformEvent),
+    /// Opción del asistente.
+    Choose(i32),
+    /// «Continuar» en el asistente.
+    Continue,
+    /// Respuesta de abrir el consentimiento.
+    ConsentOpened(CallResult),
+    /// Resultado de una pantalla abierta ([`platform::ACTIVITY_RESULT`]).
+    ActivityResult(PlatformEvent),
+    /// Respuesta del `setMode` del asistente.
+    SetupModeSet(CallResult),
+    /// Fuente [`MESH_SOURCE`].
+    Mesh(PlatformEvent),
+    /// Tamaño de la cola formateado por Android ([`platform::FORMAT`]).
+    Formatted(PlatformEvent),
+    /// «Abrir mensajes locales».
+    OpenMesh,
     /// Respuesta de una orden sin consecuencias (aviso, portapapeles…).
     Done,
 }
@@ -160,24 +301,50 @@ pub struct Settings {
     pub picking: bool,
     /// Importaciones pedidas al servicio (diagnóstico y pruebas).
     pub imports: u32,
+    /// Asistente hecho; `None` hasta que lo diga la fuente.
+    pub setup_done: Option<bool>,
+    /// Modo elegido en el asistente. Se guarda.
+    pub choice: i32,
+    /// El consentimiento está abierto: otro toque no abre un segundo.
+    pub consenting: bool,
+    /// Cambios de modo pedidos por el asistente (diagnóstico y pruebas).
+    pub setup_requests: u32,
+    /// Resumen de la malla; `None` hasta el primer dato.
+    pub mesh: Option<MeshInfo>,
+    /// Tamaño de la cola pedido a [`platform::FORMAT`] y su texto.
+    pub mesh_size: Option<(i64, Option<String>)>,
 }
 
-/// Estado guardado: `1 modo:i32` con un diálogo abierto.
-fn encode_saved(pending: Option<i32>) -> Option<Vec<u8>> {
-    pending.map(|m| {
-        let mut v = vec![1];
-        v.extend_from_slice(&m.to_le_bytes());
-        v
-    })
+/// Estado guardado: `2 diálogo:u8 modo:i32 elección:u8` (versión 1:
+/// `1 modo:i32` con un diálogo abierto).
+fn encode_saved(pending: Option<i32>, choice: i32) -> Option<Vec<u8>> {
+    // Sin diálogo y con la elección por omisión no hay nada que guardar.
+    if pending.is_none() && choice == status::MODE_TOR {
+        return None;
+    }
+    let mut v = vec![2, u8::from(pending.is_some())];
+    v.extend_from_slice(&pending.unwrap_or(0).to_le_bytes());
+    v.push(choice as u8);
+    Some(v)
 }
 
-fn decode_saved(b: Option<&[u8]>) -> Option<i32> {
-    match b? {
-        [1, a, b, c, d] => {
+fn decode_saved(b: Option<&[u8]>) -> (Option<i32>, i32) {
+    let valid = |m: i32| MODES.iter().any(|(x, _)| *x == m);
+    let choice_ok = |c: i32| SETUP_MODES.iter().any(|(x, _, _)| *x == c);
+    match b {
+        Some([1, a, b, c, d]) => {
             let m = i32::from_le_bytes([*a, *b, *c, *d]);
-            MODES.iter().any(|(x, _)| *x == m).then_some(m)
+            (valid(m).then_some(m), status::MODE_TOR)
         }
-        _ => None,
+        Some([2, open @ (0 | 1), a, b, c, d, choice]) => {
+            let m = i32::from_le_bytes([*a, *b, *c, *d]);
+            let ch = i32::from(*choice);
+            (
+                (*open == 1 && valid(m)).then_some(m),
+                if choice_ok(ch) { ch } else { status::MODE_TOR },
+            )
+        }
+        _ => (None, status::MODE_TOR),
     }
 }
 
@@ -221,6 +388,25 @@ impl Settings {
         }
     }
 
+    /// Línea del resumen de la malla, como `MeshSection`.
+    pub fn mesh_line(&self) -> String {
+        match (&self.mesh, &self.mesh_size) {
+            (
+                Some(MeshInfo {
+                    counts: Some(c), ..
+                }),
+                Some((b, Some(size))),
+            ) if *b == c.bytes => mesh_summary(c, size),
+            _ => MESH_UNAVAILABLE.to_string(),
+        }
+    }
+
+    /// Termina el asistente, como `SetupActivity.apply`.
+    fn finish_setup(&mut self, ctx: &mut Ctx<Msg>) {
+        self.setup_done = Some(true);
+        ctx.call(action::SETUP_DONE, Vec::new(), |_| Some(Msg::Done));
+    }
+
     /// Lo que anuncia el indicador.
     pub fn headline(&self) -> &'static str {
         match &self.link {
@@ -234,17 +420,25 @@ impl App for Settings {
     type Msg = Msg;
 
     fn init(saved: Option<&[u8]>, _ctx: &mut Ctx<Msg>) -> Self {
-        // Nada verificado sobrevive a la recreación; el diálogo sí.
+        // Nada verificado sobrevive a la recreación; el diálogo y la
+        // elección del asistente sí.
+        let (pending, choice) = decode_saved(saved);
         Settings {
             link: Link::Waiting,
             floor: 0,
             stale: 0,
-            pending: decode_saved(saved),
+            pending,
             device_key: None,
             key_requested: None,
             mode_requests: 0,
             picking: false,
             imports: 0,
+            setup_done: None,
+            choice,
+            consenting: false,
+            setup_requests: 0,
+            mesh: None,
+            mesh_size: None,
         }
     }
 
@@ -372,15 +566,198 @@ impl App for Settings {
                 };
                 toast(ctx, text, true);
             }
+            Msg::Setup(PlatformEvent::Data(b)) => {
+                if let [1, d @ (0 | 1)] = b.as_slice() {
+                    // Hecho no se deshace aunque llegue tarde un «no».
+                    if self.setup_done != Some(true) {
+                        self.setup_done = Some(*d == 1);
+                    }
+                }
+            }
+            Msg::Setup(PlatformEvent::Lost) => {}
+            Msg::Choose(mode) => {
+                if SETUP_MODES.iter().any(|(m, _, _)| *m == mode) {
+                    self.choice = mode;
+                }
+            }
+            Msg::Continue => {
+                if !self.consenting {
+                    self.consenting = true;
+                    ctx.call(platform::LAUNCH, platform::launch(LAUNCH_CONSENT), |r| {
+                        Some(Msg::ConsentOpened(r))
+                    });
+                }
+            }
+            Msg::ConsentOpened(r) => {
+                // Sin túnel que lo atienda (ActivityNotFoundException).
+                if !matches!(r, CallResult::Ok(_)) {
+                    self.consenting = false;
+                    toast(ctx, TUNNEL_MISSING, true);
+                }
+            }
+            Msg::ActivityResult(PlatformEvent::Data(b)) => {
+                if let Some(r) = platform::ActivityResult::decode(&b)
+                    && r.name == LAUNCH_CONSENT
+                {
+                    self.consenting = false;
+                    if r.ok() {
+                        self.setup_requests += 1;
+                        ctx.call(action::SET_MODE, vec![self.choice as u8], |r| {
+                            Some(Msg::SetupModeSet(r))
+                        });
+                    } else {
+                        toast(ctx, NEEDS_CONSENT, true);
+                    }
+                }
+            }
+            Msg::ActivityResult(PlatformEvent::Lost) => {}
+            Msg::SetupModeSet(r) => match r {
+                CallResult::Ok(b) if b.len() == 4 => {
+                    match i32::from_le_bytes([b[0], b[1], b[2], b[3]]) {
+                        RESULT_NEEDS_CONSENT => toast(ctx, NEEDS_CONSENT, true),
+                        RESULT_NOT_CONFIGURED => {
+                            toast(ctx, NOT_CONFIGURED, true);
+                            self.finish_setup(ctx);
+                        }
+                        _ => self.finish_setup(ctx),
+                    }
+                }
+                _ => toast(ctx, TUNNEL_MISSING, true),
+            },
+            Msg::Mesh(PlatformEvent::Data(b)) => {
+                if let Some(info) = MeshInfo::decode(&b) {
+                    let bytes = info.counts.as_ref().map(|c| c.bytes);
+                    if self.mesh_size.as_ref().map(|(b, _)| *b) != bytes {
+                        self.mesh_size = bytes.map(|b| (b, None));
+                    }
+                    self.mesh = Some(info);
+                }
+            }
+            Msg::Mesh(PlatformEvent::Lost) => {
+                if let Some(m) = &mut self.mesh {
+                    m.counts = None;
+                }
+            }
+            Msg::Formatted(PlatformEvent::Data(b)) => {
+                if let (Some((_, text)), Some(t)) =
+                    (&mut self.mesh_size, platform::decode_formats(&b))
+                    && let [one] = t.as_slice()
+                {
+                    *text = Some(one.clone());
+                }
+            }
+            Msg::Formatted(PlatformEvent::Lost) => {}
+            Msg::OpenMesh => {
+                if self.mesh.as_ref().is_some_and(|m| m.launchable) {
+                    ctx.call(action::OPEN_MESH, Vec::new(), |_| Some(Msg::Done));
+                }
+            }
             Msg::Done => {}
         }
     }
 
     fn save(&self) -> Option<Vec<u8>> {
-        encode_saved(self.pending)
+        encode_saved(self.pending, self.choice)
     }
 
     fn view(&self, ui: &mut Ui<Msg>) {
+        match self.setup_done {
+            Some(true) => self.main_view(ui),
+            Some(false) => self.setup_view(ui),
+            // Un instante, hasta que el anfitrión lo diga.
+            None => {
+                ui.column("screen", |_| {})
+                    .modifier(Modifier::new().fill_max_size());
+            }
+        }
+    }
+
+    fn subscriptions(&self) -> Vec<Subscription<Msg>> {
+        let mut subs = vec![
+            Subscription::platform("tunnel", SOURCE, Vec::new(), |ev| Some(Msg::Platform(ev))),
+            // Siempre abierta: el documento puede llegar sin nada verificado
+            // (tras la muerte del proceso, antes de la primera instantánea).
+            Subscription::platform("document", platform::DOCUMENT, Vec::new(), |ev| {
+                Some(Msg::Document(ev))
+            }),
+            Subscription::platform("setup", SETUP_SOURCE, Vec::new(), |ev| Some(Msg::Setup(ev))),
+            // Siempre abierta: el resultado del consentimiento puede llegar
+            // tras la muerte del proceso.
+            Subscription::platform("result", platform::ACTIVITY_RESULT, Vec::new(), |ev| {
+                Some(Msg::ActivityResult(ev))
+            }),
+        ];
+        if self.setup_done == Some(true) {
+            subs.push(Subscription::platform(
+                "mesh",
+                MESH_SOURCE,
+                Vec::new(),
+                |ev| Some(Msg::Mesh(ev)),
+            ));
+            if let Some((bytes, _)) = self.mesh_size {
+                subs.push(Subscription::platform(
+                    "formats",
+                    platform::FORMAT,
+                    platform::formats(&[Format::ShortFileSize(bytes)]),
+                    |ev| Some(Msg::Formatted(ev)),
+                ));
+            }
+        }
+        subs
+    }
+}
+
+impl Settings {
+    fn setup_view(&self, ui: &mut Ui<Msg>) {
+        ui.vertical_scroll("setup", |ui| {
+            ui.text("setup-title", SETUP_TITLE)
+                .style(TextStyle::Headline)
+                .heading()
+                .test_tag("setup-title");
+            ui.text("setup-intro", SETUP_INTRO)
+                .modifier(Modifier::new().padding_each(0.0, 12.0, 0.0, 0.0))
+                .test_tag("setup-intro");
+            ui.text("setup-choose", SETUP_CHOOSE)
+                .style(TextStyle::Title)
+                .heading()
+                .modifier(Modifier::new().padding_each(0.0, 24.0, 0.0, 8.0))
+                .test_tag("setup-choose");
+            ui.column("setup-modes", |ui| {
+                for (mode, tag, desc) in SETUP_MODES {
+                    ui.radio(
+                        tag,
+                        status::mode_name(mode),
+                        self.choice == mode,
+                        Msg::Choose(mode),
+                    )
+                    .modifier(Modifier::new().fill_max_width().height(56.0))
+                    .test_tag(tag);
+                    // Debajo de la etiqueta, como el TextView con
+                    // paddingStart de la app Java.
+                    let dtag = format!("{tag}-desc");
+                    ui.text(dtag.clone(), desc)
+                        .style(TextStyle::BodySmall)
+                        .modifier(Modifier::new().padding_each(48.0, 0.0, 0.0, 8.0))
+                        .test_tag(dtag);
+                }
+            })
+            .selectable_group()
+            .test_tag("setup-modes");
+            ui.text("setup-limits", SETUP_LIMITS)
+                .modifier(Modifier::new().padding_each(0.0, 16.0, 0.0, 0.0))
+                .test_tag("setup-limits");
+            ui.button("setup-continue", SETUP_CONTINUE, Msg::Continue)
+                .modifier(
+                    Modifier::new()
+                        .fill_max_width()
+                        .padding_each(0.0, 24.0, 0.0, 0.0),
+                )
+                .test_tag("setup-continue");
+        })
+        .modifier(Modifier::new().fill_max_size().padding(24.0));
+    }
+
+    fn main_view(&self, ui: &mut Ui<Msg>) {
         ui.vertical_scroll("screen", |ui| {
             ui.text("app", "Unbound")
                 .style(TextStyle::Headline)
@@ -472,6 +849,16 @@ impl App for Settings {
                         .test_tag("device-key");
                 }
             }
+            // Malla local: independiente del túnel, como en la app Java.
+            ui.text("mesh-title", MESH_TITLE)
+                .style(TextStyle::Title)
+                .heading()
+                .modifier(Modifier::new().padding_each(0.0, 24.0, 0.0, 8.0));
+            ui.text("mesh-summary", self.mesh_line())
+                .test_tag("mesh-summary");
+            ui.button("mesh-open", MESH_OPEN, Msg::OpenMesh)
+                .enabled(self.mesh.as_ref().is_some_and(|m| m.launchable))
+                .test_tag("mesh-open");
             if let Some(mode) = self.pending {
                 ui.alert_dialog(
                     "confirm-mode",
@@ -488,17 +875,6 @@ impl App for Settings {
         })
         .modifier(Modifier::new().fill_max_size().padding(24.0))
         .arrangement(unbound_ui::Arrangement::SpacedBy(unbound_ui::dp(8.0)));
-    }
-
-    fn subscriptions(&self) -> Vec<Subscription<Msg>> {
-        vec![
-            Subscription::platform("tunnel", SOURCE, Vec::new(), |ev| Some(Msg::Platform(ev))),
-            // Siempre abierta: el documento puede llegar sin nada verificado
-            // (tras la muerte del proceso, antes de la primera instantánea).
-            Subscription::platform("document", platform::DOCUMENT, Vec::new(), |ev| {
-                Some(Msg::Document(ev))
-            }),
-        ]
     }
 }
 
@@ -551,13 +927,10 @@ mod tests {
     }
 
     fn start_with(saved: Option<&[u8]>) -> (Runtime<Settings>, u64, Rc<RefCell<Host>>) {
-        let host = Rc::new(RefCell::new(Host::default()));
-        let rt = Runtime::new(
-            saved,
-            Box::new(Sink(host.clone())),
-            Arc::new(NoExec),
-            Arc::new(|| {}),
-        );
+        let (mut rt, host) = start_setup(saved);
+        // Asistente ya hecho: la pantalla principal.
+        let setup = sub_id(&host, SETUP_SOURCE);
+        rt.platform_event(setup, PlatformEvent::Data(vec![1, 1]));
         let id = host
             .borrow()
             .subs
@@ -566,6 +939,29 @@ mod tests {
             .expect("suscripción al túnel")
             .0;
         (rt, id, host)
+    }
+
+    /// Arranca sin que el anfitrión haya dicho nada del asistente.
+    fn start_setup(saved: Option<&[u8]>) -> (Runtime<Settings>, Rc<RefCell<Host>>) {
+        let host = Rc::new(RefCell::new(Host::default()));
+        let rt = Runtime::new(
+            saved,
+            Box::new(Sink(host.clone())),
+            Arc::new(NoExec),
+            Arc::new(|| {}),
+        );
+        (rt, host)
+    }
+
+    /// Última suscripción abierta a `source`.
+    fn sub_id(host: &Rc<RefCell<Host>>, source: &str) -> u64 {
+        host.borrow()
+            .subs
+            .iter()
+            .rev()
+            .find(|s| s.1 == source)
+            .unwrap_or_else(|| panic!("suscripción a {source}"))
+            .0
     }
 
     /// Órdenes enviadas a `target`, en orden.
@@ -1115,5 +1511,318 @@ mod tests {
         let s = rt.tree().semantics();
         assert!(s.find("state").unwrap().live_region);
         assert!(s.find("app").unwrap().heading);
+    }
+
+    // ---------------------------------------------------------------- APP-8
+
+    fn int(v: i32) -> CallResult {
+        CallResult::Ok(v.to_le_bytes().to_vec())
+    }
+
+    fn result(rt: &mut Runtime<Settings>, host: &Rc<RefCell<Host>>, name: &str, code: i32) {
+        let mut b = vec![1];
+        b.extend_from_slice(&code.to_le_bytes());
+        b.extend_from_slice(name.as_bytes());
+        let id = sub_id(host, platform::ACTIVITY_RESULT);
+        rt.platform_event(id, PlatformEvent::Data(b));
+    }
+
+    fn toasts(host: &Rc<RefCell<Host>>) -> Vec<String> {
+        calls(host, platform::TOAST)
+            .into_iter()
+            .map(|(_, b)| String::from_utf8(b[1..].to_vec()).unwrap())
+            .collect()
+    }
+
+    fn wizard() -> (Runtime<Settings>, Rc<RefCell<Host>>) {
+        let (mut rt, host) = start_setup(None);
+        let setup = sub_id(&host, SETUP_SOURCE);
+        rt.platform_event(setup, PlatformEvent::Data(vec![1, 0]));
+        (rt, host)
+    }
+
+    fn checked(rt: &Runtime<Settings>, tag: &str) -> bool {
+        let id = rt.tree().find_by_tag(tag).expect(tag);
+        rt.tree().props(id).unwrap().checked
+    }
+
+    #[test]
+    fn nothing_is_shown_until_the_host_says_whether_setup_was_done() {
+        let (rt, _host) = start_setup(None);
+        assert!(rt.tree().find_by_tag("state").is_none());
+        assert!(rt.tree().find_by_tag("setup-title").is_none());
+    }
+
+    #[test]
+    fn first_run_shows_the_wizard_with_tor_preselected() {
+        let (rt, host) = wizard();
+        assert_eq!(shown(&rt, "setup-title").as_deref(), Some(SETUP_TITLE));
+        assert_eq!(shown(&rt, "setup-intro").as_deref(), Some(SETUP_INTRO));
+        assert_eq!(shown(&rt, "setup-choose").as_deref(), Some(SETUP_CHOOSE));
+        assert_eq!(shown(&rt, "setup-limits").as_deref(), Some(SETUP_LIMITS));
+        assert_eq!(
+            shown(&rt, "setup-continue").as_deref(),
+            Some(SETUP_CONTINUE)
+        );
+        for (mode, tag, desc) in SETUP_MODES {
+            assert_eq!(shown(&rt, tag).as_deref(), Some(mode_name(mode)));
+            assert_eq!(shown(&rt, &format!("{tag}-desc")).as_deref(), Some(desc));
+        }
+        assert!(checked(&rt, "setup-tor"));
+        assert!(!checked(&rt, "setup-vpn"));
+        assert!(!checked(&rt, "setup-local"));
+        assert!(rt.tree().find_by_tag("mode-block").is_none());
+        assert!(rt.tree().find_by_tag("state").is_none());
+        // Nada se pide al túnel ni a la malla mientras tanto.
+        assert!(host.borrow().calls.is_empty());
+        assert!(!host.borrow().subs.iter().any(|s| s.1 == MESH_SOURCE));
+    }
+
+    #[test]
+    fn continue_asks_consent_once_then_sets_the_chosen_mode_once() {
+        let (mut rt, host) = wizard();
+        tap(&mut rt, "setup-vpn");
+        assert!(checked(&rt, "setup-vpn") && !checked(&rt, "setup-tor"));
+        tap(&mut rt, "setup-continue");
+        tap(&mut rt, "setup-continue");
+        let launches = calls(&host, platform::LAUNCH);
+        assert_eq!(
+            launches.len(),
+            1,
+            "un toque doble abre un solo consentimiento"
+        );
+        assert_eq!(launches[0].1, platform::launch(LAUNCH_CONSENT));
+        rt.call_result(launches[0].0, CallResult::Ok(Vec::new()));
+        assert!(calls(&host, action::SET_MODE).is_empty());
+
+        result(&mut rt, &host, LAUNCH_CONSENT, platform::RESULT_OK);
+        let set = calls(&host, action::SET_MODE);
+        assert_eq!(set.len(), 1);
+        assert_eq!(set[0].1, vec![MODE_VPN as u8]);
+        assert!(
+            rt.tree().find_by_tag("setup-title").is_some(),
+            "espera la respuesta"
+        );
+
+        rt.call_result(set[0].0, int(RESULT_NOT_CONFIGURED));
+        assert_eq!(toasts(&host), vec![NOT_CONFIGURED.to_string()]);
+        assert_eq!(calls(&host, action::SETUP_DONE).len(), 1);
+        assert!(rt.tree().find_by_tag("setup-title").is_none());
+        assert_eq!(shown(&rt, "state").as_deref(), Some(UNVERIFIED));
+        // Ahora sí, la malla.
+        assert!(host.borrow().subs.iter().any(|s| s.1 == MESH_SOURCE));
+    }
+
+    #[test]
+    fn denied_consent_or_missing_tunnel_keep_the_wizard() {
+        let (mut rt, host) = wizard();
+        tap(&mut rt, "setup-continue");
+        let l = calls(&host, platform::LAUNCH);
+        rt.call_result(l[0].0, CallResult::Ok(Vec::new()));
+        result(&mut rt, &host, LAUNCH_CONSENT, platform::RESULT_CANCELED);
+        assert_eq!(toasts(&host), vec![NEEDS_CONSENT.to_string()]);
+        assert!(calls(&host, action::SET_MODE).is_empty());
+
+        // Otro nombre no es nuestro.
+        result(&mut rt, &host, "otro", platform::RESULT_OK);
+        assert!(calls(&host, action::SET_MODE).is_empty());
+
+        // Sin túnel que abra el consentimiento.
+        tap(&mut rt, "setup-continue");
+        let l = calls(&host, platform::LAUNCH);
+        assert_eq!(l.len(), 2);
+        rt.call_result(l[1].0, CallResult::Unavailable);
+        assert_eq!(
+            toasts(&host).last().map(String::as_str),
+            Some(TUNNEL_MISSING)
+        );
+
+        // Concedido, pero el túnel no contesta o sigue sin consentimiento.
+        tap(&mut rt, "setup-continue");
+        let l = calls(&host, platform::LAUNCH);
+        rt.call_result(l[2].0, CallResult::Ok(Vec::new()));
+        result(&mut rt, &host, LAUNCH_CONSENT, platform::RESULT_OK);
+        let set = calls(&host, action::SET_MODE);
+        rt.call_result(set[0].0, CallResult::Unavailable);
+        assert_eq!(
+            toasts(&host).last().map(String::as_str),
+            Some(TUNNEL_MISSING)
+        );
+        tap(&mut rt, "setup-continue");
+        let l = calls(&host, platform::LAUNCH);
+        rt.call_result(l[3].0, CallResult::Ok(Vec::new()));
+        result(&mut rt, &host, LAUNCH_CONSENT, platform::RESULT_OK);
+        let set = calls(&host, action::SET_MODE);
+        rt.call_result(set[1].0, int(RESULT_NEEDS_CONSENT));
+        assert_eq!(
+            toasts(&host).last().map(String::as_str),
+            Some(NEEDS_CONSENT)
+        );
+        assert!(calls(&host, action::SETUP_DONE).is_empty());
+        assert!(rt.tree().find_by_tag("setup-title").is_some());
+    }
+
+    #[test]
+    fn ok_finishes_without_a_toast() {
+        let (mut rt, host) = wizard();
+        tap(&mut rt, "setup-continue");
+        let l = calls(&host, platform::LAUNCH);
+        rt.call_result(l[0].0, CallResult::Ok(Vec::new()));
+        result(&mut rt, &host, LAUNCH_CONSENT, platform::RESULT_OK);
+        let set = calls(&host, action::SET_MODE);
+        assert_eq!(set[0].1, vec![MODE_TOR as u8]);
+        rt.call_result(set[0].0, int(RESULT_OK));
+        assert!(toasts(&host).is_empty());
+        assert_eq!(calls(&host, action::SETUP_DONE).len(), 1);
+        // Un «no» atrasado no vuelve a abrir el asistente.
+        let setup = sub_id(&host, SETUP_SOURCE);
+        rt.platform_event(setup, PlatformEvent::Data(vec![1, 0]));
+        assert!(rt.tree().find_by_tag("setup-title").is_none());
+    }
+
+    /// La app Java vuelve a Tor si el proceso muere con el consentimiento
+    /// delante (`chosenMode` no se guarda); aquí la elección sobrevive.
+    #[test]
+    fn the_choice_survives_recreation_and_process_death() {
+        let (mut rt, host) = wizard();
+        tap(&mut rt, "setup-local");
+        tap(&mut rt, "setup-continue");
+        let saved = rt.save().expect("estado");
+        drop((rt, host));
+        let (mut rt, host) = start_setup(Some(&saved));
+        let setup = sub_id(&host, SETUP_SOURCE);
+        rt.platform_event(setup, PlatformEvent::Data(vec![1, 0]));
+        assert!(checked(&rt, "setup-local"));
+        // El resultado llega al proceso nuevo.
+        result(&mut rt, &host, LAUNCH_CONSENT, platform::RESULT_OK);
+        assert_eq!(calls(&host, action::SET_MODE)[0].1, vec![MODE_LOCAL as u8]);
+    }
+
+    #[test]
+    fn saved_state_of_version_one_still_restores_the_dialog() {
+        let mut v1 = vec![1];
+        v1.extend_from_slice(&MODE_VPN.to_le_bytes());
+        assert_eq!(decode_saved(Some(&v1)), (Some(MODE_VPN), MODE_TOR));
+        assert_eq!(decode_saved(Some(&[2, 0, 0, 0, 0, 0, 9])), (None, MODE_TOR));
+        assert_eq!(
+            decode_saved(encode_saved(Some(MODE_BLOCK), MODE_LOCAL).as_deref()),
+            (Some(MODE_BLOCK), MODE_LOCAL)
+        );
+        assert_eq!(decode_saved(Some(&[3])), (None, MODE_TOR));
+    }
+
+    #[test]
+    fn the_wizard_is_a_selectable_group_with_headings() {
+        let (rt, _host) = wizard();
+        let tree = rt.tree();
+        let modes = tree.find_by_tag("setup-modes").unwrap();
+        assert!(tree.props(modes).unwrap().selectable_group);
+        for t in ["setup-title", "setup-choose"] {
+            assert!(
+                tree.props(tree.find_by_tag(t).unwrap()).unwrap().heading,
+                "{t}"
+            );
+        }
+    }
+
+    // Malla local.
+
+    fn mesh_bytes(launchable: bool, c: Option<(u32, u32, u32, i64, bool)>) -> Vec<u8> {
+        let mut b = vec![1, u8::from(launchable)];
+        match c {
+            None => b.push(0),
+            Some((contacts, own, relay, bytes, relaying)) => {
+                b.push(1);
+                for v in [contacts, own, relay] {
+                    b.extend_from_slice(&v.to_le_bytes());
+                }
+                b.extend_from_slice(&bytes.to_le_bytes());
+                b.push(u8::from(relaying));
+            }
+        }
+        b
+    }
+
+    fn formatted(text: &str) -> Vec<u8> {
+        let mut b = vec![1, 1, 0];
+        b.extend_from_slice(&(text.len() as u16).to_le_bytes());
+        b.extend_from_slice(text.as_bytes());
+        b
+    }
+
+    #[test]
+    fn mesh_section_follows_mesh_section_java() {
+        let (mut rt, _sub, host) = start_with(None);
+        assert_eq!(
+            shown(&rt, "mesh-summary").as_deref(),
+            Some(MESH_UNAVAILABLE)
+        );
+        let open = rt.tree().find_by_tag("mesh-open").unwrap();
+        assert!(!rt.tree().props(open).unwrap().enabled);
+
+        let mesh = sub_id(&host, MESH_SOURCE);
+        rt.platform_event(
+            mesh,
+            PlatformEvent::Data(mesh_bytes(true, Some((2, 3, 1, 2048, true)))),
+        );
+        // Sin el tamaño de Android todavía no se afirma nada.
+        assert_eq!(
+            shown(&rt, "mesh-summary").as_deref(),
+            Some(MESH_UNAVAILABLE)
+        );
+        let fmt = sub_id(&host, platform::FORMAT);
+        assert_eq!(
+            host.borrow()
+                .subs
+                .iter()
+                .filter(|s| s.1 == platform::FORMAT)
+                .count(),
+            1
+        );
+        rt.platform_event(fmt, PlatformEvent::Data(formatted("2,0 kB")));
+        assert_eq!(
+            shown(&rt, "mesh-summary").as_deref(),
+            Some(
+                "2 contactos verificados. Cola: 3 propios, 1 de otros (2,0 kB). Reenvío para otros: activado."
+            )
+        );
+        let open = rt.tree().find_by_tag("mesh-open").unwrap();
+        assert!(rt.tree().props(open).unwrap().enabled);
+        tap(&mut rt, "mesh-open");
+        assert_eq!(calls(&host, action::OPEN_MESH).len(), 1);
+
+        // Servicio perdido.
+        rt.platform_event(mesh, PlatformEvent::Data(mesh_bytes(true, None)));
+        assert_eq!(
+            shown(&rt, "mesh-summary").as_deref(),
+            Some(MESH_UNAVAILABLE)
+        );
+        // Sin app de mensajes: el botón no hace nada.
+        rt.platform_event(mesh, PlatformEvent::Data(mesh_bytes(false, None)));
+        tap(&mut rt, "mesh-open");
+        assert_eq!(calls(&host, action::OPEN_MESH).len(), 1);
+    }
+
+    #[test]
+    fn mesh_decode_rejects_garbage() {
+        assert_eq!(MeshInfo::decode(&[1, 2, 0]), None);
+        assert_eq!(MeshInfo::decode(&[2, 1, 0]), None);
+        assert_eq!(MeshInfo::decode(&[1, 1, 1, 0]), None);
+        let mut b = mesh_bytes(true, Some((1, 1, 1, 1, true)));
+        *b.last_mut().unwrap() = 2;
+        assert_eq!(MeshInfo::decode(&b), None);
+        assert_eq!(
+            mesh_summary(
+                &MeshCounts {
+                    contacts: 0,
+                    own: 0,
+                    relay: 0,
+                    bytes: 0,
+                    relaying: false
+                },
+                "0 B"
+            ),
+            "0 contactos verificados. Cola: 0 propios, 0 de otros (0 B). Reenvío para otros: desactivado."
+        );
     }
 }

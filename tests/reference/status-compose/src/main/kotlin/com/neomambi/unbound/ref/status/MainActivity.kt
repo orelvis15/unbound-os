@@ -37,6 +37,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,7 +60,7 @@ import com.neomambi.unbound.common.IUnboundTunnel
 import com.neomambi.unbound.common.TunnelStatus
 import com.neomambi.unbound.common.Unbound
 
-/** Variante A de APP-1 y APP-6: misma pantalla que rust/apps/settings. */
+/** Variante A de APP-1, APP-6 y APP-8: misma pantalla que rust/apps/settings. */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -67,7 +68,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) {
                 Surface(color = MaterialTheme.colorScheme.surface) {
-                    StatusScreen()
+                    SettingsApp()
                 }
             }
         }
@@ -98,6 +99,35 @@ private const val IMPORT_BAD_SIGNATURE = "Firma no válida: no se importó nada.
 private const val IMPORT_EXPIRED = "Configuración vencida o reloj incorrecto."
 private const val IMPORT_INVALID = "Archivo no válido."
 
+private const val SETUP_TITLE = "Bienvenido a Unbound OS"
+private const val SETUP_INTRO = "Este teléfono arranca bloqueado: ninguna aplicación sale a Internet hasta que " +
+    "elijas cómo protegerla y la conexión se verifique."
+private const val SETUP_CHOOSE = "Elige cómo salir a Internet"
+private const val SETUP_LIMITS = "Límites: las llamadas, SMS y el módem quedan fuera del túnel. El operador ve que " +
+    "usas un túnel, cuándo y cuánto. Iniciar sesión en una cuenta con tu identidad anula el anonimato."
+private const val SETUP_CONTINUE = "Continuar"
+private const val NEEDS_CONSENT = "Hace falta autorizar la VPN de Unbound."
+private const val MESH_TITLE = "Malla local"
+private const val MESH_OPEN = "Abrir mensajes locales"
+private const val MESH_UNAVAILABLE = "Servicio de malla no disponible."
+
+/** Modos del asistente y su descripción, como activity_setup.xml. */
+private val SETUP_MODES = listOf(
+    Triple(
+        IUnboundTunnel.MODE_TOR,
+        "setup-tor",
+        "Mayor anonimato: el destino no ve tu dirección y la red no ve el destino. Más lento. Solo TCP: " +
+            "las videollamadas y algunas apps pueden fallar.",
+    ),
+    Triple(
+        IUnboundTunnel.MODE_VPN,
+        "setup-vpn",
+        "Más velocidad y compatibilidad. El proveedor VPN ve tu dirección y los destinos. Requiere importar " +
+            "una configuración firmada.",
+    ),
+    Triple(IUnboundTunnel.MODE_LOCAL, "setup-local", "Sin Internet. Solo mensajes con teléfonos cercanos."),
+)
+
 /** Orden de las opciones, como en la app Java. */
 private val MODES = listOf(
     IUnboundTunnel.MODE_TOR to "mode-tor",
@@ -111,6 +141,106 @@ private fun modeName(mode: Int) = when (mode) {
     2 -> "VPN rápida (WireGuard)"
     3 -> "Solo malla"
     else -> "Bloquear todo"
+}
+
+/** Asistente la primera vez (misma preferencia que la app Java) y después Ajustes. */
+@Composable
+fun SettingsApp() {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("ui", android.content.Context.MODE_PRIVATE) }
+    var setupDone by remember { mutableStateOf(prefs.getBoolean("setup_done", false)) }
+    if (setupDone) {
+        StatusScreen()
+    } else {
+        SetupScreen {
+            prefs.edit().putBoolean("setup_done", true).apply()
+            setupDone = true
+        }
+    }
+}
+
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+private fun SetupScreen(onDone: () -> Unit) {
+    val context = LocalContext.current
+    // La elección sobrevive a la rotación y a la muerte del proceso con el
+    // consentimiento delante.
+    var choice by rememberSaveable { mutableIntStateOf(IUnboundTunnel.MODE_TOR) }
+    var consenting by remember { mutableStateOf(false) }
+    val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        consenting = false
+        if (r.resultCode == android.app.Activity.RESULT_OK) {
+            val mode = choice
+            TunnelCalls.call(context, { s -> s.setMode(mode, s.requestModeChangeNonce()) }) { code ->
+                when (code) {
+                    null -> Toast.makeText(context, TUNNEL_MISSING, Toast.LENGTH_LONG).show()
+                    IUnboundTunnel.RESULT_NEEDS_CONSENT ->
+                        Toast.makeText(context, NEEDS_CONSENT, Toast.LENGTH_LONG).show()
+                    IUnboundTunnel.RESULT_NOT_CONFIGURED -> {
+                        Toast.makeText(context, NOT_CONFIGURED, Toast.LENGTH_LONG).show()
+                        onDone()
+                    }
+                    else -> onDone()
+                }
+            }
+        } else {
+            Toast.makeText(context, NEEDS_CONSENT, Toast.LENGTH_LONG).show()
+        }
+    }
+    Column(
+        modifier = Modifier
+            .safeDrawingPadding()
+            .semantics { testTagsAsResourceId = true }
+            .fillMaxSize()
+            .padding(24.dp)
+            .verticalScroll(rememberScrollState()),
+    ) {
+        Text(
+            SETUP_TITLE,
+            style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.semantics { heading() }.testTag("setup-title"),
+        )
+        Text(
+            SETUP_INTRO,
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.padding(top = 12.dp).testTag("setup-intro"),
+        )
+        Text(
+            SETUP_CHOOSE,
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.padding(top = 24.dp, bottom = 8.dp).semantics { heading() }.testTag("setup-choose"),
+        )
+        Column(Modifier.selectableGroup().testTag("setup-modes")) {
+            for ((mode, tag, desc) in SETUP_MODES) {
+                ModeOption(tag, modeName(mode), choice == mode) { choice = mode }
+                // Debajo de la etiqueta, como el TextView con paddingStart de la app Java.
+                Text(
+                    desc,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(start = 48.dp, bottom = 8.dp).testTag("$tag-desc"),
+                )
+            }
+        }
+        Text(
+            SETUP_LIMITS,
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.padding(top = 16.dp).testTag("setup-limits"),
+        )
+        Button(
+            onClick = {
+                if (!consenting) {
+                    consenting = true
+                    runCatching {
+                        consent.launch(Intent(Unbound.ACTION_VPN_CONSENT).setPackage(Unbound.PKG_TUNNEL))
+                    }.onFailure {
+                        consenting = false
+                        Toast.makeText(context, TUNNEL_MISSING, Toast.LENGTH_LONG).show()
+                    }
+                }
+            },
+            modifier = Modifier.fillMaxWidth().padding(top = 24.dp).testTag("setup-continue"),
+        ) { Text(SETUP_CONTINUE) }
+    }
 }
 
 @OptIn(ExperimentalComposeUiApi::class)
@@ -134,6 +264,12 @@ fun StatusScreen() {
         val l = TunnelLink(context.applicationContext) { link = it }
         l.open()
         onStopOrDispose { l.close() }
+    }
+    var mesh by remember { mutableStateOf<MeshCounts?>(null) }
+    LifecycleStartEffect(Unit) {
+        val m = MeshLink(context.applicationContext) { mesh = it }
+        m.open()
+        onStopOrDispose { m.close() }
     }
     val title = MaterialTheme.typography.titleLarge
     Column(
@@ -224,6 +360,25 @@ fun StatusScreen() {
                 )
             }
         }
+        // Malla local: independiente del túnel, como en la app Java.
+        Text(MESH_TITLE, style = title, modifier = Modifier.padding(top = 24.dp, bottom = 8.dp).semantics { heading() })
+        val m = mesh
+        Body(
+            "mesh-summary",
+            if (m == null) {
+                MESH_UNAVAILABLE
+            } else {
+                "${m.contacts} contactos verificados. Cola: ${m.own} propios, ${m.relay} de otros " +
+                    "(${Formatter.formatShortFileSize(context, m.bytes)}). " +
+                    "Reenvío para otros: ${if (m.relaying) "activado" else "desactivado"}."
+            },
+        )
+        val meshIntent = remember { context.packageManager.getLaunchIntentForPackage(Unbound.PKG_MESH) }
+        Button(
+            onClick = { meshIntent?.let { startOrIgnore(context, it) } },
+            enabled = meshIntent != null,
+            modifier = Modifier.testTag("mesh-open"),
+        ) { Text(MESH_OPEN) }
         pending?.let { mode ->
             AlertDialog(
                 onDismissRequest = { pending = null },

@@ -114,12 +114,9 @@ def main() -> int:
             return 2
     dev.sh(f"pm enable {TUNNEL}", check=False)
     # La pantalla Java abre el asistente la primera vez: se marca como hecho.
-    dev.sh(
-        f"run-as {java.package} sh -c 'mkdir -p shared_prefs && printf "
-        "\"<?xml version=\\\"1.0\\\" encoding=\\\"utf-8\\\" standalone=\\\"yes\\\" ?>"
-        "<map><boolean name=\\\"setup_done\\\" value=\\\"true\\\" /></map>\" > shared_prefs/ui.xml'",
-        check=False,
-    )
+    # Las tres variantes abren el asistente la primera vez: se marca como hecho.
+    for _v in VARIANTS["status"].values():
+        dev.set_setup_done(_v.package, True)
     dev.rotate(0)
 
     print("== 1. paridad con la pantalla Java")

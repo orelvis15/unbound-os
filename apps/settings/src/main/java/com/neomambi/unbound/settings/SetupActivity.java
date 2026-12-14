@@ -22,6 +22,11 @@ public final class SetupActivity extends Activity implements TunnelClient.Callba
     private TunnelClient client;
     private int chosenMode = IUnboundTunnel.MODE_TOR;
     private boolean pendingApply;
+    /**
+     * El consentimiento está abierto: un segundo toque en «Continuar» antes de
+     * que se muestre abriría otra petición (y otro aviso al rechazarlas).
+     */
+    private boolean consenting;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -31,6 +36,9 @@ public final class SetupActivity extends Activity implements TunnelClient.Callba
         client.bind();
         RadioGroup modes = findViewById(R.id.setup_modes);
         findViewById(R.id.setup_continue).setOnClickListener(v -> {
+            if (consenting) {
+                return;
+            }
             int id = modes.getCheckedRadioButtonId();
             if (id == R.id.setup_vpn) {
                 chosenMode = IUnboundTunnel.MODE_VPN;
@@ -40,8 +48,10 @@ public final class SetupActivity extends Activity implements TunnelClient.Callba
                 chosenMode = IUnboundTunnel.MODE_TOR;
             }
             try {
+                consenting = true;
                 startActivityForResult(TunnelClient.consentIntent(), REQ_CONSENT);
             } catch (ActivityNotFoundException | SecurityException e) {
+                consenting = false;
                 Toast.makeText(this, R.string.tunnel_missing, Toast.LENGTH_LONG).show();
             }
         });
@@ -52,6 +62,7 @@ public final class SetupActivity extends Activity implements TunnelClient.Callba
         if (requestCode != REQ_CONSENT) {
             return;
         }
+        consenting = false;
         if (resultCode != RESULT_OK) {
             Toast.makeText(this, R.string.needs_consent, Toast.LENGTH_LONG).show();
             return;
