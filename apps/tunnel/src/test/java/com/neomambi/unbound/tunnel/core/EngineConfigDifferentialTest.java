@@ -42,6 +42,19 @@ public class EngineConfigDifferentialTest {
                 Fuzz.textOrNull(r, 44));
     }
 
+    /** Direcciones del túnel: las de referencia, unas al azar válidas o cadenas cualesquiera y nulls. */
+    static TunAddresses tun(Random r) {
+        switch (r.nextInt(3)) {
+            case 0:
+                return TunAddresses.FIXED;
+            case 1:
+                return TunAddresses.random(r);
+            default:
+                return new TunAddresses(Fuzz.textOrNull(r, 16), Fuzz.textOrNull(r, 16),
+                        Fuzz.textOrNull(r, 16), Fuzz.textOrNull(r, 16));
+        }
+    }
+
     private static void same(String where, String java, String rust) {
         assertEquals(where, java, rust);
         if (java != null) {
@@ -64,8 +77,9 @@ public class EngineConfigDifferentialTest {
             List<String> bridges = Fuzz.list(r, 4);
             boolean use = r.nextBoolean();
             boolean low = r.nextBoolean();
-            same("caso " + i, EngineConfig.tor(g, state, cache, bridges, use, low),
-                    NativeEngineConfig.tor(g, state, cache, bridges, use, low));
+            TunAddresses t = tun(r);
+            same("caso " + i, EngineConfig.tor(g, state, cache, bridges, use, low, t),
+                    NativeEngineConfig.tor(g, state, cache, bridges, use, low, t));
         }
     }
 
@@ -79,8 +93,9 @@ public class EngineConfigDifferentialTest {
             String key = Fuzz.textOrNull(r, 44);
             String state = Fuzz.textOrNull(r, 20);
             String cache = Fuzz.textOrNull(r, 20);
-            String java = EngineConfig.vpn(g, p, key, state, cache);
-            same("caso " + i, java, NativeEngineConfig.vpn(g, p, key, state, cache));
+            TunAddresses t = tun(r);
+            String java = EngineConfig.vpn(g, p, key, state, cache, t);
+            same("caso " + i, java, NativeEngineConfig.vpn(g, p, key, state, cache, t));
             if (java != null) {
                 produced++;
             }

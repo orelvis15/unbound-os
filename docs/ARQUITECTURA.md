@@ -8,8 +8,8 @@ pieza está en [ESTADO.md](ESTADO.md).
  │                                                                          │
  │  UnboundSettings ──AIDL IUnboundTunnel──▶ UnboundTunnel (VpnService)      │
  │   asistente, estado,      permiso de       máquina de estados (Java)     │
- │   modo, importación       firma CONTROL    ├─ TUN única 10.111.0.2/32,    │
- │        │                                   │  fd75:6e62:6f75::2/128       │
+ │   modo, importación       firma CONTROL    ├─ TUN única 10.A.B.2/32,      │
+ │        │                                   │  fdXX:…::2/128 (al azar)     │
  │        └──AIDL IUnboundMesh──▶ UnboundMesh │  rutas 0/0 y ::/0, sin bypass│
  │            (mismo permiso)    MeshNode     └─ JNI ─▶ libunboundnet.so     │
  │                               BLE GATT          (Rust: Arti, GotaTun,     │

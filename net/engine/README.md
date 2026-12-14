@@ -82,7 +82,7 @@ un error (`invalid-config:json`).
 | `generation` | Obligatorio, `u64`. Sin él, la generación notificada es `0`. |
 | `mode` | Obligatorio: `"BLOCK"`, `"TOR"` o `"VPN"`, en mayúsculas. Cualquier otro valor → `invalid-config:mode`. |
 | `mtu` | Opcional, 1280–9000 (por defecto 1280). |
-| `tun` | Obligatorio en TOR y VPN. Cuatro direcciones literales, de la familia correcta. `dns_v4`/`dns_v6` son el **resolvedor virtual**: el servicio debe anunciarlos como DNS de la VPN. |
+| `tun` | Obligatorio en TOR y VPN. Cuatro direcciones literales, de la familia correcta. `dns_v4`/`dns_v6` son el **resolvedor virtual**: el servicio debe anunciarlos como DNS de la VPN. Las del ejemplo son las de referencia (pruebas y documentación); el túnel elige unas al azar en cada proceso (`TunAddresses`: ULA `fdXX:XXXX:XXXX::/48` de RFC 4193 y una `10.A.B.0/24` con `A` entre 16 y 254), para que los SYN de DNS sobre TLS que el sistema aún envía hacia ellas cuando la VPN cae no identifiquen Unbound OS ni el teléfono. |
 | `state_dir`, `cache_dir` | Obligatorios en TOR; rutas absolutas. El motor los crea si no existen. |
 | `wireguard` | Obligatorio en VPN. Exactamente **un** par. `endpoint` debe ser una **IP literal** con puerto ≠ 0 (no se resuelven nombres fuera del túnel). `addresses` 1–8 CIDR (se usa la primera de cada familia); `dns` 1–8 direcciones, y debe haber una dirección de la familia del primer DNS (la sonda sale desde ella); el DNS de las apps usa el primero de cada familia; `allowed_ips` no vacío; `verify_dns_name` es un nombre DNS válido. Claves de 32 bytes, la privada distinta de cero. |
 | `tor` | Obligatorio en TOR. `bridges` admite hasta 64 líneas; `isolate_by_uid` vale `true` por defecto; `verify_target` es `host:puerto`. |

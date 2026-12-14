@@ -33,7 +33,7 @@ use jni::sys::{jboolean, jdouble, jint, jlong};
 use jni::{jni_sig, jni_str, Env, EnvUnowned};
 use parking_lot::ReentrantMutex;
 use unbound_config::bundle::{self, Bundle, TrustedKey, VerifyError};
-use unbound_config::engine_config::{self, VpnPeer};
+use unbound_config::engine_config::{self, TunAddrs, VpnPeer};
 use unbound_policy::jlang::{from_modified_utf8, to_modified_utf8, utf16, JavaString};
 use unbound_policy::tunnel::{self, TunnelController};
 use unbound_policy::{cause, procnet, Backoff};
@@ -495,6 +495,25 @@ pub extern "system" fn Java_com_neomambi_unbound_tunnel_core_NativeCore_backoffD
 // ---------------------------------------------------------------------------
 // JSON del motor.
 
+/// `{ipv4, ipv6, dns_v4, dns_v6}` de `NativeEngineConfig.tun`. Java nunca lo
+/// pasa nulo ni corto (antes fallaría con NullPointerException), pero si
+/// llegara así se lanza la misma excepción.
+fn read_tun(env: &mut Env<'_>, arr: &JObjectArray<'_, JString<'_>>) -> Result<TunAddrs> {
+    match read_string_array(env, arr)? {
+        Some(v) if v.len() == 4 => {
+            let mut it = v.into_iter();
+            let mut next = || it.next().flatten();
+            Ok(TunAddrs {
+                ipv4: next(),
+                ipv6: next(),
+                dns_v4: next(),
+                dns_v6: next(),
+            })
+        }
+        _ => Err(null_argument(env)),
+    }
+}
+
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_com_neomambi_unbound_tunnel_core_NativeCore_engineConfigTor<'local>(
     mut env: EnvUnowned<'local>,
@@ -505,11 +524,13 @@ pub extern "system" fn Java_com_neomambi_unbound_tunnel_core_NativeCore_engineCo
     bridges: JObjectArray<'local, JString<'local>>,
     use_bridges: jboolean,
     low_memory: jboolean,
+    tun: JObjectArray<'local, JString<'local>>,
 ) -> JString<'local> {
     env.with_env(|env| -> Result<JString<'local>> {
         let state_dir = read_string(env, &state_dir)?;
         let cache_dir = read_string(env, &cache_dir)?;
         let bridges = read_string_array(env, &bridges)?;
+        let tun = read_tun(env, &tun)?;
         let out = guarded(|| {
             Ok(engine_config::tor(
                 generation,
@@ -518,6 +539,7 @@ pub extern "system" fn Java_com_neomambi_unbound_tunnel_core_NativeCore_engineCo
                 bridges.as_deref(),
                 use_bridges,
                 low_memory,
+                &tun,
             ))
         })?;
         new_opt_string(env, out.as_deref())
@@ -542,8 +564,10 @@ pub extern "system" fn Java_com_neomambi_unbound_tunnel_core_NativeCore_engineCo
     private_key: JString<'local>,
     state_dir: JString<'local>,
     cache_dir: JString<'local>,
+    tun: JObjectArray<'local, JString<'local>>,
 ) -> JString<'local> {
     env.with_env(|env| -> Result<JString<'local>> {
+        let tun = read_tun(env, &tun)?;
         let peer = VpnPeer {
             public_key: read_string(env, &public_key)?,
             preshared_key: read_string(env, &preshared_key)?,
@@ -563,6 +587,7 @@ pub extern "system" fn Java_com_neomambi_unbound_tunnel_core_NativeCore_engineCo
                 private_key.as_deref(),
                 state_dir.as_deref(),
                 cache_dir.as_deref(),
+                &tun,
             ))
         })?;
         let out = zeroize::Zeroizing::new(out);

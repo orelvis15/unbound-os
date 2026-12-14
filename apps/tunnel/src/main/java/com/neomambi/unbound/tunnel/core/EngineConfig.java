@@ -8,11 +8,14 @@ import org.json.JSONObject;
 
 /**
  * Construye la configuración JSON del motor nativo (net/engine/README.md).
- * Las direcciones de la interfaz son internas y fijas en todos los modos; en
- * modo VPN el motor las traduce a las que asigna el proveedor WireGuard.
+ * Las direcciones de la interfaz son internas ({@link TunAddresses}): las
+ * mismas en todos los modos mientras vive el proceso; en modo VPN el motor las
+ * traduce a las que asigna el proveedor WireGuard. Las firmas sin direcciones
+ * usan las de referencia, {@link TunAddresses#FIXED}.
  */
 public final class EngineConfig {
 
+    /** Direcciones de referencia ({@link TunAddresses#FIXED}); el túnel usa unas al azar. */
     public static final String TUN_IPV4 = "10.111.0.2";
     public static final String TUN_IPV6 = "fd75:6e62:6f75::2";
     public static final String TUN_DNS_V4 = "10.111.0.53";
@@ -38,8 +41,14 @@ public final class EngineConfig {
      */
     public static String tor(long generation, String stateDir, String cacheDir,
                              List<String> bridges, boolean useBridges, boolean lowMemory) {
+        return tor(generation, stateDir, cacheDir, bridges, useBridges, lowMemory, TunAddresses.FIXED);
+    }
+
+    public static String tor(long generation, String stateDir, String cacheDir,
+                             List<String> bridges, boolean useBridges, boolean lowMemory,
+                             TunAddresses tun) {
         try {
-            JSONObject o = base(generation, "TOR", TUN_MTU);
+            JSONObject o = base(generation, "TOR", TUN_MTU, tun);
             o.put("low_memory", lowMemory);
             o.put("state_dir", stateDir);
             o.put("cache_dir", cacheDir);
@@ -62,11 +71,16 @@ public final class EngineConfig {
 
     public static String vpn(long generation, ConfigBundle.WireGuardProvider p, String privateKeyB64,
                              String stateDir, String cacheDir) {
+        return vpn(generation, p, privateKeyB64, stateDir, cacheDir, TunAddresses.FIXED);
+    }
+
+    public static String vpn(long generation, ConfigBundle.WireGuardProvider p, String privateKeyB64,
+                             String stateDir, String cacheDir, TunAddresses tun) {
         if (p == null || privateKeyB64 == null) {
             return null;
         }
         try {
-            JSONObject o = base(generation, "VPN", TUN_MTU);
+            JSONObject o = base(generation, "VPN", TUN_MTU, tun);
             o.put("state_dir", stateDir);
             o.put("cache_dir", cacheDir);
             JSONObject wg = new JSONObject();
@@ -88,16 +102,17 @@ public final class EngineConfig {
         }
     }
 
-    private static JSONObject base(long generation, String mode, int mtu) throws JSONException {
+    private static JSONObject base(long generation, String mode, int mtu, TunAddresses t)
+            throws JSONException {
         JSONObject o = new JSONObject();
         o.put("generation", generation);
         o.put("mode", mode);
         o.put("mtu", mtu);
         JSONObject tun = new JSONObject();
-        tun.put("ipv4", TUN_IPV4);
-        tun.put("ipv6", TUN_IPV6);
-        tun.put("dns_v4", TUN_DNS_V4);
-        tun.put("dns_v6", TUN_DNS_V6);
+        tun.put("ipv4", t.ipv4);
+        tun.put("ipv6", t.ipv6);
+        tun.put("dns_v4", t.dnsV4);
+        tun.put("dns_v6", t.dnsV6);
         o.put("tun", tun);
         return o;
     }

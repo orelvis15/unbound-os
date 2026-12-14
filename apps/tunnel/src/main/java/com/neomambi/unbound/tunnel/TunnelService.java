@@ -26,6 +26,7 @@ import com.neomambi.unbound.common.TunnelStatus;
 import com.neomambi.unbound.tunnel.core.ConfigBundle;
 import com.neomambi.unbound.tunnel.core.Core;
 import com.neomambi.unbound.tunnel.core.EngineConfig;
+import com.neomambi.unbound.tunnel.core.TunAddresses;
 import com.neomambi.unbound.tunnel.core.TunnelControl;
 import com.neomambi.unbound.tunnel.core.TunnelController;
 import com.neomambi.unbound.tunnel.engine.EngineCallbacks;
@@ -61,6 +62,12 @@ public final class TunnelService extends VpnService {
     private static volatile TunnelService instance;
 
     private final SecureRandom random = new SecureRandom();
+    /**
+     * Direcciones internas de la interfaz, al azar en cada proceso: si la VPN
+     * cae de golpe, los SYN de DNS sobre TLS del sistema hacia ellas no dicen
+     * ni que es Unbound OS ni qué teléfono es (ver {@link TunAddresses}).
+     */
+    private final TunAddresses addresses = TunAddresses.random(random);
 
     private HandlerThread thread;
     private Handler handler;
@@ -109,18 +116,11 @@ public final class TunnelService extends VpnService {
             controller.start(policy.mode(), underlying != null);
         });
         registerNetworkCallback();
-    }
-
-    @Override
-    public int onStartCommand(Intent intent, int flags, int startId) {
-        startForegroundCompat();
-        return START_STICKY;
-    }
         // Vigía en otro proceso: rearranca el túnel si este proceso muere
         // sin pararse (GuardService explica por qué hace falta).
         bindService(new Intent(this, GuardService.class), guardConnection, BIND_AUTO_CREATE);
+    }
 
-    @Override
     /** Ficha cuya muerte vigila GuardService. */
     private final Binder guardToken = new Binder();
     private IBinder guard;
@@ -139,6 +139,13 @@ public final class TunnelService extends VpnService {
         }
     };
 
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        startForegroundCompat();
+        return START_STICKY;
+    }
+
+    @Override
     public void onRevoke() {
         handler.post(() -> {
             controller.onRevoked();
@@ -150,13 +157,6 @@ public final class TunnelService extends VpnService {
     @Override
     public void onDestroy() {
         instance = null;
-        try {
-            connectivity.unregisterNetworkCallback(networkCallback);
-        } catch (IllegalArgumentException ignored) {
-            // no registrado
-        }
-        handler.post(() -> {
-            controller.onRevoked();
         // Parada normal: que el vigía no la tome por una muerte.
         GuardService.release(guard);
         try {
@@ -164,6 +164,13 @@ public final class TunnelService extends VpnService {
         } catch (IllegalArgumentException ignored) {
             // no vinculado
         }
+        try {
+            connectivity.unregisterNetworkCallback(networkCallback);
+        } catch (IllegalArgumentException ignored) {
+            // no registrado
+        }
+        handler.post(() -> {
+            controller.onRevoked();
             closeTun();
             // Lo último que oyen los suscriptores: el servicio está parado.
             StatusListeners.broadcast(ControlService.stoppedStatus(this));
@@ -331,10 +338,10 @@ public final class TunnelService extends VpnService {
             b.setMetered(false);
         }
         try {
-            b.addAddress(EngineConfig.TUN_IPV4, 32);
-            b.addAddress(EngineConfig.TUN_IPV6, 128);
-            b.addDnsServer(EngineConfig.TUN_DNS_V4);
-            b.addDnsServer(EngineConfig.TUN_DNS_V6);
+            b.addAddress(addresses.ipv4, 32);
+            b.addAddress(addresses.ipv6, 128);
+            b.addDnsServer(addresses.dnsV4);
+            b.addDnsServer(addresses.dnsV6);
             b.setMtu(EngineConfig.TUN_MTU);
             // Rutas completas para ambas familias: si la familia no tiene
             // salida, el motor la descarta (§5.1 punto 3). Sin bypass ni
@@ -379,7 +386,7 @@ public final class TunnelService extends VpnService {
             boolean lowMemory = DeviceProfile.lowMemory(this);
             Log.i(TAG, "perfil " + (lowMemory ? "lite" : "normal") + " gen=" + generation);
             return Core.torConfig(generation, torState.getAbsolutePath(), torCache.getAbsolutePath(),
-                    bridges, useBridges, lowMemory);
+                    bridges, useBridges, lowMemory, addresses);
         }
         if (mode == TunnelController.MODE_VPN) {
             ConfigBundle bundle = transports.current();
@@ -388,7 +395,7 @@ public final class TunnelService extends VpnService {
             }
             ConfigBundle.WireGuardProvider p = bundle.wireguard.get(0);
             return Core.vpnConfig(generation, p, transports.privateKeyFor(p),
-                    vpnState.getAbsolutePath(), torCache.getAbsolutePath());
+                    vpnState.getAbsolutePath(), torCache.getAbsolutePath(), addresses);
         }
         return null;
     }

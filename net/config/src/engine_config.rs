@@ -2,9 +2,9 @@
 //!
 //! El texto sale igual que en la JVM, octeto a octeto: mismas claves, mismos
 //! tipos y el orden de iteración del `HashMap` de `JSONObject` (ver
-//! [`crate::json`]). Las direcciones de la interfaz son internas y fijas en
-//! todos los modos; en modo VPN el motor las traduce a las que asigna el
-//! proveedor WireGuard.
+//! [`crate::json`]). Las direcciones de la interfaz son internas
+//! ([`TunAddrs`], al azar en cada proceso del túnel); en modo VPN el motor las
+//! traduce a las que asigna el proveedor WireGuard.
 //!
 //! Los `Option` reproducen los `null` que Java admite: `put(clave, null)`
 //! omite la clave, un elemento `null` de una lista se escribe como `null` y
@@ -15,7 +15,7 @@ use unbound_policy::jlang::{utf16, JavaString};
 use crate::jnum::JNumber;
 use crate::json::{JsonArray, JsonObject, Value};
 
-/// `EngineConfig.TUN_IPV4`.
+/// `EngineConfig.TUN_IPV4`: dirección de referencia ([`TunAddrs::fixed`]).
 pub const TUN_IPV4: &str = "10.111.0.2";
 /// `EngineConfig.TUN_IPV6`.
 pub const TUN_IPV6: &str = "fd75:6e62:6f75::2";
@@ -29,6 +29,32 @@ pub const TUN_MTU: i32 = 1280;
 pub const TOR_VERIFY_TARGET: &str = "check.torproject.org:443";
 /// `EngineConfig.VPN_VERIFY_NAME`.
 pub const VPN_VERIFY_NAME: &str = "example.com";
+
+/// `TunAddresses`: direcciones internas de la interfaz. `None` es el `null`
+/// de Java, que omite la clave en el JSON.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TunAddrs {
+    /// `ipv4`.
+    pub ipv4: Option<JavaString>,
+    /// `ipv6`.
+    pub ipv6: Option<JavaString>,
+    /// `dnsV4`.
+    pub dns_v4: Option<JavaString>,
+    /// `dnsV6`.
+    pub dns_v6: Option<JavaString>,
+}
+
+impl TunAddrs {
+    /// `TunAddresses.FIXED`: las de referencia.
+    pub fn fixed() -> TunAddrs {
+        TunAddrs {
+            ipv4: Some(utf16(TUN_IPV4)),
+            ipv6: Some(utf16(TUN_IPV6)),
+            dns_v4: Some(utf16(TUN_DNS_V4)),
+            dns_v6: Some(utf16(TUN_DNS_V6)),
+        }
+    }
+}
 
 /// Lista de cadenas que en Java puede ser `null` o tener elementos `null`.
 pub type JavaList = Option<Vec<Option<JavaString>>>;
@@ -70,21 +96,21 @@ fn array(list: &JavaList) -> Value {
     ))
 }
 
-fn base(generation: i64, mode: &str) -> JsonObject {
+fn base(generation: i64, mode: &str, t: &TunAddrs) -> JsonObject {
     let mut o = JsonObject::new();
     o.put("generation", Some(Value::Num(JNumber::Long(generation))));
     o.put("mode", s(mode));
     o.put("mtu", Some(Value::Num(JNumber::Int(TUN_MTU))));
     let mut tun = JsonObject::new();
-    tun.put("ipv4", s(TUN_IPV4));
-    tun.put("ipv6", s(TUN_IPV6));
-    tun.put("dns_v4", s(TUN_DNS_V4));
-    tun.put("dns_v6", s(TUN_DNS_V6));
+    tun.put("ipv4", opt_str(t.ipv4.as_deref()));
+    tun.put("ipv6", opt_str(t.ipv6.as_deref()));
+    tun.put("dns_v4", opt_str(t.dns_v4.as_deref()));
+    tun.put("dns_v6", opt_str(t.dns_v6.as_deref()));
     o.put("tun", Some(Value::Object(tun)));
     o
 }
 
-/// `EngineConfig.tor(generation, stateDir, cacheDir, bridges, useBridges, lowMemory)`.
+/// `EngineConfig.tor(generation, stateDir, cacheDir, bridges, useBridges, lowMemory, tun)`.
 /// `None` equivale al `null` de Java (`toString()` que falla).
 pub fn tor(
     generation: i64,
@@ -93,8 +119,9 @@ pub fn tor(
     bridges: Option<&[Option<JavaString>]>,
     use_bridges: bool,
     low_memory: bool,
+    tun: &TunAddrs,
 ) -> Option<JavaString> {
-    let mut o = base(generation, "TOR");
+    let mut o = base(generation, "TOR", tun);
     o.put("low_memory", Some(Value::Bool(low_memory)));
     o.put("state_dir", opt_str(state_dir));
     o.put("cache_dir", opt_str(cache_dir));
@@ -114,16 +141,17 @@ pub fn tor(
     o.to_java_string().ok()
 }
 
-/// `EngineConfig.vpn(generation, provider, privateKeyB64, stateDir, cacheDir)`.
+/// `EngineConfig.vpn(generation, provider, privateKeyB64, stateDir, cacheDir, tun)`.
 pub fn vpn(
     generation: i64,
     peer: Option<&VpnPeer>,
     private_key: Option<&[u16]>,
     state_dir: Option<&[u16]>,
     cache_dir: Option<&[u16]>,
+    tun: &TunAddrs,
 ) -> Option<JavaString> {
     let (p, private_key) = (peer?, private_key?);
-    let mut o = base(generation, "VPN");
+    let mut o = base(generation, "VPN", tun);
     o.put("state_dir", opt_str(state_dir));
     o.put("cache_dir", opt_str(cache_dir));
     let mut wg = JsonObject::new();
@@ -171,6 +199,7 @@ mod tests {
                 Some(&b),
                 use_bridges,
                 low_memory,
+                &TunAddrs::fixed(),
             )
             .unwrap(),
         )
@@ -237,11 +266,26 @@ mod tests {
     }
 
     #[test]
+    fn other_addresses_reach_the_engine_and_null_ones_are_omitted() {
+        let t = TunAddrs {
+            ipv4: Some(utf16("10.200.7.2")),
+            ipv6: Some(utf16("fd3a:9c:e1f0::2")),
+            dns_v4: Some(utf16("10.200.7.53")),
+            dns_v6: None,
+        };
+        let text = lossy(&tor(1, None, None, None, false, false, &t).unwrap());
+        assert!(text.contains(
+            r#""tun":{"ipv4":"10.200.7.2","ipv6":"fd3a:9c:e1f0::2","dns_v4":"10.200.7.53"}"#
+        ));
+    }
+
+    #[test]
     fn vpn_requires_provider_and_key() {
         let p = VpnPeer::default();
-        assert!(vpn(1, None, Some(&utf16("k")), None, None).is_none());
-        assert!(vpn(1, Some(&p), None, None, None).is_none());
-        let t = lossy(&vpn(1, Some(&p), Some(&utf16("k")), None, None).unwrap());
+        let f = TunAddrs::fixed();
+        assert!(vpn(1, None, Some(&utf16("k")), None, None, &f).is_none());
+        assert!(vpn(1, Some(&p), None, None, None, &f).is_none());
+        let t = lossy(&vpn(1, Some(&p), Some(&utf16("k")), None, None, &f).unwrap());
         assert!(!t.contains("state_dir"));
         assert!(t.contains(r#""preshared_key":null"#));
         assert!(!t.contains("public_key"));

@@ -49,17 +49,18 @@ public final class Core {
     }
 
     public static String torConfig(long generation, String stateDir, String cacheDir,
-                                   List<String> bridges, boolean useBridges, boolean lowMemory) {
+                                   List<String> bridges, boolean useBridges, boolean lowMemory,
+                                   TunAddresses tun) {
         return nativeActive()
-                ? NativeEngineConfig.tor(generation, stateDir, cacheDir, bridges, useBridges, lowMemory)
-                : EngineConfig.tor(generation, stateDir, cacheDir, bridges, useBridges, lowMemory);
+                ? NativeEngineConfig.tor(generation, stateDir, cacheDir, bridges, useBridges, lowMemory, tun)
+                : EngineConfig.tor(generation, stateDir, cacheDir, bridges, useBridges, lowMemory, tun);
     }
 
     public static String vpnConfig(long generation, ConfigBundle.WireGuardProvider p, String privateKeyB64,
-                                   String stateDir, String cacheDir) {
+                                   String stateDir, String cacheDir, TunAddresses tun) {
         return nativeActive()
-                ? NativeEngineConfig.vpn(generation, p, privateKeyB64, stateDir, cacheDir)
-                : EngineConfig.vpn(generation, p, privateKeyB64, stateDir, cacheDir);
+                ? NativeEngineConfig.vpn(generation, p, privateKeyB64, stateDir, cacheDir, tun)
+                : EngineConfig.vpn(generation, p, privateKeyB64, stateDir, cacheDir, tun);
     }
 
     public static int procNetLookup(int ipProtocol, InetAddress local, int localPort,

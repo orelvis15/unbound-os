@@ -639,3 +639,54 @@ fn a_skewed_clock_is_reported_instead_of_the_timeout() {
         .all(|(_, s, c)| *s != State::ReadyTor && c != "bootstrap-timeout"));
     h.stop();
 }
+
+/// El túnel elige sus direcciones al azar en cada proceso (`TunAddresses`):
+/// el DNS virtual responde en las que diga la configuración, en las dos
+/// familias, y no en las de referencia.
+#[test]
+fn virtual_dns_follows_the_configured_addresses() {
+    let rec = Recorder::new();
+    let tor = Arc::new(FakeTor::default());
+    tor.released.store(true, Ordering::SeqCst);
+    let (io, peer) = MemoryIo::pair();
+    let cfg = tor_cfg(3, "", true).replace(
+        tun_json(),
+        r#"{"ipv4":"10.200.7.2","ipv6":"fd3a:9c:e1f0::2","dns_v4":"10.200.7.53","dns_v6":"fd3a:9c:e1f0::53"}"#,
+    );
+    let opts = StartOptions {
+        gate: Arc::new(GenerationGate::new()),
+        tor_factory: Arc::new(Factory(tor.clone())),
+    };
+    let h = start(io, &cfg, callbacks(&rec), opts).unwrap();
+    assert!(rec
+        .wait_state(State::ReadyTor, Duration::from_secs(5))
+        .is_some());
+
+    // Las de referencia ya no son el resolvedor: la consulta no tiene respuesta.
+    peer.send(dns_query(
+        "10.200.7.2:5353",
+        "10.111.0.53:53",
+        1,
+        "example.com",
+        dns::TYPE_A,
+    ));
+    assert!(peer.recv_timeout(Duration::from_millis(500)).is_none());
+
+    for (src, dns_addr) in [
+        ("10.200.7.2:5353", "10.200.7.53:53"),
+        ("[fd3a:9c:e1f0::2]:5353", "[fd3a:9c:e1f0::53]:53"),
+    ] {
+        peer.send(dns_query(src, dns_addr, 2, "example.com", dns::TYPE_A));
+        let resp = peer
+            .recv_timeout(Duration::from_secs(2))
+            .unwrap_or_else(|| panic!("sin respuesta de {dns_addr}"));
+        let v = wire::parse_udp(&resp).unwrap();
+        assert_eq!(v.src, dns_addr.parse::<SocketAddr>().unwrap());
+        assert_eq!(v.dst, src.parse::<SocketAddr>().unwrap());
+        assert_eq!(
+            a_record(v.payload).expect("registro A").octets()[0..2],
+            [198, 18]
+        );
+    }
+    h.stop();
+}

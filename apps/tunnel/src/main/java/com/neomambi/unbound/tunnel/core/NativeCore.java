@@ -78,14 +78,16 @@ final class NativeCore {
     // Espera exponencial: espera del intento {@code attempt} (desde 0).
     static native long backoffDelay(int attempt, double random);
 
-    // JSON del motor.
+    // JSON del motor. {@code tun}: {ipv4, ipv6, dns_v4, dns_v6} de la interfaz.
     static native String engineConfigTor(long generation, String stateDir, String cacheDir,
-                                         String[] bridges, boolean useBridges, boolean lowMemory);
+                                         String[] bridges, boolean useBridges, boolean lowMemory,
+                                         String[] tun);
 
     static native String engineConfigVpn(long generation, boolean hasProvider, String publicKey,
                                          String presharedKey, String endpoint, String[] addresses,
                                          String[] dns, String[] allowedIps, int persistentKeepalive,
-                                         String privateKey, String stateDir, String cacheDir);
+                                         String privateKey, String stateDir, String cacheDir,
+                                         String[] tun);
 
     // Paquetes firmados. {@code ids == null} equivale a un mapa nulo.
     static native String[] bundleVerify(byte[] raw, String[] ids, byte[][] keys, long nowSeconds);
