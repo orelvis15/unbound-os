@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 [package]
 name = "unbound-qr"
-description = "Codificador QR portado de ZXing 3.5.4: misma matriz, versión y máscara que Encoder.encode"
+description = "Codificador y lector QR portados de ZXing 3.5.4: misma matriz que Encoder.encode y mismo texto que QRCodeReader"
 license = "Apache-2.0"
 version.workspace = true
 edition.workspace = true

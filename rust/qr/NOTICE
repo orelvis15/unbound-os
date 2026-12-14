@@ -1,8 +1,8 @@
 unbound-qr
 Copyright 2026 The Unbound OS Authors
 
-Este crate es un port a Rust del codificador QR de ZXing ("Zebra Crossing"),
-distribuido bajo la licencia Apache 2.0:
+Este crate es un port a Rust del codificador y del lector QR de ZXing
+("Zebra Crossing"), distribuido bajo la licencia Apache 2.0:
 
   Copyright 2007-2024 ZXing authors
 
@@ -22,12 +22,49 @@ Versión de referencia: com.google.zxing:core:3.5.4 (Maven Central).
 
 Archivos de origen portados (core/src/main/java/com/google/zxing/):
 
+  Codificador:
   qrcode/encoder/Encoder.java, BlockPair.java, MatrixUtil.java,
   MaskUtil.java, ByteMatrix.java, QRCode.java
   qrcode/QRCodeWriter.java (zona de silencio)
+
+  Lector:
+  MultiFormatReader.java (solo QR_CODE), BinaryBitmap.java,
+  RGBLuminanceSource.java, ResultPoint.java
+  common/HybridBinarizer.java, GlobalHistogramBinarizer.java,
+  BitMatrix.java, BitSource.java, PerspectiveTransform.java,
+  GridSampler.java, DefaultGridSampler.java, StringUtils.java,
+  CharacterSetECI.java
+  common/detector/MathUtils.java
+  common/reedsolomon/ReedSolomonDecoder.java, ReedSolomonException.java
+  qrcode/QRCodeReader.java
+  qrcode/detector/Detector.java, FinderPatternFinder.java,
+  FinderPattern.java, FinderPatternInfo.java, AlignmentPatternFinder.java,
+  AlignmentPattern.java
+  qrcode/decoder/Decoder.java, BitMatrixParser.java, DataBlock.java,
+  DataMask.java, FormatInformation.java, DecodedBitStreamParser.java
+
+  Comunes:
   qrcode/decoder/Version.java, Mode.java, ErrorCorrectionLevel.java
   common/BitArray.java
   common/reedsolomon/GenericGF.java, GenericGFPoly.java,
   ReedSolomonEncoder.java
 
+Pruebas portadas (core/src/test/java/com/google/zxing/): las de
+qrcode/decoder (DataMask, DecodedBitStreamParser, ErrorCorrectionLevel,
+FormatInformation, Mode, Version), common (BitMatrix, BitSource,
+BitSourceBuilder, PerspectiveTransform, StringUtils), common/detector
+(MathUtils) y common/reedsolomon (GenericGFPoly, ReedSolomon), en lo que
+toca a lo portado.
+
 Cada archivo de src/ indica en su cabecera de qué archivos de ZXing procede.
+
+Datos de prueba de ZXing 3.5.4 (Apache-2.0, mismo copyright):
+tests/golden/decode/images/bb-*.png son imágenes de
+core/src/test/resources/blackbox/qrcode-1 a qrcode-6, convertidas a la
+luminancia en grises que calcula RGBLuminanceSource; bb-*.txt son sus
+textos esperados, sin cambios.
+
+src/charset/ contiene tablas de correspondencia de juegos de caracteres
+(IBM437, ISO-8859, Windows-125x, Shift_JIS, GB 2312, GB 18030, EUC-KR y
+Big5) generadas con tools/CharsetTables.java observando lo que devuelve
+new String(bytes, charset) en OpenJDK 25; no contienen código de OpenJDK.

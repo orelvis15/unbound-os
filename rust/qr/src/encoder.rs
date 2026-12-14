@@ -443,6 +443,10 @@ pub(crate) fn append_bytes(content: &str, mode: Mode, bits: &mut BitArray) -> Re
             append_8bit_bytes(content, bits);
             Ok(())
         }
+        // KANJI (`appendKanjiBytes`) solo se elige con la pista
+        // `CHARACTER_SET=Shift_JIS` y no está portado; el resto es el
+        // `default` de Java.
+        _ => Err(Error::Writer(format!("Invalid mode: {mode}"))),
     }
 }
 
