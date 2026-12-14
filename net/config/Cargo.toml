@@ -1,0 +1,12 @@
+[package]
+name = "unbound-config"
+description = "Paquetes de configuración firmados y JSON del motor, con paridad exacta con apps/tunnel"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+unbound-policy = { path = "../policy" }
+# Misma versión que ya arrastran rustls y gotatun en el motor.
+ring = "0.17"
