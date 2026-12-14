@@ -13,6 +13,12 @@ final class BuiltinActions {
     static final String TOAST = "unbound.toast";
     /** {@code etiqueta:cadena texto:cadena} ({@code n:u32 utf8[n]} cada una). */
     static final String CLIPBOARD = "unbound.clipboard.copy";
+    /**
+     * Sin argumentos: quita el foco y oculta el teclado, como
+     * {@code LocalFocusManager.clearFocus()} seguido de
+     * {@code LocalSoftwareKeyboardController.hide()} en Compose.
+     */
+    static final String CLEAR_FOCUS = "unbound.focus.clear";
 
     private BuiltinActions() {}
 
@@ -35,6 +41,22 @@ final class BuiltinActions {
                 return;
             }
             cm.setPrimaryClip(ClipData.newPlainText(parts[0], parts[1]));
+            reply.ok(new byte[0]);
+        });
+        all.put(CLEAR_FOCUS, (activity, args, reply) -> {
+            if (args.length != 0) {
+                reply.unavailable();
+                return;
+            }
+            android.view.View focused = activity.getCurrentFocus();
+            android.view.inputmethod.InputMethodManager imm =
+                    activity.getSystemService(android.view.inputmethod.InputMethodManager.class);
+            if (imm != null) {
+                imm.hideSoftInputFromWindow(activity.getWindow().getDecorView().getWindowToken(), 0);
+            }
+            if (focused != null) {
+                focused.clearFocus();
+            }
             reply.ok(new byte[0]);
         });
         // Las de la app pueden sustituir a las genéricas.

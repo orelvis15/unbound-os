@@ -84,6 +84,16 @@ public class CommandsTest {
         public void composeError(String message) {
             log.add("error " + message);
         }
+
+        @Override
+        public void backHandler(boolean enabled) {
+            log.add("back " + enabled);
+        }
+
+        @Override
+        public void relayout() {
+            log.add("relayout");
+        }
     }
 
     static byte[] golden() throws Exception {
@@ -106,6 +116,7 @@ public class CommandsTest {
                         "batch 7",
                         "create 1 in 0 kind " + Commands.KIND_COLUMN,
                         "create 300000002 in 1 kind " + Commands.KIND_BUTTON,
+                        "create 100000003 in 1 kind " + Commands.KIND_IMAGE,
                         "order 1 [ 300000002 ]",
                         "order 0 [ 1 ]",
                         "update 300000002",
@@ -145,8 +156,16 @@ public class CommandsTest {
         assertEquals(Commands.Props.BUTTON_TEXT, button.buttonStyle);
         assertEquals(Commands.Props.PANE_TEXT, button.paneTitleKind);
         assertEquals("Diálogo", button.paneTitle);
+        assertTrue(button.longClickable);
+        assertEquals("Añadir a favoritas", button.longClickLabel);
+        assertFalse(button.has(Commands.Props.IMAGE));
 
-        Commands.Props update = r.props.get(2);
+        Commands.Props image = r.props.get(2);
+        assertEquals("app:com.example/.Main#0", image.image);
+        assertTrue(image.has(Commands.Props.LONG_CLICK_LABEL));
+        assertNull(image.longClickLabel);
+
+        Commands.Props update = r.props.get(3);
         assertTrue(update.has(Commands.Props.ENABLED));
         assertFalse(update.enabled);
         assertTrue(update.checked);
@@ -156,6 +175,19 @@ public class CommandsTest {
         assertNull(update.color);
         assertEquals(Commands.Props.PANE_DIALOG, update.paneTitleKind);
         assertNull(update.paneTitle);
+        assertTrue(update.has(Commands.Props.IMAGE));
+        assertNull(update.image);
+    }
+
+    /** Órdenes 7 y 8 tal como las escribe commands.rs (back_and_relayout_are_one_byte_commands). */
+    @Test
+    public void backAndRelayoutCommands() throws Exception {
+        byte[] b = {'U', 'B', 'C', '1', 3, 0, 0, 0, 7, 1, 8, 7, 0};
+        Recorder r = new Recorder();
+        Commands.read(b, r);
+        assertEquals(List.of("back true", "relayout", "back false"), r.log);
+        byte[] bad = {'U', 'B', 'C', '1', 1, 0, 0, 0, 7, 2};
+        assertThrows(Commands.FormatException.class, () -> Commands.read(bad, new Recorder()));
     }
 
     static void u32(ByteArrayOutputStream o, int v) {

@@ -87,6 +87,9 @@ pub enum Kind {
     Radio = 14,
     /// Campo de texto editable (`OutlinedTextField`).
     TextField = 15,
+    /// Imagen del anfitrión (`Image` con `ContentScale.Fit`): la fuente es
+    /// una clave que resuelve el anfitrión, p. ej. el icono de una actividad.
+    Image = 16,
 }
 
 impl Kind {
@@ -118,6 +121,7 @@ impl Kind {
             13 => Kind::Spacer,
             14 => Kind::Radio,
             15 => Kind::TextField,
+            16 => Kind::Image,
             _ => return None,
         })
     }
@@ -601,6 +605,14 @@ pub struct Props {
     /// Título de panel (`Modifier.semantics { paneTitle = … }`): TalkBack lo
     /// anuncia cuando el panel aparece.
     pub pane_title: Option<PaneTitle>,
+    /// Fuente de una imagen ([`Kind::Image`]): clave `esquema:resto` que
+    /// resuelve el anfitrión fuera del hilo de interfaz.
+    pub image: Option<String>,
+    /// Tiene manejador de pulsación larga (`combinedClickable(onLongClick)`).
+    pub long_clickable: bool,
+    /// Nombre de la acción de pulsación larga para accesibilidad
+    /// (`onLongClickLabel`).
+    pub long_click_label: Option<String>,
 }
 
 impl Default for Props {
@@ -625,6 +637,9 @@ impl Default for Props {
             ime_handler: false,
             button_style: ButtonStyle::Filled,
             pane_title: None,
+            image: None,
+            long_clickable: false,
+            long_click_label: None,
         }
     }
 }
@@ -651,6 +666,9 @@ pub enum Prop {
     ImeHandler(bool),
     ButtonStyle(ButtonStyle),
     PaneTitle(Option<PaneTitle>),
+    Image(Option<String>),
+    LongClickable(bool),
+    LongClickLabel(Option<String>),
 }
 
 impl Props {
@@ -719,6 +737,15 @@ impl Props {
         if self.pane_title != old.pane_title {
             out.push(Prop::PaneTitle(self.pane_title.clone()));
         }
+        if self.image != old.image {
+            out.push(Prop::Image(self.image.clone()));
+        }
+        if self.long_clickable != old.long_clickable {
+            out.push(Prop::LongClickable(self.long_clickable));
+        }
+        if self.long_click_label != old.long_click_label {
+            out.push(Prop::LongClickLabel(self.long_click_label.clone()));
+        }
         out
     }
 }
@@ -786,6 +813,7 @@ mod tests {
             Kind::Spacer,
             Kind::Radio,
             Kind::TextField,
+            Kind::Image,
         ] {
             assert_eq!(Kind::from_u8(k as u8), Some(k));
         }

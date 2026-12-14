@@ -70,6 +70,8 @@ pub(crate) struct Handlers<M> {
     pub(crate) on_ime_action: Option<M>,
     /// Petición de cerrar un diálogo (atrás o toque fuera).
     pub(crate) on_dismiss: Option<M>,
+    /// Pulsación larga.
+    pub(crate) on_long_click: Option<M>,
 }
 
 impl<M> Default for Handlers<M> {
@@ -80,6 +82,7 @@ impl<M> Default for Handlers<M> {
             on_text: None,
             on_ime_action: None,
             on_dismiss: None,
+            on_long_click: None,
         }
     }
 }
@@ -346,6 +349,20 @@ impl<M: Clone + 'static> Ui<M> {
     pub fn spacer(&mut self, key: impl Into<Key>) -> NodeBuilder<'_, M> {
         self.push(Element::new(key.into(), Kind::Spacer))
     }
+
+    /// Imagen que resuelve el anfitrión, como `Image(painter, contentDescription,
+    /// contentScale = ContentScale.Fit)`. `source` es una clave
+    /// `esquema:resto` (p. ej. el icono de una actividad); la imagen se carga
+    /// fuera del hilo de interfaz y, mientras tanto, el hueco queda vacío.
+    /// Se mide como `Modifier.paint(sizeToIntrinsics = true)`: con tamaño fijo,
+    /// ese tamaño; si no, el propio de la imagen ajustado a las cotas. Sin
+    /// [`NodeBuilder::description`] es decorativa y no se anuncia
+    /// (`contentDescription = null`).
+    pub fn image(&mut self, key: impl Into<Key>, source: impl Into<String>) -> NodeBuilder<'_, M> {
+        let mut el = Element::new(key.into(), Kind::Image);
+        el.props.image = Some(source.into());
+        self.push(el)
+    }
 }
 
 /// Ajustes del último elemento añadido.
@@ -470,8 +487,6 @@ impl<M> NodeBuilder<'_, M> {
         self
     }
 
-    /// Las opciones hijas forman un grupo de selección única
-    /// (`Modifier.selectableGroup()` de Compose).
     /// Botón de texto de Material 3 (`TextButton`) en lugar de `Button`.
     pub fn text_button(self) -> Self {
         self.el.props.button_style = crate::props::ButtonStyle::Text;
@@ -491,6 +506,8 @@ impl<M> NodeBuilder<'_, M> {
         self
     }
 
+    /// Las opciones hijas forman un grupo de selección única
+    /// (`Modifier.selectableGroup()` de Compose).
     pub fn selectable_group(self) -> Self {
         self.el.props.selectable_group = true;
         self
@@ -500,6 +517,24 @@ impl<M> NodeBuilder<'_, M> {
     pub fn on_click(self, msg: M) -> Self {
         self.el.props.clickable = true;
         self.el.handlers.on_click = Some(msg);
+        self
+    }
+
+    /// Pulsación larga, como `combinedClickable(onLongClick = …)`: el
+    /// anfitrión la reconoce tras `ViewConfiguration.getLongPressTimeout()`,
+    /// con respuesta háptica, y la ofrece a accesibilidad como
+    /// `ACTION_LONG_CLICK`.
+    pub fn on_long_click(self, msg: M) -> Self {
+        self.el.props.long_clickable = true;
+        self.el.handlers.on_long_click = Some(msg);
+        self
+    }
+
+    /// Nombre de la acción de pulsación larga para accesibilidad
+    /// (`onLongClickLabel`): TalkBack dice «Toca dos veces y mantén pulsado
+    /// para …».
+    pub fn long_click_label(self, label: impl Into<String>) -> Self {
+        self.el.props.long_click_label = Some(label.into());
         self
     }
 }

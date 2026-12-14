@@ -9,6 +9,8 @@
 //!         | 4 mensaje:cadena                    (composición rechazada)
 //!         | 5 tema:u8 escala:f32 dirección:u8   (aspecto de la ventana)
 //!         | 6 id:u64 destino:cadena args:bytes  (orden de una sola vez)
+//!         | 7 activo:u8                         (la app atiende «atrás»)
+//!         | 8                                   (volver a colocar sin parches)
 //! ```
 //!
 //! Lo decodifica `apps/uihost/.../Commands.java`.
@@ -53,6 +55,14 @@ impl CommandQueue {
     /// Último aspecto pedido por la app (para la dirección del diseño).
     pub fn appearance(&self) -> Appearance {
         self.0.borrow().appearance
+    }
+
+    /// La colocación cambió sin parches (la app desplazó una lista): el
+    /// anfitrión debe pedir otra pasada.
+    pub fn relayout(&self) {
+        let mut b = self.0.borrow_mut();
+        b.count += 1;
+        b.bytes.push(8);
     }
 
     pub fn compose_error(&self, message: &str) {
@@ -107,6 +117,13 @@ impl HostSink for CommandQueue {
         put_bytes(&mut b.bytes, args);
     }
 
+    fn back_handler(&mut self, enabled: bool) {
+        let mut b = self.0.borrow_mut();
+        b.count += 1;
+        b.bytes.push(7);
+        b.bytes.push(u8::from(enabled));
+    }
+
     fn appearance(&mut self, a: Appearance) {
         let mut b = self.0.borrow_mut();
         b.count += 1;
@@ -158,6 +175,19 @@ mod tests {
         assert_eq!(got, want);
         assert_eq!(q.appearance().direction, unbound_ui::DirectionMode::Rtl);
         assert_eq!(q.take(), None, "se vacía al tomarla");
+    }
+
+    #[test]
+    fn back_and_relayout_are_one_byte_commands() {
+        let q = CommandQueue::new();
+        let mut s = q.sink();
+        s.back_handler(true);
+        q.relayout();
+        s.back_handler(false);
+        let mut want = b"UBC1".to_vec();
+        want.extend_from_slice(&3u32.to_le_bytes());
+        want.extend_from_slice(&[7, 1, 8, 7, 0]);
+        assert_eq!(q.take().unwrap(), want);
     }
 
     #[test]

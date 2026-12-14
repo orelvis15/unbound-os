@@ -1,0 +1,749 @@
+{
+  "serial": "emulator-5570",
+  "checks": [
+    {
+      "check": "B recibe una instantánea del túnel",
+      "ok": true,
+      "detail": "{\"state\": \"Bloqueado\", \"cause\": \"bloqueo elegido\", \"counters\": \"Recibido 0 B · Enviado 0 B · Descartado 0 paquetes\", \"isolation\": null, \"warning\": \"El sistema no está bloqueando conexiones sin VPN. Actívalo en Ajustes → Red → VPN → Unbound: «VPN siempre activa» y «Bloquear conexiones sin VPN».\", \"mode\": \"Bloquear todo\"}"
+    },
+    {
+      "check": "paridad state",
+      "ok": true,
+      "detail": "A='Bloqueado' B='Bloqueado'"
+    },
+    {
+      "check": "paridad cause",
+      "ok": true,
+      "detail": "A='bloqueo elegido' B='bloqueo elegido'"
+    },
+    {
+      "check": "paridad counters",
+      "ok": true,
+      "detail": "A='Recibido 0 B · Enviado 0 B · Descartado 0 paquetes' B='Recibido 0 B · Enviado 0 B · Descartado 0 paquetes'"
+    },
+    {
+      "check": "paridad isolation",
+      "ok": true,
+      "detail": "A=None B=None"
+    },
+    {
+      "check": "paridad warning",
+      "ok": true,
+      "detail": "A='El sistema no está bloqueando conexiones sin VPN. Actívalo en Ajustes → Red → VPN → Unbound: «VPN siempre activa» y «Bloquear conexiones sin VPN».' B='El sistema no está bloqueando conexiones sin VPN. Actívalo en Ajustes → Red → VPN → Unbound: «VPN siempre activa» y «Bloquear conexiones sin VPN».'"
+    },
+    {
+      "check": "paridad mode",
+      "ok": true,
+      "detail": "A='Bloquear todo' B='Bloquear todo'"
+    },
+    {
+      "check": "semántica igual a Compose",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "state: ancho medido con el texto actual",
+      "ok": true,
+      "detail": "A=103.6 B=103.6 dp"
+    },
+    {
+      "check": "cause: ancho medido con el texto actual",
+      "ok": true,
+      "detail": "A=120.8 B=120.4 dp"
+    },
+    {
+      "check": "indicador como región viva polite",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "título como encabezado",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "el túnel corre",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "pérdida de la vinculación registrada",
+      "ok": true,
+      "detail": "[(1, 'conectada'), (1, 'conectada'), (1, 'perdida'), (1, 'perdida'), (2, 'conectada')]"
+    },
+    {
+      "check": "reconexión con época nueva",
+      "ok": true,
+      "detail": "[(1, 'conectada'), (1, 'conectada'), (1, 'perdida'), (1, 'perdida'), (2, 'conectada')]"
+    },
+    {
+      "check": "estado verificado de nuevo tras reconectar",
+      "ok": true,
+      "detail": "1.5 s"
+    },
+    {
+      "check": "A muestra de nuevo el estado tras reconectar",
+      "ok": true,
+      "detail": "'Bloqueado'"
+    },
+    {
+      "check": "«Sin verificar» al perder el servicio",
+      "ok": true,
+      "detail": "0.6 s"
+    },
+    {
+      "check": "causa: servicio no disponible",
+      "ok": true,
+      "detail": "'El servicio de túnel no está disponible.'"
+    },
+    {
+      "check": "sin cifras ni avisos no verificados",
+      "ok": true,
+      "detail": "{\"state\": \"Sin verificar\", \"cause\": \"El servicio de túnel no está disponible.\", \"counters\": null, \"isolation\": null, \"warning\": null, \"mode\": null}"
+    },
+    {
+      "check": "sigue «Sin verificar» (nada atrasado lo revierte)",
+      "ok": true,
+      "detail": "'Sin verificar'"
+    },
+    {
+      "check": "la pantalla Java coincide sin servicio",
+      "ok": true,
+      "detail": "A={'state': 'Sin verificar', 'cause': 'El servicio de túnel no está disponible.', 'counters': None, 'isolation': None, 'warning': None, 'mode': None} B={'state': 'Sin verificar', 'cause': 'El servicio de túnel no está disponible.', 'counters': None, 'isolation': None, 'warning': None, 'mode': None}"
+    },
+    {
+      "check": "tras rotar vuelve a leer el servicio",
+      "ok": true,
+      "detail": "0.7 s"
+    },
+    {
+      "check": "proceso de B eliminado en segundo plano",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "tras recrear el proceso vuelve a leer el servicio",
+      "ok": true,
+      "detail": "0.8 s"
+    },
+    {
+      "check": "paridad tras todo el recorrido",
+      "ok": true,
+      "detail": "A={'state': 'Bloqueado', 'cause': 'sin consentimiento VPN', 'counters': 'Recibido 0 B · Enviado 0 B · Descartado 0 paquetes', 'isolation': None, 'warning': 'El motor de red no está instalado: el tráfico permanece bloqueado.', 'mode': 'Bloquear todo'} B={'state': 'Bloqueado', 'cause': 'sin consentimiento VPN', 'counters': 'Recibido 0 B · Enviado 0 B · Descartado 0 paquetes', 'isolation': None, 'warning': 'El motor de red no está instalado: el tráfico permanece bloqueado.', 'mode': 'Bloquear todo'}"
+    },
+    {
+      "check": "compose: el indicador anuncia el cambio de texto",
+      "ok": true,
+      "detail": "22 eventos; ninguno del indicador"
+    },
+    {
+      "check": "compose: anunciado como región viva polite",
+      "ok": true,
+      "detail": "[1]"
+    },
+    {
+      "check": "java: el indicador anuncia el cambio de texto",
+      "ok": true,
+      "detail": "8 eventos; ninguno del indicador"
+    },
+    {
+      "check": "java: anunciado como región viva polite",
+      "ok": true,
+      "detail": "[1]"
+    },
+    {
+      "check": "rust: el indicador anuncia el cambio de texto",
+      "ok": true,
+      "detail": "6 eventos; ninguno del indicador"
+    },
+    {
+      "check": "rust: anunciado como región viva polite",
+      "ok": true,
+      "detail": "[1]"
+    },
+    {
+      "check": "java: mismos anuncios que Compose",
+      "ok": true,
+      "detail": "compose=['Sin verificar', 'Bloqueado'] java=['Sin verificar', 'Bloqueado']"
+    },
+    {
+      "check": "rust: mismos anuncios que Compose",
+      "ok": true,
+      "detail": "compose=['Sin verificar', 'Bloqueado'] rust=['Sin verificar', 'Bloqueado']"
+    }
+  ],
+  "ab": {
+    "compose": {
+      "app": {
+        "text": "Unbound",
+        "desc": null,
+        "enabled": true,
+        "heading": true,
+        "live": 0,
+        "actionClick": false,
+        "actionLongClick": false,
+        "longClickLabel": null,
+        "role": "text",
+        "checkable": false,
+        "checked": false,
+        "coll": null,
+        "item": null,
+        "scrollForward": false,
+        "scrollBackward": false,
+        "box_dp": [
+          24.0,
+          75.8,
+          96.4,
+          32.0
+        ]
+      },
+      "state": {
+        "text": "Bloqueado",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 1,
+        "actionClick": false,
+        "actionLongClick": false,
+        "longClickLabel": null,
+        "role": "text",
+        "checkable": false,
+        "checked": false,
+        "coll": null,
+        "item": null,
+        "scrollForward": false,
+        "scrollBackward": false,
+        "box_dp": [
+          24.0,
+          184.0,
+          103.6,
+          28.2
+        ]
+      },
+      "cause": {
+        "text": "bloqueo elegido",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 0,
+        "actionClick": false,
+        "actionLongClick": false,
+        "longClickLabel": null,
+        "role": "text",
+        "checkable": false,
+        "checked": false,
+        "coll": null,
+        "item": null,
+        "scrollForward": false,
+        "scrollBackward": false,
+        "box_dp": [
+          24.0,
+          220.2,
+          120.8,
+          24.0
+        ]
+      },
+      "counters": {
+        "text": "Recibido 0 B · Enviado 0 B · Descartado 0 paquetes",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 0,
+        "actionClick": false,
+        "actionLongClick": false,
+        "longClickLabel": null,
+        "role": "text",
+        "checkable": false,
+        "checked": false,
+        "coll": null,
+        "item": null,
+        "scrollForward": false,
+        "scrollBackward": false,
+        "box_dp": [
+          24.0,
+          252.2,
+          286.5,
+          16.0
+        ]
+      },
+      "warning": {
+        "text": "El sistema no está bloqueando conexiones sin VPN. Actívalo en Ajustes → Red → VPN → Unbound: «VPN siempre activa» y «Bloquear conexiones sin VPN».",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 0,
+        "actionClick": false,
+        "actionLongClick": false,
+        "longClickLabel": null,
+        "role": "text",
+        "checkable": false,
+        "checked": false,
+        "coll": null,
+        "item": null,
+        "scrollForward": false,
+        "scrollBackward": false,
+        "box_dp": [
+          24.0,
+          276.2,
+          363.4,
+          96.0
+        ]
+      },
+      "open-vpn": {
+        "text": "Abrir ajustes de VPN",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 0,
+        "actionClick": true,
+        "actionLongClick": false,
+        "longClickLabel": null,
+        "role": "button",
+        "checkable": false,
+        "checked": false,
+        "coll": null,
+        "item": null,
+        "scrollForward": false,
+        "scrollBackward": false,
+        "box_dp": [
+          24.0,
+          380.6,
+          177.5,
+          48.0
+        ]
+      },
+      "modes": {
+        "text": "Tor (recomendado) VPN rápida (WireGuard) Solo malla Bloquear todo",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 0,
+        "actionClick": false,
+        "actionLongClick": false,
+        "longClickLabel": null,
+        "role": "group",
+        "checkable": false,
+        "checked": false,
+        "coll": "4x1 mode 0",
+        "item": null,
+        "scrollForward": false,
+        "scrollBackward": false,
+        "box_dp": [
+          24.0,
+          504.4,
+          363.4,
+          224.0
+        ]
+      },
+      "mode-tor": {
+        "text": "Tor (recomendado)",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 0,
+        "actionClick": true,
+        "actionLongClick": false,
+        "longClickLabel": null,
+        "role": "radio",
+        "checkable": true,
+        "checked": false,
+        "coll": null,
+        "item": "0,0",
+        "scrollForward": false,
+        "scrollBackward": false,
+        "box_dp": [
+          24.0,
+          504.4,
+          363.4,
+          56.0
+        ]
+      },
+      "mode-vpn": {
+        "text": "VPN rápida (WireGuard)",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 0,
+        "actionClick": true,
+        "actionLongClick": false,
+        "longClickLabel": null,
+        "role": "radio",
+        "checkable": true,
+        "checked": false,
+        "coll": null,
+        "item": "1,0",
+        "scrollForward": false,
+        "scrollBackward": false,
+        "box_dp": [
+          24.0,
+          560.4,
+          363.4,
+          56.0
+        ]
+      },
+      "mode-local": {
+        "text": "Solo malla",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 0,
+        "actionClick": true,
+        "actionLongClick": false,
+        "longClickLabel": null,
+        "role": "radio",
+        "checkable": true,
+        "checked": false,
+        "coll": null,
+        "item": "2,0",
+        "scrollForward": false,
+        "scrollBackward": false,
+        "box_dp": [
+          24.0,
+          616.4,
+          363.4,
+          56.0
+        ]
+      },
+      "mode-block": {
+        "text": "Bloquear todo",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 0,
+        "actionClick": false,
+        "actionLongClick": false,
+        "longClickLabel": null,
+        "role": "radio",
+        "checkable": true,
+        "checked": true,
+        "coll": null,
+        "item": "3,0 selected",
+        "scrollForward": false,
+        "scrollBackward": false,
+        "box_dp": [
+          24.0,
+          672.4,
+          363.4,
+          56.0
+        ]
+      },
+      "device-key": {
+        "text": "7U+d9rX4bj3yD+ETiHIoKCD4sDyn84Ro2Av3Bb+q8Sc=",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 0,
+        "actionClick": true,
+        "actionLongClick": false,
+        "longClickLabel": null,
+        "role": "text",
+        "checkable": false,
+        "checked": false,
+        "coll": null,
+        "item": null,
+        "scrollForward": false,
+        "scrollBackward": false,
+        "box_dp": [
+          24.0,
+          804.6,
+          363.4,
+          48.0
+        ]
+      }
+    },
+    "rust": {
+      "app": {
+        "text": "Unbound",
+        "desc": null,
+        "enabled": true,
+        "heading": true,
+        "live": 0,
+        "actionClick": false,
+        "actionLongClick": false,
+        "longClickLabel": null,
+        "role": "text",
+        "checkable": false,
+        "checked": false,
+        "coll": null,
+        "item": null,
+        "scrollForward": false,
+        "scrollBackward": false,
+        "box_dp": [
+          24.0,
+          75.8,
+          96.4,
+          32.0
+        ]
+      },
+      "state": {
+        "text": "Bloqueado",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 1,
+        "actionClick": false,
+        "actionLongClick": false,
+        "longClickLabel": null,
+        "role": "text",
+        "checkable": false,
+        "checked": false,
+        "coll": null,
+        "item": null,
+        "scrollForward": false,
+        "scrollBackward": false,
+        "box_dp": [
+          24.0,
+          184.0,
+          103.6,
+          28.2
+        ]
+      },
+      "cause": {
+        "text": "bloqueo elegido",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 0,
+        "actionClick": false,
+        "actionLongClick": false,
+        "longClickLabel": null,
+        "role": "text",
+        "checkable": false,
+        "checked": false,
+        "coll": null,
+        "item": null,
+        "scrollForward": false,
+        "scrollBackward": false,
+        "box_dp": [
+          24.0,
+          220.2,
+          120.4,
+          24.0
+        ]
+      },
+      "counters": {
+        "text": "Recibido 0 B · Enviado 0 B · Descartado 0 paquetes",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 0,
+        "actionClick": false,
+        "actionLongClick": false,
+        "longClickLabel": null,
+        "role": "text",
+        "checkable": false,
+        "checked": false,
+        "coll": null,
+        "item": null,
+        "scrollForward": false,
+        "scrollBackward": false,
+        "box_dp": [
+          24.0,
+          252.2,
+          286.1,
+          16.0
+        ]
+      },
+      "warning": {
+        "text": "El sistema no está bloqueando conexiones sin VPN. Actívalo en Ajustes → Red → VPN → Unbound: «VPN siempre activa» y «Bloquear conexiones sin VPN».",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 0,
+        "actionClick": false,
+        "actionLongClick": false,
+        "longClickLabel": null,
+        "role": "text",
+        "checkable": false,
+        "checked": false,
+        "coll": null,
+        "item": null,
+        "scrollForward": false,
+        "scrollBackward": false,
+        "box_dp": [
+          24.0,
+          276.2,
+          363.4,
+          96.0
+        ]
+      },
+      "open-vpn": {
+        "text": "Abrir ajustes de VPN",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 0,
+        "actionClick": true,
+        "actionLongClick": false,
+        "longClickLabel": null,
+        "role": "button",
+        "checkable": false,
+        "checked": false,
+        "coll": null,
+        "item": null,
+        "scrollForward": false,
+        "scrollBackward": false,
+        "box_dp": [
+          24.0,
+          380.2,
+          177.1,
+          48.0
+        ]
+      },
+      "modes": {
+        "text": "Tor (recomendado) VPN rápida (WireGuard) Solo malla Bloquear todo",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 0,
+        "actionClick": false,
+        "actionLongClick": false,
+        "longClickLabel": null,
+        "role": "group",
+        "checkable": false,
+        "checked": false,
+        "coll": "4x1 mode 0",
+        "item": null,
+        "scrollForward": false,
+        "scrollBackward": false,
+        "box_dp": [
+          24.0,
+          504.4,
+          363.4,
+          224.0
+        ]
+      },
+      "mode-tor": {
+        "text": "Tor (recomendado)",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 0,
+        "actionClick": true,
+        "actionLongClick": false,
+        "longClickLabel": null,
+        "role": "radio",
+        "checkable": true,
+        "checked": false,
+        "coll": null,
+        "item": "0,0",
+        "scrollForward": false,
+        "scrollBackward": false,
+        "box_dp": [
+          24.0,
+          504.4,
+          363.4,
+          56.0
+        ]
+      },
+      "mode-vpn": {
+        "text": "VPN rápida (WireGuard)",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 0,
+        "actionClick": true,
+        "actionLongClick": false,
+        "longClickLabel": null,
+        "role": "radio",
+        "checkable": true,
+        "checked": false,
+        "coll": null,
+        "item": "1,0",
+        "scrollForward": false,
+        "scrollBackward": false,
+        "box_dp": [
+          24.0,
+          560.4,
+          363.4,
+          56.0
+        ]
+      },
+      "mode-local": {
+        "text": "Solo malla",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 0,
+        "actionClick": true,
+        "actionLongClick": false,
+        "longClickLabel": null,
+        "role": "radio",
+        "checkable": true,
+        "checked": false,
+        "coll": null,
+        "item": "2,0",
+        "scrollForward": false,
+        "scrollBackward": false,
+        "box_dp": [
+          24.0,
+          616.4,
+          363.4,
+          56.0
+        ]
+      },
+      "mode-block": {
+        "text": "Bloquear todo",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 0,
+        "actionClick": false,
+        "actionLongClick": false,
+        "longClickLabel": null,
+        "role": "radio",
+        "checkable": true,
+        "checked": true,
+        "coll": null,
+        "item": "3,0 selected",
+        "scrollForward": false,
+        "scrollBackward": false,
+        "box_dp": [
+          24.0,
+          672.4,
+          363.4,
+          56.0
+        ]
+      },
+      "device-key": {
+        "text": "7U+d9rX4bj3yD+ETiHIoKCD4sDyn84Ro2Av3Bb+q8Sc=",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 0,
+        "actionClick": true,
+        "actionLongClick": false,
+        "longClickLabel": null,
+        "role": "text",
+        "checkable": false,
+        "checked": false,
+        "coll": null,
+        "item": null,
+        "scrollForward": false,
+        "scrollBackward": false,
+        "box_dp": [
+          24.0,
+          804.6,
+          363.4,
+          48.0
+        ]
+      }
+    },
+    "behaviour": [],
+    "geometry": [],
+    "announcements": {
+      "compose": [
+        "Sin verificar",
+        "Bloqueado"
+      ],
+      "java": [
+        "Sin verificar",
+        "Bloqueado"
+      ],
+      "rust": [
+        "Sin verificar",
+        "Bloqueado"
+      ]
+    }
+  }
+}

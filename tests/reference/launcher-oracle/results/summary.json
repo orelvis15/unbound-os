@@ -1,0 +1,1312 @@
+{
+ "corpus": {
+  "generator": "gen_corpus.py",
+  "sha256": "bcd18bb6bfdae7e3eddd82c8529e5904c1f10e10702555c72e48a85e12521e53",
+  "labels": 2200,
+  "queries": 2200,
+  "apps": 2662
+ },
+ "device": {
+  "icu": "75.1.0.0",
+  "unicode": "15.1.0.0",
+  "cldr": "45.0.0.0",
+  "collators": {
+   "en-US": "strength=2 decomposition=0 alternate_shifted=false french=false upper_first=false lower_first=false case_level=false numeric=false max_variable=4097 reorder=[] a_vs_hiragana_a=-1 icu_a_vs_hiragana_a=-1 rules=0",
+   "es-ES": "strength=2 decomposition=0 alternate_shifted=false french=false upper_first=false lower_first=false case_level=false numeric=false max_variable=4097 reorder=[] a_vs_hiragana_a=-1 icu_a_vs_hiragana_a=-1 rules=0",
+   "tr-TR": "strength=2 decomposition=0 alternate_shifted=false french=false upper_first=false lower_first=false case_level=false numeric=false max_variable=4097 reorder=[] a_vs_hiragana_a=-1 icu_a_vs_hiragana_a=-1 rules=0",
+   "de-DE": "strength=2 decomposition=0 alternate_shifted=false french=false upper_first=false lower_first=false case_level=false numeric=false max_variable=4097 reorder=[] a_vs_hiragana_a=-1 icu_a_vs_hiragana_a=-1 rules=0",
+   "lt-LT": "strength=2 decomposition=0 alternate_shifted=false french=false upper_first=false lower_first=false case_level=false numeric=false max_variable=4097 reorder=[] a_vs_hiragana_a=-1 icu_a_vs_hiragana_a=-1 rules=0",
+   "zh-CN": "strength=2 decomposition=0 alternate_shifted=false french=false upper_first=false lower_first=false case_level=false numeric=false max_variable=4097 reorder=[17] a_vs_hiragana_a=-1 icu_a_vs_hiragana_a=-1 rules=0",
+   "ja-JP": "strength=2 decomposition=0 alternate_shifted=false french=false upper_first=false lower_first=false case_level=false numeric=false max_variable=4097 reorder=[22, 17] a_vs_hiragana_a=1 icu_a_vs_hiragana_a=1 rules=0",
+   "ar": "strength=2 decomposition=0 alternate_shifted=false french=false upper_first=false lower_first=false case_level=false numeric=false max_variable=4097 reorder=[2] a_vs_hiragana_a=-1 icu_a_vs_hiragana_a=-1 rules=0"
+  },
+  "sdk": "35",
+  "release": "15"
+ },
+ "rust": [
+  "icu4x icu_collator 2.4.1, icu_properties 2.4.0, icu_casemap 2.4.0",
+  "data cldr 49.0.0 unicode 18.0.0 (icu_*_data 2.4.0)"
+ ],
+ "normalization_by_locale": {
+  "compared": 140,
+  "mismatches": 0,
+  "detail": []
+ },
+ "probe": {
+  "type": {
+   "compared": 1114112,
+   "mismatches": 22997,
+   "unassigned_on_device": 22995,
+   "assigned_on_device": 2,
+   "assigned_on_device_detail": [
+    {
+     "cp": "0295",
+     "device": 2,
+     "rust": 5
+    },
+    {
+     "cp": "1171E",
+     "device": 6,
+     "rust": 8
+    }
+   ],
+   "new_code_points_ranges": 121
+  },
+  "alnum": {
+   "compared": 1114112,
+   "mismatches": 21536,
+   "unassigned_on_device": 21536,
+   "assigned_on_device": 0
+  },
+  "han": {
+   "compared": 1114112,
+   "mismatches": 9148,
+   "unassigned_on_device": 4322,
+   "assigned_on_device": 4826,
+   "assigned_on_device_ranges": [
+    "9FFD-9FFF",
+    "16FE2-16FE3",
+    "2A6DE-2A6DF",
+    "2B735-2B739",
+    "2EBF0-2EE5D",
+    "31350-323AF"
+   ],
+   "unassigned_on_device_ranges": [
+    "16FF2-16FF6",
+    "2B73A-2B73F",
+    "2B81E",
+    "2CEA2-2CEAD",
+    "323B0-33479"
+   ]
+  },
+  "lower_c": {
+   "compared": 65536,
+   "mismatches": 5,
+   "unassigned_on_device": 4,
+   "assigned_on_device": 1,
+   "assigned_on_device_detail": [
+    "0295"
+   ]
+  },
+  "upper_c": {
+   "compared": 65536,
+   "mismatches": 12,
+   "unassigned_on_device": 12,
+   "assigned_on_device": 0
+  },
+  "title_c": {
+   "compared": 65536,
+   "mismatches": 0,
+   "unassigned_on_device": 0,
+   "assigned_on_device": 0
+  },
+  "tolower_c": {
+   "compared": 65536,
+   "mismatches": 12,
+   "assigned_on_device": 0,
+   "unassigned_on_device": 12,
+   "assigned_on_device_detail": []
+  },
+  "tolower_en": {
+   "compared": 1114112,
+   "mismatches": 75,
+   "assigned_on_device": 0,
+   "unassigned_on_device": 75,
+   "assigned_on_device_detail": []
+  },
+  "tolower_tr": {
+   "compared": 1114112,
+   "mismatches": 75,
+   "assigned_on_device": 0,
+   "unassigned_on_device": 75,
+   "assigned_on_device_detail": []
+  },
+  "tolower_lt": {
+   "compared": 1114112,
+   "mismatches": 75,
+   "assigned_on_device": 0,
+   "unassigned_on_device": 75,
+   "assigned_on_device_detail": []
+  }
+ },
+ "locales": {
+  "en-US": {
+   "toLowerCase": {
+    "compared": 4400,
+    "mismatches": 6,
+    "explained": {
+     "unicode_version": 6
+    },
+    "unexplained": 0
+   },
+   "getListOfBreakpoints": {
+    "compared": 2200,
+    "mismatches": 1,
+    "explained": {
+     "unicode_version": 1
+    },
+    "unexplained": 0
+   },
+   "getListOfBreakpoints(space)": {
+    "compared": 2200,
+    "mismatches": 1,
+    "explained": {
+     "unicode_version": 1
+    },
+    "unexplained": 0
+   },
+   "matches": {
+    "compared": 4840000,
+    "mismatches": 10,
+    "explained": {
+     "unicode_version": 10
+    },
+    "unexplained": 0
+   },
+   "matches(space)": {
+    "compared": 4840000,
+    "mismatches": 10,
+    "explained": {
+     "unicode_version": 10
+    },
+    "unexplained": 0
+   },
+   "LabelComparator": {
+    "compared": 2418900,
+    "mismatches": 2817,
+    "explained": {
+     "unicode_version": 2705,
+     "han_order": 112
+    },
+    "unexplained": 0
+   },
+   "AppInfoComparator": {
+    "compared": 7083582,
+    "mismatches": 6946,
+    "explained": {
+     "unicode_version": 6668,
+     "han_order": 278
+    },
+    "unexplained": 0
+   },
+   "sort(List.sort)": {
+    "compared": 2662,
+    "mismatches": 2046,
+    "apps_without_new_or_han_chars": 2390,
+    "relative_order_of_those_identical": true,
+    "unexplained": 0
+   },
+   "getTitleMatchResult": {
+    "compared": 2200,
+    "mismatches": 3,
+    "explained": {
+     "unicode_version": 3
+    },
+    "unexplained": 0
+   },
+   "getTitleMatchResult(device order)": {
+    "compared": 2200,
+    "mismatches": 3,
+    "explained": {
+     "unicode_version": 3
+    },
+    "unexplained": 0
+   }
+  },
+  "es-ES": {
+   "toLowerCase": {
+    "compared": 4400,
+    "mismatches": 6,
+    "explained": {
+     "unicode_version": 6
+    },
+    "unexplained": 0
+   },
+   "getListOfBreakpoints": {
+    "compared": 2200,
+    "mismatches": 1,
+    "explained": {
+     "unicode_version": 1
+    },
+    "unexplained": 0
+   },
+   "getListOfBreakpoints(space)": {
+    "compared": 2200,
+    "mismatches": 1,
+    "explained": {
+     "unicode_version": 1
+    },
+    "unexplained": 0
+   },
+   "matches": {
+    "compared": 4840000,
+    "mismatches": 10,
+    "explained": {
+     "unicode_version": 10
+    },
+    "unexplained": 0
+   },
+   "matches(space)": {
+    "compared": 4840000,
+    "mismatches": 10,
+    "explained": {
+     "unicode_version": 10
+    },
+    "unexplained": 0
+   },
+   "LabelComparator": {
+    "compared": 2418900,
+    "mismatches": 2817,
+    "explained": {
+     "unicode_version": 2705,
+     "han_order": 112
+    },
+    "unexplained": 0
+   },
+   "AppInfoComparator": {
+    "compared": 7083582,
+    "mismatches": 6946,
+    "explained": {
+     "unicode_version": 6668,
+     "han_order": 278
+    },
+    "unexplained": 0
+   },
+   "sort(List.sort)": {
+    "compared": 2662,
+    "mismatches": 2046,
+    "apps_without_new_or_han_chars": 2390,
+    "relative_order_of_those_identical": true,
+    "unexplained": 0
+   },
+   "getTitleMatchResult": {
+    "compared": 2200,
+    "mismatches": 3,
+    "explained": {
+     "unicode_version": 3
+    },
+    "unexplained": 0
+   },
+   "getTitleMatchResult(device order)": {
+    "compared": 2200,
+    "mismatches": 3,
+    "explained": {
+     "unicode_version": 3
+    },
+    "unexplained": 0
+   }
+  },
+  "tr-TR": {
+   "toLowerCase": {
+    "compared": 4400,
+    "mismatches": 6,
+    "explained": {
+     "unicode_version": 6
+    },
+    "unexplained": 0
+   },
+   "getListOfBreakpoints": {
+    "compared": 2200,
+    "mismatches": 1,
+    "explained": {
+     "unicode_version": 1
+    },
+    "unexplained": 0
+   },
+   "getListOfBreakpoints(space)": {
+    "compared": 2200,
+    "mismatches": 1,
+    "explained": {
+     "unicode_version": 1
+    },
+    "unexplained": 0
+   },
+   "matches": {
+    "compared": 4840000,
+    "mismatches": 10,
+    "explained": {
+     "unicode_version": 10
+    },
+    "unexplained": 0
+   },
+   "matches(space)": {
+    "compared": 4840000,
+    "mismatches": 10,
+    "explained": {
+     "unicode_version": 10
+    },
+    "unexplained": 0
+   },
+   "LabelComparator": {
+    "compared": 2418900,
+    "mismatches": 2817,
+    "explained": {
+     "unicode_version": 2705,
+     "han_order": 112
+    },
+    "unexplained": 0
+   },
+   "AppInfoComparator": {
+    "compared": 7083582,
+    "mismatches": 6946,
+    "explained": {
+     "unicode_version": 6668,
+     "han_order": 278
+    },
+    "unexplained": 0
+   },
+   "sort(List.sort)": {
+    "compared": 2662,
+    "mismatches": 2046,
+    "apps_without_new_or_han_chars": 2390,
+    "relative_order_of_those_identical": true,
+    "unexplained": 0
+   },
+   "getTitleMatchResult": {
+    "compared": 2200,
+    "mismatches": 3,
+    "explained": {
+     "unicode_version": 3
+    },
+    "unexplained": 0
+   },
+   "getTitleMatchResult(device order)": {
+    "compared": 2200,
+    "mismatches": 3,
+    "explained": {
+     "unicode_version": 3
+    },
+    "unexplained": 0
+   }
+  },
+  "de-DE": {
+   "toLowerCase": {
+    "compared": 4400,
+    "mismatches": 6,
+    "explained": {
+     "unicode_version": 6
+    },
+    "unexplained": 0
+   },
+   "getListOfBreakpoints": {
+    "compared": 2200,
+    "mismatches": 1,
+    "explained": {
+     "unicode_version": 1
+    },
+    "unexplained": 0
+   },
+   "getListOfBreakpoints(space)": {
+    "compared": 2200,
+    "mismatches": 1,
+    "explained": {
+     "unicode_version": 1
+    },
+    "unexplained": 0
+   },
+   "matches": {
+    "compared": 4840000,
+    "mismatches": 10,
+    "explained": {
+     "unicode_version": 10
+    },
+    "unexplained": 0
+   },
+   "matches(space)": {
+    "compared": 4840000,
+    "mismatches": 10,
+    "explained": {
+     "unicode_version": 10
+    },
+    "unexplained": 0
+   },
+   "LabelComparator": {
+    "compared": 2418900,
+    "mismatches": 2817,
+    "explained": {
+     "unicode_version": 2705,
+     "han_order": 112
+    },
+    "unexplained": 0
+   },
+   "AppInfoComparator": {
+    "compared": 7083582,
+    "mismatches": 6946,
+    "explained": {
+     "unicode_version": 6668,
+     "han_order": 278
+    },
+    "unexplained": 0
+   },
+   "sort(List.sort)": {
+    "compared": 2662,
+    "mismatches": 2046,
+    "apps_without_new_or_han_chars": 2390,
+    "relative_order_of_those_identical": true,
+    "unexplained": 0
+   },
+   "getTitleMatchResult": {
+    "compared": 2200,
+    "mismatches": 3,
+    "explained": {
+     "unicode_version": 3
+    },
+    "unexplained": 0
+   },
+   "getTitleMatchResult(device order)": {
+    "compared": 2200,
+    "mismatches": 3,
+    "explained": {
+     "unicode_version": 3
+    },
+    "unexplained": 0
+   }
+  },
+  "lt-LT": {
+   "toLowerCase": {
+    "compared": 4400,
+    "mismatches": 6,
+    "explained": {
+     "unicode_version": 6
+    },
+    "unexplained": 0
+   },
+   "getListOfBreakpoints": {
+    "compared": 2200,
+    "mismatches": 1,
+    "explained": {
+     "unicode_version": 1
+    },
+    "unexplained": 0
+   },
+   "getListOfBreakpoints(space)": {
+    "compared": 2200,
+    "mismatches": 1,
+    "explained": {
+     "unicode_version": 1
+    },
+    "unexplained": 0
+   },
+   "matches": {
+    "compared": 4840000,
+    "mismatches": 10,
+    "explained": {
+     "unicode_version": 10
+    },
+    "unexplained": 0
+   },
+   "matches(space)": {
+    "compared": 4840000,
+    "mismatches": 10,
+    "explained": {
+     "unicode_version": 10
+    },
+    "unexplained": 0
+   },
+   "LabelComparator": {
+    "compared": 2418900,
+    "mismatches": 2817,
+    "explained": {
+     "unicode_version": 2705,
+     "han_order": 112
+    },
+    "unexplained": 0
+   },
+   "AppInfoComparator": {
+    "compared": 7083582,
+    "mismatches": 6946,
+    "explained": {
+     "unicode_version": 6668,
+     "han_order": 278
+    },
+    "unexplained": 0
+   },
+   "sort(List.sort)": {
+    "compared": 2662,
+    "mismatches": 2046,
+    "apps_without_new_or_han_chars": 2390,
+    "relative_order_of_those_identical": true,
+    "unexplained": 0
+   },
+   "getTitleMatchResult": {
+    "compared": 2200,
+    "mismatches": 3,
+    "explained": {
+     "unicode_version": 3
+    },
+    "unexplained": 0
+   },
+   "getTitleMatchResult(device order)": {
+    "compared": 2200,
+    "mismatches": 3,
+    "explained": {
+     "unicode_version": 3
+    },
+    "unexplained": 0
+   }
+  },
+  "zh-CN": {
+   "toLowerCase": {
+    "compared": 4400,
+    "mismatches": 6,
+    "explained": {
+     "unicode_version": 6
+    },
+    "unexplained": 0
+   },
+   "getListOfBreakpoints": {
+    "compared": 2200,
+    "mismatches": 1,
+    "explained": {
+     "unicode_version": 1
+    },
+    "unexplained": 0
+   },
+   "getListOfBreakpoints(space)": {
+    "compared": 2200,
+    "mismatches": 1,
+    "explained": {
+     "unicode_version": 1
+    },
+    "unexplained": 0
+   },
+   "matches": {
+    "compared": 4840000,
+    "mismatches": 10,
+    "explained": {
+     "unicode_version": 10
+    },
+    "unexplained": 0
+   },
+   "matches(space)": {
+    "compared": 4840000,
+    "mismatches": 10,
+    "explained": {
+     "unicode_version": 10
+    },
+    "unexplained": 0
+   },
+   "LabelComparator": {
+    "compared": 2418900,
+    "mismatches": 2411,
+    "explained": {
+     "unicode_version": 2411
+    },
+    "unexplained": 0
+   },
+   "AppInfoComparator": {
+    "compared": 7083582,
+    "mismatches": 5918,
+    "explained": {
+     "unicode_version": 5918
+    },
+    "unexplained": 0
+   },
+   "sort(List.sort)": {
+    "compared": 2662,
+    "mismatches": 1921,
+    "apps_without_new_or_han_chars": 2390,
+    "relative_order_of_those_identical": true,
+    "unexplained": 0
+   },
+   "getTitleMatchResult": {
+    "compared": 2200,
+    "mismatches": 3,
+    "explained": {
+     "unicode_version": 3
+    },
+    "unexplained": 0
+   },
+   "getTitleMatchResult(device order)": {
+    "compared": 2200,
+    "mismatches": 3,
+    "explained": {
+     "unicode_version": 3
+    },
+    "unexplained": 0
+   }
+  },
+  "ja-JP": {
+   "toLowerCase": {
+    "compared": 4400,
+    "mismatches": 6,
+    "explained": {
+     "unicode_version": 6
+    },
+    "unexplained": 0
+   },
+   "getListOfBreakpoints": {
+    "compared": 2200,
+    "mismatches": 1,
+    "explained": {
+     "unicode_version": 1
+    },
+    "unexplained": 0
+   },
+   "getListOfBreakpoints(space)": {
+    "compared": 2200,
+    "mismatches": 1,
+    "explained": {
+     "unicode_version": 1
+    },
+    "unexplained": 0
+   },
+   "matches": {
+    "compared": 4840000,
+    "mismatches": 10,
+    "explained": {
+     "unicode_version": 10
+    },
+    "unexplained": 0
+   },
+   "matches(space)": {
+    "compared": 4840000,
+    "mismatches": 10,
+    "explained": {
+     "unicode_version": 10
+    },
+    "unexplained": 0
+   },
+   "LabelComparator": {
+    "compared": 2418900,
+    "mismatches": 2336,
+    "explained": {
+     "unicode_version": 2297,
+     "han_order": 39
+    },
+    "unexplained": 0
+   },
+   "AppInfoComparator": {
+    "compared": 7083582,
+    "mismatches": 5732,
+    "explained": {
+     "unicode_version": 5636,
+     "han_order": 96
+    },
+    "unexplained": 0
+   },
+   "sort(List.sort)": {
+    "compared": 2662,
+    "mismatches": 1913,
+    "apps_without_new_or_han_chars": 2390,
+    "relative_order_of_those_identical": true,
+    "unexplained": 0
+   },
+   "getTitleMatchResult": {
+    "compared": 2200,
+    "mismatches": 3,
+    "explained": {
+     "unicode_version": 3
+    },
+    "unexplained": 0
+   },
+   "getTitleMatchResult(device order)": {
+    "compared": 2200,
+    "mismatches": 3,
+    "explained": {
+     "unicode_version": 3
+    },
+    "unexplained": 0
+   }
+  },
+  "ar": {
+   "toLowerCase": {
+    "compared": 4400,
+    "mismatches": 6,
+    "explained": {
+     "unicode_version": 6
+    },
+    "unexplained": 0
+   },
+   "getListOfBreakpoints": {
+    "compared": 2200,
+    "mismatches": 1,
+    "explained": {
+     "unicode_version": 1
+    },
+    "unexplained": 0
+   },
+   "getListOfBreakpoints(space)": {
+    "compared": 2200,
+    "mismatches": 1,
+    "explained": {
+     "unicode_version": 1
+    },
+    "unexplained": 0
+   },
+   "matches": {
+    "compared": 4840000,
+    "mismatches": 10,
+    "explained": {
+     "unicode_version": 10
+    },
+    "unexplained": 0
+   },
+   "matches(space)": {
+    "compared": 4840000,
+    "mismatches": 10,
+    "explained": {
+     "unicode_version": 10
+    },
+    "unexplained": 0
+   },
+   "LabelComparator": {
+    "compared": 2418900,
+    "mismatches": 2729,
+    "explained": {
+     "unicode_version": 2617,
+     "han_order": 112
+    },
+    "unexplained": 0
+   },
+   "AppInfoComparator": {
+    "compared": 7083582,
+    "mismatches": 6734,
+    "explained": {
+     "unicode_version": 6456,
+     "han_order": 278
+    },
+    "unexplained": 0
+   },
+   "sort(List.sort)": {
+    "compared": 2662,
+    "mismatches": 1993,
+    "apps_without_new_or_han_chars": 2390,
+    "relative_order_of_those_identical": true,
+    "unexplained": 0
+   },
+   "getTitleMatchResult": {
+    "compared": 2200,
+    "mismatches": 3,
+    "explained": {
+     "unicode_version": 3
+    },
+    "unexplained": 0
+   },
+   "getTitleMatchResult(device order)": {
+    "compared": 2200,
+    "mismatches": 3,
+    "explained": {
+     "unicode_version": 3
+    },
+    "unexplained": 0
+   }
+  }
+ },
+ "examples": {
+  "en-US": {
+   "han_order_first_differing_code_points": {
+    "5929 20000": 55,
+    "7535 20000": 29,
+    "90AE 20000": 27,
+    "97F3 20000": 26,
+    "8BBE 20000": 23,
+    "652F 20000": 21,
+    "5730 20000": 20,
+    "96FB 20000": 17,
+    "5FAE 20000": 15,
+    "7F8E 89C6": 15,
+    "7F51 89C6": 15,
+    "817E 89C6": 15,
+    "89C6 20000": 15,
+    "90F5 20000": 14,
+    "697D 20000": 14,
+    "94F6 20000": 14,
+    "8A2D 20000": 6,
+    "6296 20000": 5,
+    "9AD8 20000": 5,
+    "6DD8 20000": 3,
+    "54D4 20000": 3,
+    "767E 20000": 3,
+    "4E2D 20000": 3,
+    "4EAC 20000": 3,
+    "7F8E 20000": 3,
+    "62FC 20000": 3,
+    "5C0F 20000": 3,
+    "77E5 20000": 3,
+    "4ECA 20000": 3,
+    "997F 20000": 3,
+    "7F51 20000": 3,
+    "817E 20000": 3
+   }
+  },
+  "es-ES": {
+   "han_order_first_differing_code_points": {
+    "5929 20000": 55,
+    "7535 20000": 29,
+    "90AE 20000": 27,
+    "97F3 20000": 26,
+    "8BBE 20000": 23,
+    "652F 20000": 21,
+    "5730 20000": 20,
+    "96FB 20000": 17,
+    "5FAE 20000": 15,
+    "7F8E 89C6": 15,
+    "7F51 89C6": 15,
+    "817E 89C6": 15,
+    "89C6 20000": 15,
+    "90F5 20000": 14,
+    "697D 20000": 14,
+    "94F6 20000": 14,
+    "8A2D 20000": 6,
+    "6296 20000": 5,
+    "9AD8 20000": 5,
+    "6DD8 20000": 3,
+    "54D4 20000": 3,
+    "767E 20000": 3,
+    "4E2D 20000": 3,
+    "4EAC 20000": 3,
+    "7F8E 20000": 3,
+    "62FC 20000": 3,
+    "5C0F 20000": 3,
+    "77E5 20000": 3,
+    "4ECA 20000": 3,
+    "997F 20000": 3,
+    "7F51 20000": 3,
+    "817E 20000": 3
+   }
+  },
+  "tr-TR": {
+   "han_order_first_differing_code_points": {
+    "5929 20000": 55,
+    "7535 20000": 29,
+    "90AE 20000": 27,
+    "97F3 20000": 26,
+    "8BBE 20000": 23,
+    "652F 20000": 21,
+    "5730 20000": 20,
+    "96FB 20000": 17,
+    "5FAE 20000": 15,
+    "7F8E 89C6": 15,
+    "7F51 89C6": 15,
+    "817E 89C6": 15,
+    "89C6 20000": 15,
+    "90F5 20000": 14,
+    "697D 20000": 14,
+    "94F6 20000": 14,
+    "8A2D 20000": 6,
+    "6296 20000": 5,
+    "9AD8 20000": 5,
+    "6DD8 20000": 3,
+    "54D4 20000": 3,
+    "767E 20000": 3,
+    "4E2D 20000": 3,
+    "4EAC 20000": 3,
+    "7F8E 20000": 3,
+    "62FC 20000": 3,
+    "5C0F 20000": 3,
+    "77E5 20000": 3,
+    "4ECA 20000": 3,
+    "997F 20000": 3,
+    "7F51 20000": 3,
+    "817E 20000": 3
+   }
+  },
+  "de-DE": {
+   "han_order_first_differing_code_points": {
+    "5929 20000": 55,
+    "7535 20000": 29,
+    "90AE 20000": 27,
+    "97F3 20000": 26,
+    "8BBE 20000": 23,
+    "652F 20000": 21,
+    "5730 20000": 20,
+    "96FB 20000": 17,
+    "5FAE 20000": 15,
+    "7F8E 89C6": 15,
+    "7F51 89C6": 15,
+    "817E 89C6": 15,
+    "89C6 20000": 15,
+    "90F5 20000": 14,
+    "697D 20000": 14,
+    "94F6 20000": 14,
+    "8A2D 20000": 6,
+    "6296 20000": 5,
+    "9AD8 20000": 5,
+    "6DD8 20000": 3,
+    "54D4 20000": 3,
+    "767E 20000": 3,
+    "4E2D 20000": 3,
+    "4EAC 20000": 3,
+    "7F8E 20000": 3,
+    "62FC 20000": 3,
+    "5C0F 20000": 3,
+    "77E5 20000": 3,
+    "4ECA 20000": 3,
+    "997F 20000": 3,
+    "7F51 20000": 3,
+    "817E 20000": 3
+   }
+  },
+  "lt-LT": {
+   "han_order_first_differing_code_points": {
+    "5929 20000": 55,
+    "7535 20000": 29,
+    "90AE 20000": 27,
+    "97F3 20000": 26,
+    "8BBE 20000": 23,
+    "652F 20000": 21,
+    "5730 20000": 20,
+    "96FB 20000": 17,
+    "5FAE 20000": 15,
+    "7F8E 89C6": 15,
+    "7F51 89C6": 15,
+    "817E 89C6": 15,
+    "89C6 20000": 15,
+    "90F5 20000": 14,
+    "697D 20000": 14,
+    "94F6 20000": 14,
+    "8A2D 20000": 6,
+    "6296 20000": 5,
+    "9AD8 20000": 5,
+    "6DD8 20000": 3,
+    "54D4 20000": 3,
+    "767E 20000": 3,
+    "4E2D 20000": 3,
+    "4EAC 20000": 3,
+    "7F8E 20000": 3,
+    "62FC 20000": 3,
+    "5C0F 20000": 3,
+    "77E5 20000": 3,
+    "4ECA 20000": 3,
+    "997F 20000": 3,
+    "7F51 20000": 3,
+    "817E 20000": 3
+   }
+  },
+  "ja-JP": {
+   "han_order_first_differing_code_points": {
+    "7535 20000": 29,
+    "90AE 20000": 27,
+    "8BBE 20000": 23,
+    "817E 89C6": 15,
+    "89C6 20000": 15,
+    "94F6 20000": 14,
+    "54D4 20000": 3,
+    "62FC 20000": 3,
+    "997F 20000": 3,
+    "817E 20000": 3
+   }
+  },
+  "ar": {
+   "han_order_first_differing_code_points": {
+    "5929 20000": 55,
+    "7535 20000": 29,
+    "90AE 20000": 27,
+    "97F3 20000": 26,
+    "8BBE 20000": 23,
+    "652F 20000": 21,
+    "5730 20000": 20,
+    "96FB 20000": 17,
+    "5FAE 20000": 15,
+    "7F8E 89C6": 15,
+    "7F51 89C6": 15,
+    "817E 89C6": 15,
+    "89C6 20000": 15,
+    "90F5 20000": 14,
+    "697D 20000": 14,
+    "94F6 20000": 14,
+    "8A2D 20000": 6,
+    "6296 20000": 5,
+    "9AD8 20000": 5,
+    "6DD8 20000": 3,
+    "54D4 20000": 3,
+    "767E 20000": 3,
+    "4E2D 20000": 3,
+    "4EAC 20000": 3,
+    "7F8E 20000": 3,
+    "62FC 20000": 3,
+    "5C0F 20000": 3,
+    "77E5 20000": 3,
+    "4ECA 20000": 3,
+    "997F 20000": 3,
+    "7F51 20000": 3,
+    "817E 20000": 3
+   }
+  }
+ },
+ "strings_with_new_or_changed_code_points": [
+  {
+   "kind": "label",
+   "index": 573,
+   "code_points": [
+    "1C89",
+    "1C8A"
+   ]
+  },
+  {
+   "kind": "label",
+   "index": 574,
+   "code_points": [
+    "A7CB",
+    "A7CC"
+   ]
+  },
+  {
+   "kind": "label",
+   "index": 575,
+   "code_points": [
+    "10D50",
+    "10D70"
+   ]
+  },
+  {
+   "kind": "label",
+   "index": 576,
+   "code_points": [
+    "20C1"
+   ]
+  },
+  {
+   "kind": "label",
+   "index": 577,
+   "code_points": [
+    "1FAE9"
+   ]
+  },
+  {
+   "kind": "query",
+   "index": 259,
+   "code_points": [
+    "1C8A"
+   ]
+  },
+  {
+   "kind": "query",
+   "index": 260,
+   "code_points": [
+    "A7CC"
+   ]
+  },
+  {
+   "kind": "query",
+   "index": 261,
+   "code_points": [
+    "10D70"
+   ]
+  },
+  {
+   "kind": "query",
+   "index": 262,
+   "code_points": [
+    "20C1"
+   ]
+  },
+  {
+   "kind": "query",
+   "index": 1174,
+   "code_points": [
+    "1C89",
+    "1C8A"
+   ]
+  },
+  {
+   "kind": "query",
+   "index": 1378,
+   "code_points": [
+    "A7CB",
+    "A7CC"
+   ]
+  },
+  {
+   "kind": "query",
+   "index": 2009,
+   "code_points": [
+    "1FAE9"
+   ]
+  }
+ ],
+ "categories": {
+  "unicode_version": "la cadena contiene un punto de código sin asignar en el ICU del dispositivo o con otra categoría/caso en ICU4X",
+  "script_table": "Character.UnicodeScript de Android (tabla propia de libcore) no da HAN a ideogramas que ICU4X sí marca como Han",
+  "han_order": "orden de los ideogramas Han: ICU de Android usa la raíz 'unihan' (radical-trazo) y los datos compilados de ICU4X la raíz 'implicithan' (orden de punto de código por bloques); en zh/ja además cambian los datos de pinyin/JIS de CLDR",
+  "sort_order": "la búsqueda difiere solo porque el orden de la lista difiere; sobre el orden del dispositivo coincide"
+ },
+ "notes": [
+  "AOSP modifica external/icu/icu4c/source/data/coll/ja.txt: [reorder Kana Hani] en lugar de [reorder Latn Kana Hani] (CLDR); el port lo reproduce en rust/apps/launcher/src/l3/android_ja.rs. El resto de coll/*.txt es igual a ICU 75.1.",
+  "examples: casos sin explicar por función (como mucho 20) y, en han_order_first_differing_code_points, los pares de ideogramas que deciden cada diferencia de orden Han."
+ ],
+ "timings_ms": {
+  "device": {
+   "en-US": [
+    "time lower 3 ms",
+    "time breaks 5 ms",
+    "time matches 2303 ms",
+    "time matches_space 1490 ms",
+    "time label_cmp 152 ms",
+    "time app_cmp 447 ms",
+    "time sorted 3 ms",
+    "time search 1378 ms"
+   ],
+   "es-ES": [
+    "time lower 3 ms",
+    "time breaks 4 ms",
+    "time matches 2334 ms",
+    "time matches_space 1375 ms",
+    "time label_cmp 144 ms",
+    "time app_cmp 432 ms",
+    "time sorted 3 ms",
+    "time search 1337 ms"
+   ],
+   "tr-TR": [
+    "time lower 5 ms",
+    "time breaks 5 ms",
+    "time matches 2508 ms",
+    "time matches_space 1574 ms",
+    "time label_cmp 158 ms",
+    "time app_cmp 477 ms",
+    "time sorted 3 ms",
+    "time search 1590 ms"
+   ],
+   "de-DE": [
+    "time lower 3 ms",
+    "time breaks 5 ms",
+    "time matches 2034 ms",
+    "time matches_space 1345 ms",
+    "time label_cmp 139 ms",
+    "time app_cmp 415 ms",
+    "time sorted 2 ms",
+    "time search 1305 ms"
+   ],
+   "lt-LT": [
+    "time lower 5 ms",
+    "time breaks 4 ms",
+    "time matches 2683 ms",
+    "time matches_space 1670 ms",
+    "time label_cmp 168 ms",
+    "time app_cmp 470 ms",
+    "time sorted 3 ms",
+    "time search 1394 ms"
+   ],
+   "zh-CN": [
+    "time lower 2 ms",
+    "time breaks 5 ms",
+    "time matches 2231 ms",
+    "time matches_space 1403 ms",
+    "time label_cmp 156 ms",
+    "time app_cmp 458 ms",
+    "time sorted 3 ms",
+    "time search 1297 ms"
+   ],
+   "ja-JP": [
+    "time lower 2 ms",
+    "time breaks 4 ms",
+    "time matches 2035 ms",
+    "time matches_space 1315 ms",
+    "time label_cmp 140 ms",
+    "time app_cmp 394 ms",
+    "time sorted 2 ms",
+    "time search 1197 ms"
+   ],
+   "ar": [
+    "time lower 2 ms",
+    "time breaks 5 ms",
+    "time matches 2034 ms",
+    "time matches_space 1327 ms",
+    "time label_cmp 136 ms",
+    "time app_cmp 409 ms",
+    "time sorted 2 ms",
+    "time search 1177 ms"
+   ]
+  },
+  "rust": {
+   "en-US": [
+    "time build 56 us",
+    "time lower 1 ms",
+    "time breaks 0 ms",
+    "time matches 1209 ms",
+    "time matches_space 715 ms",
+    "time label_cmp 322 ms",
+    "time app_cmp 936 ms",
+    "time sorted 5 ms",
+    "time search 712 ms",
+    "time search_devorder 735 ms"
+   ],
+   "es-ES": [
+    "time build 14 us",
+    "time lower 1 ms",
+    "time breaks 0 ms",
+    "time matches 1294 ms",
+    "time matches_space 754 ms",
+    "time label_cmp 351 ms",
+    "time app_cmp 989 ms",
+    "time sorted 6 ms",
+    "time search 803 ms",
+    "time search_devorder 813 ms"
+   ],
+   "tr-TR": [
+    "time build 14 us",
+    "time lower 2 ms",
+    "time breaks 0 ms",
+    "time matches 1348 ms",
+    "time matches_space 811 ms",
+    "time label_cmp 333 ms",
+    "time app_cmp 982 ms",
+    "time sorted 6 ms",
+    "time search 850 ms",
+    "time search_devorder 837 ms"
+   ],
+   "de-DE": [
+    "time build 13 us",
+    "time lower 1 ms",
+    "time breaks 0 ms",
+    "time matches 1203 ms",
+    "time matches_space 690 ms",
+    "time label_cmp 322 ms",
+    "time app_cmp 941 ms",
+    "time sorted 6 ms",
+    "time search 711 ms",
+    "time search_devorder 746 ms"
+   ],
+   "lt-LT": [
+    "time build 23 us",
+    "time lower 2 ms",
+    "time breaks 0 ms",
+    "time matches 1450 ms",
+    "time matches_space 878 ms",
+    "time label_cmp 360 ms",
+    "time app_cmp 1081 ms",
+    "time sorted 6 ms",
+    "time search 998 ms",
+    "time search_devorder 1010 ms"
+   ],
+   "zh-CN": [
+    "time build 16 us",
+    "time lower 1 ms",
+    "time breaks 0 ms",
+    "time matches 1475 ms",
+    "time matches_space 839 ms",
+    "time label_cmp 380 ms",
+    "time app_cmp 1158 ms",
+    "time sorted 7 ms",
+    "time search 965 ms",
+    "time search_devorder 946 ms"
+   ],
+   "ja-JP": [
+    "time build 23 us",
+    "time lower 1 ms",
+    "time breaks 0 ms",
+    "time matches 1439 ms",
+    "time matches_space 801 ms",
+    "time label_cmp 386 ms",
+    "time app_cmp 1164 ms",
+    "time sorted 7 ms",
+    "time search 936 ms",
+    "time search_devorder 921 ms"
+   ],
+   "ar": [
+    "time build 12 us",
+    "time lower 1 ms",
+    "time breaks 0 ms",
+    "time matches 1403 ms",
+    "time matches_space 842 ms",
+    "time label_cmp 395 ms",
+    "time app_cmp 1168 ms",
+    "time sorted 7 ms",
+    "time search 926 ms",
+    "time search_devorder 907 ms"
+   ]
+  }
+ },
+ "elapsed_s": 153.3
+}

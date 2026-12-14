@@ -24,6 +24,8 @@ pub enum Role {
     TextField,
     /// Diálogo (`Modifier.semantics { dialog() }`), en su propia ventana.
     Dialog,
+    /// Imagen (`Role.Image`); sin descripción no se anuncia.
+    Image,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -39,6 +41,9 @@ pub struct SemanticsNode {
     pub live_region: bool,
     /// Ofrece la acción de pulsar (o de alternar en un interruptor).
     pub clickable: bool,
+    /// Ofrece la acción de pulsación larga, con su nombre si lo hay.
+    pub long_clickable: bool,
+    pub long_click_label: Option<String>,
     pub test_tag: Option<String>,
     /// Contenedor de opciones de selección única.
     pub selectable_group: bool,
@@ -69,6 +74,7 @@ impl<M: Clone + 'static> Tree<M> {
             Kind::Spacer => Role::None,
             Kind::LazyColumn => Role::List,
             Kind::TextField => Role::TextField,
+            Kind::Image => Role::Image,
         };
         SemanticsNode {
             id,
@@ -79,6 +85,8 @@ impl<M: Clone + 'static> Tree<M> {
             heading: p.heading,
             live_region: p.live_region,
             clickable: p.clickable && enabled,
+            long_clickable: p.long_clickable && enabled,
+            long_click_label: p.long_click_label.clone(),
             test_tag: p.test_tag.clone(),
             selectable_group: p.selectable_group,
             pane_title: p.pane_title.clone(),

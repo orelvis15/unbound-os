@@ -1,0 +1,89 @@
+unbound-app-launcher
+Copyright 2026 The Unbound OS Authors
+
+El módulo src/l3 contiene código portado a Rust de Launcher3, el launcher de
+AOSP (proyecto Android Open Source), distribuido bajo la licencia Apache 2.0:
+
+  Copyright (C) 2015-2024 The Android Open Source Project
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+
+Versión de referencia:
+
+  - platform_packages_apps_Launcher3 de GrapheneOS (árbol de Android 17),
+    commit e3be6e904c587478030223d378af71462b85306b. Los archivos usados son
+    idénticos a los de AOSP en ese commit.
+
+Archivos de origen portados:
+
+  src/com/android/launcher3/search/StringMatcherUtility.java
+    (matches, getListOfBreakpoints, StringMatcher, StringMatcherSpace,
+    isBreak, requestSimpleFuzzySearch) -> src/l3/matcher.rs, src/l3/chartype.rs
+  src/com/android/launcher3/util/LabelComparator.java -> src/l3/sort.rs
+  src/com/android/launcher3/allapps/AppInfoComparator.java -> src/l3/sort.rs
+  src/com/android/launcher3/allapps/search/DefaultAppSearchAlgorithm.java
+    (getTitleMatchResult, isSearchableApp, MAX_RESULTS_COUNT) -> src/l3/search.rs
+  src/com/android/launcher3/allapps/AlphabeticalAppsList.java
+    (PRIVATE_SPACE_PACKAGE) -> src/l3/search.rs
+
+Las pruebas de tests/l3_string_matcher_utility.rs portan todos los casos de
+tests/multivalentTests/src/com/android/launcher3/search/StringMatcherUtilityTest.java
+del mismo commit, con el mismo copyright y licencia.
+
+src/apps.rs porta Utilities.trim (src/com/android/launcher3/Utilities.java),
+con el que Launcher3 recorta el título de cada app (IconCache.applyCacheEntry).
+
+Además, src/l3/chartype.rs y src/l3/jcase.rs reproducen el comportamiento de
+java.lang.Character (getType, isLetterOrDigit, isLowerCase, isUpperCase,
+isTitleCase, toLowerCase(char), UnicodeScript.of) y de
+String.toLowerCase(Locale) de libcore de Android (java.lang.CaseMapper,
+incluida la heurística isFinalSigma). Es una reimplementación a partir del
+comportamiento observado en Android 15 y del código de libcore (Apache 2.0 /
+GPLv2 con Classpath Exception); no se copia código de libcore.
+
+El oráculo de tests/reference/launcher-oracle/ redistribuye copias literales
+de StringMatcherUtility.java, LabelComparator.java,
+src/com/android/launcher3/util/IntArray.java y
+src/com/android/launcher3/util/Thunk.java, Apache 2.0, para ejecutarlas en un
+dispositivo y comparar resultados.
+
+Dependencias de datos: icu_collator, icu_properties, icu_casemap,
+icu_normalizer e icu_locale_core (ICU4X 2.4, Unicode-3.0), con datos
+compilados de CLDR 49 y Unicode 18.
+
+Diferencias conocidas con Launcher3 en Android 15 (ICU 75.1, CLDR 45,
+Unicode 15.1), medidas con el oráculo:
+
+  - Versión de Unicode: los puntos de código asignados entre Unicode 16 y 18
+    están sin asignar en el dispositivo. Cambia su tipo, su caso y, por
+    tanto, los cortes de palabra y las coincidencias en cadenas que los
+    contienen. Además U+0295 pasa de Ll a Lo y U+1171E de Mn a Mc.
+  - Orden de los ideogramas Han: el ICU de Android usa la raíz "unihan"
+    (radical y trazos) y los datos compilados de ICU4X la raíz
+    "implicithan" (orden de punto de código por bloques). En zh y ja cambian
+    también los datos de CLDR (pinyin, JIS).
+  - Tabla de escritura Han: Character.UnicodeScript de libcore usa una tabla
+    propia más antigua que la de ICU; algunos ideogramas de extensiones
+    recientes no son HAN en el dispositivo.
+  - Normalización: ICU4X siempre normaliza. Para los idiomas en los que el
+    Collator de Android no normaliza (la mayoría), src/l3/collate.rs inserta
+    U+034F donde una cadena no es FCD, para que ICU4X no reordene marcas
+    combinantes, como hace ICU sin normalización.
+  - Japonés: AOSP cambia en external/icu/icu4c/source/data/coll/ja.txt
+    "[reorder Latn Kana Hani]" por "[reorder Kana Hani]" (kana, Han y
+    después latín). src/l3/android_ja.rs reproduce esa reordenación sobre
+    los datos de ICU4X; con ella el oráculo no deja diferencias sin
+    explicar en ja-JP.
+  - Sustitutos sueltos: ICU4X los trataría como U+FFFD. Se sustituyen por
+    U+D7FF seguido de un punto de código sin asignar, lo que reproduce sus
+    pesos implícitos en ICU.

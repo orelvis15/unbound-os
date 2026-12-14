@@ -2,6 +2,7 @@ package com.neomambi.unbound.ui;
 
 import android.app.Activity;
 import android.graphics.Insets;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Handler;
@@ -69,6 +70,11 @@ public final class UnboundHost implements Commands.Sink {
         int buttonStyle;
         /** Ventana de un nodo {@code KIND_DIALOG}. */
         UnboundDialog dialog;
+        /** Clave de la imagen pedida ({@code KIND_IMAGE}). */
+        String image;
+        boolean longClickable;
+        /** Nombre de la acción de pulsación larga para accesibilidad. */
+        String longClickLabel;
 
         Node(long id, int kind, View view, NodeLayout container) {
             this.id = id;
@@ -113,6 +119,12 @@ public final class UnboundHost implements Commands.Sink {
     }
     private final Map<String, PlatformSource> sources;
     private final Map<String, PlatformAction> actions;
+    private final ImageLoader images;
+    /** Fuente fija {@code unbound.activity.newIntent}. */
+    private final NewIntents newIntents = new NewIntents();
+    /** La app atiende «atrás» ({@code App::back}). */
+    private boolean backEnabled;
+    private Object backCallback;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final AtomicBoolean drainPosted = new AtomicBoolean();
     private final int[] measureOut = new int[4];
@@ -121,14 +133,22 @@ public final class UnboundHost implements Commands.Sink {
     private long lastVersion;
 
     UnboundHost(Activity activity, byte[] saved, Map<String, PlatformSource> sources) {
-        this(activity, saved, sources, Map.of());
+        this(activity, saved, sources, Map.of(), Map.of());
     }
 
     UnboundHost(Activity activity, byte[] saved, Map<String, PlatformSource> sources,
             Map<String, PlatformAction> actions) {
+        this(activity, saved, sources, actions, Map.of());
+    }
+
+    UnboundHost(Activity activity, byte[] saved, Map<String, PlatformSource> sources,
+            Map<String, PlatformAction> actions, Map<String, ImageSource> imageSources) {
         this.activity = activity;
-        this.sources = sources;
+        java.util.HashMap<String, PlatformSource> all = new java.util.HashMap<>(sources);
+        all.put(NewIntents.SOURCE, newIntents);
+        this.sources = all;
         this.actions = BuiltinActions.with(actions);
+        this.images = new ImageLoader(activity, imageSources);
         this.theme = new Theme(activity);
         root = new NodeLayout(activity, this, true);
         Node r = new Node(0L, Commands.KIND_BOX, root, root);
@@ -191,6 +211,63 @@ public final class UnboundHost implements Commands.Sink {
             closeRunning(sub);
         }
         subscriptions.clear();
+        setBackCallback(false);
+        images.shutdown();
+    }
+
+    /** {@code onNewIntent} de la actividad (p. ej. Inicio con el lanzador delante). */
+    void newIntent(android.content.Intent intent) {
+        newIntents.deliver(activity, intent);
+    }
+
+    /**
+     * «Atrás» sin {@code OnBackInvokedCallback} (antes de Android 13):
+     * {@code true} si la app lo atendió.
+     */
+    boolean onBackPressed() {
+        if (!backEnabled || handle == 0) {
+            return false;
+        }
+        back();
+        return true;
+    }
+
+    private void back() {
+        if (handle != 0) {
+            run(NativeUi.event(handle, 0L, NativeUi.EVENT_BACK, false));
+        }
+    }
+
+    @Override
+    public void backHandler(boolean enabled) {
+        backEnabled = enabled;
+        setBackCallback(enabled);
+    }
+
+    /**
+     * Como {@code OnBackPressedDispatcher} de androidx en Android 13 o
+     * posterior: el retroceso predictivo solo se intercepta mientras hay un
+     * manejador activo; sin él, el sistema hace lo suyo (en una actividad
+     * normal, cerrarla; en el lanzador, nada).
+     */
+    private void setBackCallback(boolean enabled) {
+        if (Build.VERSION.SDK_INT < 33) {
+            return;
+        }
+        android.window.OnBackInvokedDispatcher d = activity.getOnBackInvokedDispatcher();
+        if (enabled && backCallback == null) {
+            android.window.OnBackInvokedCallback cb = this::back;
+            backCallback = cb;
+            d.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, cb);
+        } else if (!enabled && backCallback != null) {
+            d.unregisterOnBackInvokedCallback((android.window.OnBackInvokedCallback) backCallback);
+            backCallback = null;
+        }
+    }
+
+    @Override
+    public void relayout() {
+        layout();
     }
 
     // ------------------------------------------------------------------
@@ -230,6 +307,17 @@ public final class UnboundHost implements Commands.Sink {
             return;
         }
         View v = n.view;
+        if (n.kind == Commands.KIND_IMAGE) {
+            // Como Image(painter) de Compose, no como ImageView.onMeasure.
+            Drawable d = ((android.widget.ImageView) v).getDrawable();
+            ImageMeasure.measure(d != null ? d.getIntrinsicWidth() : -1, d != null ? d.getIntrinsicHeight() : -1,
+                    minW, maxW, minH, maxH, measureOut);
+            v.measure(View.MeasureSpec.makeMeasureSpec(measureOut[0], View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(measureOut[1], View.MeasureSpec.EXACTLY));
+            measureOut[2] = -1;
+            measureOut[3] = -1;
+            return;
+        }
         if (v instanceof TextFieldView) {
             // El texto lo cambia el teclado sin pasar por el anfitrión, y
             // TextView no pide nueva medida con un tamaño fijo: sin esto,
@@ -256,6 +344,11 @@ public final class UnboundHost implements Commands.Sink {
             return 0;
         }
         View v = n.view;
+        if (n.kind == Commands.KIND_IMAGE) {
+            Drawable d = ((android.widget.ImageView) v).getDrawable();
+            return ImageMeasure.intrinsic(d != null ? d.getIntrinsicWidth() : -1,
+                    d != null ? d.getIntrinsicHeight() : -1, which, value);
+        }
         if (v instanceof TextFieldView) {
             v.forceLayout();
         }
@@ -644,6 +737,13 @@ public final class UnboundHost implements Commands.Sink {
                 view = s;
             }
             case Commands.KIND_TEXT_FIELD -> view = new TextFieldView(activity, theme);
+            case Commands.KIND_IMAGE -> {
+                // ContentScale.Fit con Alignment.Center; clipToBounds.
+                android.widget.ImageView iv = new android.widget.ImageView(activity);
+                iv.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+                iv.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                view = iv;
+            }
             case Commands.KIND_RADIO -> {
                 android.widget.RadioButton r = new android.widget.RadioButton(activity);
                 theme.text(r, Theme.BODY);
@@ -962,6 +1062,12 @@ public final class UnboundHost implements Commands.Sink {
                 if (n.heading && Build.VERSION.SDK_INT >= 28) {
                     info.setHeading(true);
                 }
+                if (n.longClickable && n.longClickLabel != null) {
+                    // onLongClickLabel: la acción lleva el nombre que da la app.
+                    info.removeAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_LONG_CLICK);
+                    info.addAction(new AccessibilityNodeInfo.AccessibilityAction(
+                            AccessibilityNodeInfo.ACTION_LONG_CLICK, n.longClickLabel));
+                }
                 collectionInfo(n, info);
                 if (n.kind == Commands.KIND_RADIO && n.checked) {
                     // Como AndroidComposeViewAccessibilityDelegateCompat: una
@@ -1168,6 +1274,32 @@ public final class UnboundHost implements Commands.Sink {
         }
         if (p.has(Commands.Props.DESCRIPTION)) {
             v.setContentDescription(p.description);
+            if (n.kind == Commands.KIND_IMAGE) {
+                // Image(contentDescription = null) no emite semántica.
+                v.setImportantForAccessibility(p.description != null
+                        ? View.IMPORTANT_FOR_ACCESSIBILITY_YES
+                        : View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            }
+        }
+        if (p.has(Commands.Props.IMAGE)) {
+            setImage(n, p.image);
+        }
+        if (p.has(Commands.Props.LONG_CLICK_LABEL)) {
+            n.longClickLabel = p.longClickLabel;
+        }
+        if (p.has(Commands.Props.LONG_CLICKABLE)) {
+            n.longClickable = p.longClickable;
+            if (p.longClickable) {
+                // View hace la respuesta háptica de LONG_PRESS al devolver true,
+                // como HapticFeedbackType.LongPress de combinedClickable.
+                v.setOnLongClickListener(x -> {
+                    event(n, NativeUi.EVENT_LONG_CLICK, false);
+                    return true;
+                });
+            } else {
+                v.setOnLongClickListener(null);
+                v.setLongClickable(false);
+            }
         }
         if (p.has(Commands.Props.HEADING)) {
             n.heading = p.heading;
@@ -1190,6 +1322,33 @@ public final class UnboundHost implements Commands.Sink {
                     ? View.IMPORTANT_FOR_ACCESSIBILITY_YES
                     : View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
         }
+    }
+
+    /**
+     * Pide la imagen de {@code key} y la pone al llegar si el nodo sigue vivo
+     * con esa misma clave. Con tamaño fijo no cambia la colocación; si no, se
+     * vuelve a medir con el tamaño propio del dibujo.
+     */
+    private void setImage(Node n, String key) {
+        android.widget.ImageView iv = (android.widget.ImageView) n.view;
+        n.image = key;
+        if (key == null) {
+            iv.setImageDrawable(null);
+            return;
+        }
+        Drawable hit = images.cached(key);
+        if (hit != null) {
+            iv.setImageDrawable(hit);
+            return;
+        }
+        iv.setImageDrawable(null);
+        images.load(key, d -> {
+            if (handle == 0 || nodes.get(n.id) != n || !key.equals(n.image)) {
+                return;
+            }
+            iv.setImageDrawable(d);
+            iv.requestLayout();
+        });
     }
 
     private void applyField(Node n, TextFieldView tf, Commands.Props p) {

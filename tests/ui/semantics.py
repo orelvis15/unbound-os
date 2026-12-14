@@ -83,6 +83,8 @@ def tagged(nodes: list[dict], density: float) -> dict[str, dict]:
             "heading": n["heading"],
             "live": n["live"],
             "actionClick": n["actionClick"],
+            "actionLongClick": n.get("actionLongClick", False),
+            "longClickLabel": n.get("longClickLabel"),
             "role": effective_role(nodes, i),
             "checkable": n.get("checkable", False),
             "checked": n.get("checked", False),
@@ -110,7 +112,7 @@ EDIT_KEYS = ("editable", "multiLine", "inputType", "maxTextLength", "sel", "focu
              "stateDesc", "setText", "setSelection", "imeEnter")
 EDIT_INFO_KEYS = ("hint", "showingHint")
 
-BEHAVIOUR_KEYS = ("text", "desc", "enabled", "heading", "live", "actionClick", "role", "checkable", "checked", "coll",
+BEHAVIOUR_KEYS = ("text", "desc", "enabled", "heading", "live", "actionClick", "actionLongClick", "longClickLabel", "role", "checkable", "checked", "coll",
                   "item", "scrollForward", "scrollBackward")
 
 

@@ -147,7 +147,9 @@ fn kind(k: Kind, p: &ContainerParams) -> lay::NodeKind {
         Kind::LazyColumn => lay::NodeKind::LazyColumn {
             first: p.lazy.as_ref().map_or(0, |l| l.first),
         },
-        Kind::Text | Kind::Button | Kind::Switch | Kind::Radio | Kind::TextField => {
+        // La imagen la mide el anfitrión con el tamaño propio del dibujo
+        // (`Modifier.paint(sizeToIntrinsics = true)`).
+        Kind::Text | Kind::Button | Kind::Switch | Kind::Radio | Kind::TextField | Kind::Image => {
             lay::NodeKind::Leaf
         }
     }

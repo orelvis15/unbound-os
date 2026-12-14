@@ -130,6 +130,25 @@ VARIANTS = {
             "UnboundUi",
         ),
     },
+    "launcher": {
+        # A: referencia oficial (Compose + Material 3) con el orden y la
+        # búsqueda de Launcher3 (sus clases sin cambios).
+        "compose": Variant(
+            "compose",
+            "com.neomambi.unbound.ref.launcher",
+            "com.neomambi.unbound.ref.launcher/.MainActivity",
+            REPO / "tests/reference/launcher-compose/build/outputs/apk/release/launcher-compose-release.apk",
+            "UnboundRef",
+        ),
+        # B: rust/apps/launcher sobre unbound-ui.
+        "rust": Variant(
+            "rust",
+            "com.neomambi.unbound.launcherui",
+            "com.neomambi.unbound.launcherui/com.neomambi.unbound.launcher.ui.LauncherActivity",
+            REPO / "apps/ui-launcher/build/outputs/apk/release/ui-launcher-release.apk",
+            "UnboundUi",
+        ),
+    },
 }
 
 
@@ -230,7 +249,9 @@ class Device:
     def a11y_action(self, res: str, action: str, text: str | None = None) -> bool:
         """Acción de accesibilidad (click, focus, clearFocus, scrollForward,
         scrollBackward, setText con `text`, imeEnter)."""
-        extra = f" -e b64 {base64.b64encode(text.encode()).decode()}" if text is not None else ""
+        # Un texto vacío no se pasa: `-e b64` sin valor se comería el
+        # argumento siguiente, y el driver toma "" por omisión.
+        extra = f" -e b64 {base64.b64encode(text.encode()).decode()}" if text else ""
         out = self.sh(f"am instrument -w -e cmd action -e res {res} -e action {action}{extra} {DRIVER}", timeout=60)
         return "done=true" in out
 

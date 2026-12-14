@@ -32,8 +32,8 @@ pub use props::{
     PaneTitle, Prop, Props, TextStyle, Vertical, dp,
 };
 pub use runtime::{
-    App, CallResult, CancelToken, Ctx, Executor, HostSink, PlatformEvent, Runtime, Stats,
-    Subscription, ThreadPool,
+    App, CallResult, CancelToken, Ctx, Executor, HostSink, PlatformEvent, Runtime, ScrollRequest,
+    Stats, Subscription, ThreadPool,
 };
 pub use semantics::{Role, SemanticsNode};
 pub use tree::{ComposeError, EventKind, Tree};

@@ -16,6 +16,12 @@
 //!   llega como mensaje; si la ventana se cierra antes, se descarta.
 //! - El estado que debe sobrevivir a la rotación o a la muerte del proceso lo
 //!   decide la app (`save`), pequeño y sin secretos (`rememberSaveable`).
+//! - «Atrás» se declara según el estado (`App::back`, como `BackHandler`): el
+//!   anfitrión solo intercepta el gesto mientras la app tiene un manejador; si
+//!   no, el sistema hace lo suyo (en una actividad normal, cerrarla).
+//! - Una app puede mover una lista perezosa (`ctx.scroll_to_item`, como
+//!   `LazyListState.scrollToItem`): se aplica en la siguiente colocación,
+//!   sobre la lista ya recompuesta con el estado nuevo.
 
 use std::collections::{HashMap, VecDeque};
 use std::rc::Rc;
@@ -57,6 +63,13 @@ pub trait App: Sized + 'static {
     fn subscriptions(&self) -> Vec<Subscription<Self::Msg>> {
         Vec::new()
     }
+
+    /// Manejador de «atrás» según el estado, como `BackHandler(enabled) {
+    /// onBack() }`: mientras devuelva un mensaje, el anfitrión intercepta el
+    /// gesto y lo envía; con `None`, «atrás» es del sistema.
+    fn back(&self) -> Option<Self::Msg> {
+        None
+    }
 }
 
 /// Aviso de cancelación para un efecto en curso.
@@ -88,6 +101,17 @@ enum Cmd<M> {
         args: Vec<u8>,
         map: CallMap<M>,
     },
+    ScrollTo(ScrollRequest),
+}
+
+/// Petición de llevar una lista perezosa (por su clave) a un elemento, como
+/// `LazyListState.scrollToItem(index, scrollOffset)`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ScrollRequest {
+    pub list: crate::Key,
+    pub index: usize,
+    /// Píxeles que el elemento queda por encima del borde de la lista.
+    pub offset: i32,
 }
 
 /// Resultado de una orden a la plataforma ([`Ctx::call`]).
@@ -151,6 +175,18 @@ impl<M> Ctx<M> {
             args,
             map: Box::new(on_result),
         });
+    }
+
+    /// Lleva la lista perezosa `list` al elemento `index` (con `offset`
+    /// píxeles ya desplazados), como `LazyListState.scrollToItem`. Se aplica
+    /// en la siguiente colocación, después de recomponer con el estado que
+    /// deje este reductor.
+    pub fn scroll_to_item(&mut self, list: impl Into<crate::Key>, index: usize, offset: i32) {
+        self.cmds.push(Cmd::ScrollTo(ScrollRequest {
+            list: list.into(),
+            index,
+            offset,
+        }));
     }
 }
 
@@ -248,6 +284,9 @@ pub trait HostSink {
     /// [`Runtime::call_result`] y el mismo `id`. Sin anfitrión que la atienda,
     /// la orden queda sin respuesta.
     fn call(&mut self, _id: u64, _target: &str, _args: &[u8]) {}
+    /// La app empieza (`true`) o deja de atender «atrás» ([`App::back`]).
+    /// Llega antes del lote de esa composición.
+    fn back_handler(&mut self, _enabled: bool) {}
 }
 
 struct Done<M> {
@@ -262,7 +301,8 @@ pub struct Stats {
     pub messages: u64,
     pub compositions: u64,
     pub batches: u64,
-    /// Eventos de nodos que ya no existen, deshabilitados o sin manejador.
+    /// Eventos de nodos que ya no existen, deshabilitados o sin manejador
+    /// (también un «atrás» que llega cuando la app ya no lo atiende).
     pub dropped_events: u64,
     /// Resultados de efectos cancelados o sustituidos.
     pub stale_results: u64,
@@ -302,6 +342,10 @@ pub struct Runtime<A: App> {
     appearance: Appearance,
     /// Qué índices compone cada lista perezosa (lo decide la medida).
     lazy: crate::ui::LazyWindows,
+    /// Último estado de «atrás» comunicado al anfitrión.
+    back_enabled: bool,
+    /// Desplazamientos pedidos por la app, para la siguiente colocación.
+    scrolls: Vec<ScrollRequest>,
 }
 
 impl<A: App> Runtime<A> {
@@ -348,6 +392,8 @@ impl<A: App> Runtime<A> {
             destroyed: false,
             env,
             appearance: Appearance::default(),
+            back_enabled: false,
+            scrolls: Vec::new(),
         };
         rt.run_cmds(ctx);
         rt.settle();
@@ -403,10 +449,14 @@ impl<A: App> Runtime<A> {
         self.last_error.as_ref()
     }
 
-    /// Evento de entrada o de accesibilidad sobre un nodo.
+    /// Evento de entrada o de accesibilidad sobre un nodo («atrás» va a la
+    /// ventana, sea cual sea `target`).
     pub fn event(&mut self, target: u64, kind: EventKind) {
         if self.destroyed {
             return;
+        }
+        if kind == EventKind::Back {
+            return self.back();
         }
         match self.tree.handler(NodeId::from_u64(target), &kind) {
             Some(msg) => {
@@ -417,7 +467,28 @@ impl<A: App> Runtime<A> {
         }
     }
 
-    /// Mensaje directo (pruebas, o acciones del anfitrión como «atrás»).
+    /// «Atrás» de la ventana: el mensaje de [`App::back`] en este momento. Si
+    /// la app ya no lo atiende (llegó tarde), se descarta.
+    pub fn back(&mut self) {
+        if self.destroyed {
+            return;
+        }
+        match self.app.back() {
+            Some(msg) => {
+                self.queue.push_back(msg);
+                self.process();
+            }
+            None => self.stats.dropped_events += 1,
+        }
+    }
+
+    /// Desplazamientos que la app pidió desde la última vez, en orden; los
+    /// aplica quien mide (en Android, la ventana).
+    pub fn take_scroll_requests(&mut self) -> Vec<ScrollRequest> {
+        std::mem::take(&mut self.scrolls)
+    }
+
+    /// Mensaje directo (pruebas, o acciones del anfitrión).
     pub fn send(&mut self, msg: A::Msg) {
         if self.destroyed {
             return;
@@ -526,6 +597,11 @@ impl<A: App> Runtime<A> {
             self.appearance = a;
             self.host.appearance(a);
         }
+        let back = self.app.back().is_some();
+        if back != self.back_enabled {
+            self.back_enabled = back;
+            self.host.back_handler(back);
+        }
         self.render();
     }
 
@@ -555,6 +631,7 @@ impl<A: App> Runtime<A> {
                         token.cancel();
                     }
                 }
+                Cmd::ScrollTo(r) => self.scrolls.push(r),
                 Cmd::Call { target, args, map } => {
                     self.next_call += 1;
                     let id = self.next_call;

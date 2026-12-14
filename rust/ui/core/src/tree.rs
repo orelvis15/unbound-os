@@ -62,6 +62,11 @@ pub enum EventKind {
     ImeAction,
     /// Petición de cerrar un diálogo: atrás o un toque fuera de su contenido.
     DismissRequest,
+    /// Pulsación larga (táctil o `ACTION_LONG_CLICK` de accesibilidad).
+    LongClick,
+    /// Gesto o botón «atrás» de la ventana. No va a un nodo: lo atiende
+    /// [`crate::App::back`] mientras devuelva un mensaje (`BackHandler`).
+    Back,
 }
 
 pub struct Tree<M> {
@@ -325,6 +330,11 @@ impl<M: Clone + 'static> Tree<M> {
                 return node.handlers.on_text.as_ref().map(|f| f(text.clone()));
             }
             EventKind::ImeAction => return node.handlers.on_ime_action.clone(),
+            // `combinedClickable` sin `onClick` útil sigue aceptando la larga.
+            EventKind::LongClick if node.props.long_clickable => {
+                return node.handlers.on_long_click.clone();
+            }
+            EventKind::LongClick | EventKind::Back => return None,
             _ if !node.props.clickable => return None,
             _ => {}
         }
@@ -341,7 +351,11 @@ impl<M: Clone + 'static> Tree<M> {
                 .on_toggle
                 .as_ref()
                 .map(|f: &Rc<dyn Fn(bool) -> M>| f(*v)),
-            EventKind::TextChanged(_) | EventKind::ImeAction | EventKind::DismissRequest => None,
+            EventKind::TextChanged(_)
+            | EventKind::ImeAction
+            | EventKind::DismissRequest
+            | EventKind::LongClick
+            | EventKind::Back => None,
         }
     }
 

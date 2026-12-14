@@ -18,6 +18,13 @@
 //! cadena = n:u32 utf8[n]        opcional = 0 | 1 valor
 //! panel  = 0 | 1 cadena | 2     (sin título, texto de la app, el de diálogo de M3)
 //! ```
+//!
+//! Etiquetas de propiedad: 1 texto, 2 estilo, 3 color, 4 fondo, 5 radio de
+//! esquina, 6 líneas, 7 habilitado, 8 marcado, 9 pulsable, 10 descripción,
+//! 11 encabezado, 12 región activa, 13 etiqueta de prueba, 14 grupo de
+//! selección, 15 pista, 16 teclado, 17 acción del teclado, 18 estilo de botón,
+//! 19 título de panel, 20 fuente de imagen (cadena opcional), 21 pulsación
+//! larga (u8) y 22 nombre de la acción de pulsación larga (cadena opcional).
 
 use crate::id::NodeId;
 use crate::props::{Color, ColorRole, Dp, Kind, Prop, TextStyle};
@@ -72,6 +79,9 @@ mod tag {
     pub const IME_HANDLER: u8 = 17;
     pub const BUTTON_STYLE: u8 = 18;
     pub const PANE_TITLE: u8 = 19;
+    pub const IMAGE: u8 = 20;
+    pub const LONG_CLICKABLE: u8 = 21;
+    pub const LONG_CLICK_LABEL: u8 = 22;
 }
 
 /// Codifica un lote.
@@ -239,6 +249,18 @@ fn put_props(w: &mut Vec<u8>, props: &[Prop]) {
                     Some(crate::props::PaneTitle::Dialog) => w.push(2),
                 }
             }
+            Prop::Image(s) => {
+                w.push(tag::IMAGE);
+                put_opt_str(w, s);
+            }
+            Prop::LongClickable(b) => {
+                w.push(tag::LONG_CLICKABLE);
+                w.push(u8::from(*b));
+            }
+            Prop::LongClickLabel(s) => {
+                w.push(tag::LONG_CLICK_LABEL);
+                put_opt_str(w, s);
+            }
         }
     }
 }
@@ -396,6 +418,9 @@ impl<'a> Reader<'a> {
                     2 => Some(crate::props::PaneTitle::Dialog),
                     _ => return Err(DecodeError("título de panel")),
                 }),
+                tag::IMAGE => Prop::Image(self.opt_string()?),
+                tag::LONG_CLICKABLE => Prop::LongClickable(self.bool()?),
+                tag::LONG_CLICK_LABEL => Prop::LongClickLabel(self.opt_string()?),
                 tag::KEYBOARD => {
                     let v = self.u32()?;
                     Prop::Keyboard(
@@ -462,6 +487,20 @@ pub(crate) mod tests {
                         Prop::ImeHandler(true),
                         Prop::ButtonStyle(crate::props::ButtonStyle::Text),
                         Prop::PaneTitle(Some(crate::props::PaneTitle::Text("Diálogo".into()))),
+                        Prop::LongClickable(true),
+                        Prop::LongClickLabel(Some("Añadir a favoritas".into())),
+                    ],
+                },
+                Patch::Create {
+                    id: NodeId {
+                        index: 3,
+                        generation: 1,
+                    },
+                    parent: a,
+                    kind: Kind::Image,
+                    props: vec![
+                        Prop::Image(Some("app:com.example/.Main#0".into())),
+                        Prop::LongClickLabel(None),
                     ],
                 },
                 Patch::Order {
@@ -481,6 +520,7 @@ pub(crate) mod tests {
                         Prop::LiveRegion(true),
                         Prop::Color(None),
                         Prop::PaneTitle(Some(crate::props::PaneTitle::Dialog)),
+                        Prop::Image(None),
                     ],
                 },
                 Patch::Remove { id: b },

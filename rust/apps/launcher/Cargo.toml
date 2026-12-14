@@ -1,0 +1,26 @@
+[package]
+name = "unbound-app-launcher"
+description = "APP-5: lanzador opcional (lista de apps, búsqueda y favoritos)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license = "Apache-2.0"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+unbound-ui = { path = "../../ui/core" }
+unbound-ui-android = { path = "../../ui/android" }
+# Búsqueda y orden de apps de Launcher3 (src/l3): intercalación, categorías
+# generales, scripts y paso a minúsculas con los datos compilados de ICU4X.
+icu_collator = { version = "2.4.1", default-features = false, features = ["compiled_data"] }
+icu_properties = { version = "2.4.0", default-features = false, features = ["compiled_data"] }
+icu_casemap = { version = "2.4.0", default-features = false, features = ["compiled_data"] }
+icu_locale_core = { version = "2.4.0", default-features = false, features = ["alloc"] }
+icu_normalizer = { version = "2.4.0", default-features = false, features = ["compiled_data"] }
+# Proveedor de datos propio para la reordenación japonesa de Android
+# (src/l3/android_ja.rs); usa la API inestable de ICU4X, ligada a esta versión.
+icu_provider = { version = "2.4.0", default-features = false }
+zerovec = { version = "0.11.9", default-features = false, features = ["alloc"] }

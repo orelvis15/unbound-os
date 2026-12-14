@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!--
+      Visibilidad de paquetes: solo lo que tiene una actividad de inicio
+      (MAIN + LAUNCHER), lo mismo que lista LauncherApps. Sin
+      QUERY_ALL_PACKAGES, a diferencia de Launcher3: el lanzador no necesita
+      ver el resto de paquetes instalados.
+    -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
+    <application
+        android:allowBackup="false"
+        android:label="Inicio Unbound"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Unbound">
+        <!--
+          Atributos de la actividad de Launcher3 (AndroidManifest.xml):
+          una sola tarea, que vuelve a su raíz con Inicio y no depende del
+          estado guardado.
+        -->
+        <activity
+            android:name=".LauncherActivity"
+            android:clearTaskOnLaunch="true"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:resumeWhilePausing="true"
+            android:stateNotNeeded="true"
+            android:taskAffinity="">
+            <meta-data
+                android:name="com.neomambi.unbound.ui.library"
+                android:value="unbound_app_launcher" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

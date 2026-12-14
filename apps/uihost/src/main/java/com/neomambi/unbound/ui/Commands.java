@@ -44,6 +44,8 @@ public final class Commands {
     public static final int KIND_RADIO = 14;
     public static final int KIND_SPACER = 13;
     public static final int KIND_TEXT_FIELD = 15;
+    /** Imagen que resuelve una {@link ImageSource} por su clave. */
+    public static final int KIND_IMAGE = 16;
 
     /** Receptor de las órdenes decodificadas, en orden. */
     public interface Sink {
@@ -79,6 +81,15 @@ public final class Commands {
          * 2 RTL). Llega antes del lote de la misma composición.
          */
         default void appearance(int theme, float textScale, int direction) {}
+
+        /**
+         * La app empieza o deja de atender «atrás» ({@code App::back}, como
+         * {@code BackHandler}). Llega antes del lote de la misma composición.
+         */
+        default void backHandler(boolean enabled) {}
+
+        /** La colocación cambió sin parches (la app desplazó una lista). */
+        default void relayout() {}
     }
 
     /** Error de formato: el lote se descarta entero. */
@@ -130,6 +141,8 @@ public final class Commands {
                     }
                     sink.appearance(theme, scale, direction);
                 }
+                case 7 -> sink.backHandler(r.bool());
+                case 8 -> sink.relayout();
                 default -> throw new FormatException("orden " + tag);
             }
         }
@@ -198,6 +211,9 @@ public final class Commands {
         public static final int IME_HANDLER = 17;
         public static final int BUTTON_STYLE = 18;
         public static final int PANE_TITLE = 19;
+        public static final int IMAGE = 20;
+        public static final int LONG_CLICKABLE = 21;
+        public static final int LONG_CLICK_LABEL = 22;
 
         /** {@code ButtonStyle}: {@code Button} relleno. */
         public static final int BUTTON_FILLED = 0;
@@ -240,6 +256,11 @@ public final class Commands {
         public int paneTitleKind;
         /** Con {@link #PANE_TEXT}. */
         public String paneTitle;
+        /** Clave de la imagen ({@code esquema:resto}) o {@code null}. */
+        public String image;
+        public boolean longClickable;
+        /** Nombre de la acción de pulsación larga ({@code onLongClickLabel}). */
+        public String longClickLabel;
 
         public boolean has(int tag) {
             return (mask & (1 << tag)) != 0;
@@ -458,6 +479,9 @@ public final class Commands {
                             default -> throw new FormatException("título de panel");
                         }
                     }
+                    case Props.IMAGE -> p.image = optString();
+                    case Props.LONG_CLICKABLE -> p.longClickable = bool();
+                    case Props.LONG_CLICK_LABEL -> p.longClickLabel = optString();
                     case Props.KEYBOARD -> {
                         p.keyboard = i32();
                         if ((p.keyboard >>> 11) != 0 || Keyboard.type(p.keyboard) < 1 || Keyboard.type(p.keyboard) > 9) {

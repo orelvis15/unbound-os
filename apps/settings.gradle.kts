@@ -28,6 +28,7 @@ include(":ui-settings")
 include(":ui-appearance")
 include(":ui-peers")
 include(":ui-chat")
+include(":ui-launcher")
 // Aplicaciones del sistema.
 include(":tunnel")
 include(":settings")

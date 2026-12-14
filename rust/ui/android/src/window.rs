@@ -173,7 +173,23 @@ impl<A: App> Window<A> {
 
     fn flush(&mut self) -> Option<Vec<u8>> {
         self.note_errors();
+        self.apply_scroll_requests();
         self.queue.take()
+    }
+
+    /// Desplazamientos pedidos por la app (`ctx.scroll_to_item`): se guardan
+    /// en el estado de la lista, que los aplica en la siguiente pasada, y se
+    /// pide esa pasada aunque no haya parches. La petición para una lista que
+    /// no está en el árbol al colocar se olvida con el resto de su estado.
+    fn apply_scroll_requests(&mut self) {
+        let requests = self.rt.take_scroll_requests();
+        if requests.is_empty() {
+            return;
+        }
+        for r in requests {
+            self.lists.scroll_to_item(&r.list, r.index, r.offset);
+        }
+        self.queue.relayout();
     }
 }
 

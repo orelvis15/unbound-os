@@ -110,6 +110,7 @@ public final class Driver extends Instrumentation {
                     String name = args.getString("action", "");
                     int id = switch (name) {
                         case "click" -> AccessibilityNodeInfo.ACTION_CLICK;
+                        case "longClick" -> AccessibilityNodeInfo.ACTION_LONG_CLICK;
                         case "focus" -> AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS;
                         case "clearFocus" -> AccessibilityNodeInfo.ACTION_CLEAR_ACCESSIBILITY_FOCUS;
                         case "scrollForward" -> AccessibilityNodeInfo.ACTION_SCROLL_FORWARD;
@@ -249,6 +250,8 @@ public final class Driver extends Instrumentation {
             field(sb, "item", ii.getRowIndex() + "," + ii.getColumnIndex() + (ii.isSelected() ? " selected" : ""));
         }
         boolean click = false;
+        boolean longClick = false;
+        String longClickLabel = null;
         boolean forward = false;
         boolean backward = false;
         boolean setText = false;
@@ -258,6 +261,10 @@ public final class Driver extends Instrumentation {
             int id = a.getId();
             if (id == AccessibilityNodeInfo.ACTION_CLICK) {
                 click = true;
+            } else if (id == AccessibilityNodeInfo.ACTION_LONG_CLICK) {
+                // Lo que TalkBack dice tras «toca dos veces y mantén para…».
+                longClick = true;
+                longClickLabel = str(a.getLabel());
             } else if (id == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) {
                 forward = true;
             } else if (id == AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) {
@@ -287,6 +294,8 @@ public final class Driver extends Instrumentation {
             field(sb, "imeEnter", imeEnter);
         }
         field(sb, "actionClick", click);
+        field(sb, "actionLongClick", longClick);
+        field(sb, "longClickLabel", longClickLabel);
         field(sb, "scrollable", n.isScrollable());
         field(sb, "scrollForward", forward);
         field(sb, "scrollBackward", backward);

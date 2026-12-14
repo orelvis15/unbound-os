@@ -25,6 +25,8 @@ include(":status-compose")
 include(":appearance-compose")
 include(":peers-compose")
 include(":chat-compose")
+include(":launcher-compose")
+include(":launcher-corpus")
 // Agente de pruebas por accesibilidad (UiAutomation), solo laboratorio.
 include(":uidriver")
 include(":uireader")

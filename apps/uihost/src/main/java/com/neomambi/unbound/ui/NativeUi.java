@@ -17,6 +17,10 @@ final class NativeUi {
     static final int EVENT_IME_ACTION = 3;
     /** Petición de cerrar un diálogo (atrás o un toque fuera). */
     static final int EVENT_DISMISS_REQUEST = 4;
+    /** Pulsación larga (táctil o {@code ACTION_LONG_CLICK}). */
+    static final int EVENT_LONG_CLICK = 5;
+    /** «Atrás» de la ventana (el destino da igual). */
+    static final int EVENT_BACK = 6;
 
     /** Eventos de plataforma ({@code PlatformEvent} en Rust). */
     static final int PLATFORM_DATA = 1;

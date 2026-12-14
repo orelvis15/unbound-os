@@ -248,6 +248,8 @@ pub fn event<'local>(
             2 => EventKind::Toggle(value),
             3 => EventKind::ImeAction,
             4 => EventKind::DismissRequest,
+            5 => EventKind::LongClick,
+            6 => EventKind::Back,
             _ => return Ok(JByteArray::default()),
         };
         with_window(env, handle, |w| w.event(target as u64, kind))

@@ -1,0 +1,4264 @@
+{
+ "app": "launcher",
+ "serial": "emulator-5570",
+ "density": 2.625,
+ "when": "2026-12-14T08:34:03",
+ "system_home": "com.google.android.apps.nexuslauncher/.NexusLauncherActivity",
+ "cold_start": {
+  "sistema": [
+   {
+    "state": "WARM",
+    "total_ms": 1317
+   },
+   {
+    "state": "WARM",
+    "total_ms": 268
+   },
+   {
+    "state": "WARM",
+    "total_ms": 1230
+   },
+   {
+    "state": "WARM",
+    "total_ms": 239
+   },
+   {
+    "state": "WARM",
+    "total_ms": 296
+   }
+  ],
+  "compose": [
+   {
+    "state": "COLD",
+    "total_ms": 122
+   },
+   {
+    "state": "COLD",
+    "total_ms": 137
+   },
+   {
+    "state": "COLD",
+    "total_ms": 128
+   },
+   {
+    "state": "COLD",
+    "total_ms": 129
+   },
+   {
+    "state": "COLD",
+    "total_ms": 133
+   }
+  ],
+  "rust": [
+   {
+    "state": "COLD",
+    "total_ms": 184
+   },
+   {
+    "state": "COLD",
+    "total_ms": 163
+   },
+   {
+    "state": "COLD",
+    "total_ms": 179
+   },
+   {
+    "state": "COLD",
+    "total_ms": 141
+   },
+   {
+    "state": "COLD",
+    "total_ms": 145
+   }
+  ]
+ },
+ "checks": {
+  "compose": [
+   {
+    "name": "lanzador del sistema",
+    "ok": true,
+    "detail": "['com.neomambi.unbound.ref.launcher']"
+   },
+   {
+    "name": "Inicio lo abre",
+    "ok": true,
+    "detail": "com.neomambi.unbound.ref.launcher/.MainActivity"
+   },
+   {
+    "name": "búsqueda con la pista de Launcher3",
+    "ok": true,
+    "detail": "'Buscar apps'"
+   },
+   {
+    "name": "cabecera «Todas las apps»",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "name": "la lista es la de actividades de inicio",
+    "ok": true,
+    "detail": "349 filas, 349 actividades; faltan [], sobran []"
+   },
+   {
+    "name": "sin repetidas",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "name": "al final, «Elegir otro lanzador»",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "name": "colección anunciada con todas las filas",
+    "ok": true,
+    "detail": "351 ≠ 351"
+   },
+   {
+    "name": "Inicio vuelve arriba",
+    "ok": true,
+    "detail": "all-header"
+   },
+   {
+    "name": "icono dibujado",
+    "ok": true,
+    "detail": "icono (255, 255, 255) fondo (254, 247, 255)"
+   },
+   {
+    "name": "máximo cinco resultados",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "name": "sin resultados con el texto de Launcher3",
+    "ok": true,
+    "detail": "'No hay apps que coincidan con \"zzzz\"'"
+   },
+   {
+    "name": "la búsqueda sobrevive a la rotación",
+    "ok": true,
+    "detail": "'whats'"
+   },
+   {
+    "name": "atrás vacía la búsqueda",
+    "ok": true,
+    "detail": "'Buscar apps'"
+   },
+   {
+    "name": "atrás sin búsqueda no cierra el lanzador",
+    "ok": true,
+    "detail": "com.neomambi.unbound.ref.launcher/.MainActivity"
+   },
+   {
+    "name": "Inicio vacía la búsqueda",
+    "ok": true,
+    "detail": "'Buscar apps'"
+   },
+   {
+    "name": "Inicio quita el foco y el teclado",
+    "ok": true,
+    "detail": "foco=False teclado=False"
+   },
+   {
+    "name": "Buscar abre el primer resultado",
+    "ok": true,
+    "detail": "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A145#0 → com.neomambi.unbound.ref.corpus/.A145 ['com.neomambi.unbound.ref.corpus.A145', 'Calculadora']"
+   },
+   {
+    "name": "al volver, sin búsqueda",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "name": "acción de pulsación larga con su etiqueta",
+    "ok": true,
+    "detail": "'Añadir a favoritas'"
+   },
+   {
+    "name": "la etiqueta pasa a «Quitar de favoritas»",
+    "ok": true,
+    "detail": "'Quitar de favoritas'"
+   },
+   {
+    "name": "sección de favoritas arriba",
+    "ok": true,
+    "detail": "['fav-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A145#0']"
+   },
+   {
+    "name": "pulsación larga física la añade sin abrirla",
+    "ok": true,
+    "detail": "com.neomambi.unbound.ref.launcher ['fav-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A145#0', 'fav-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A105#0']"
+   },
+   {
+    "name": "las favoritas sobreviven a la muerte del proceso",
+    "ok": true,
+    "detail": "['fav-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A145#0', 'fav-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A105#0']"
+   },
+   {
+    "name": "desinstalar quita sus apps sin reiniciar",
+    "ok": true,
+    "detail": "32x1 mode 0"
+   },
+   {
+    "name": "la favorita desinstalada se oculta",
+    "ok": true,
+    "detail": "[]"
+   },
+   {
+    "name": "al reinstalar vuelven las apps y la favorita",
+    "ok": true,
+    "detail": "354x1 mode 0 ['fav-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A145#0', 'fav-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A105#0']"
+   },
+   {
+    "name": "quitar las favoritas",
+    "ok": true,
+    "detail": "[]"
+   },
+   {
+    "name": "dos caídas: Android vuelve a otro lanzador",
+    "ok": true,
+    "detail": "delante=android/com.android.internal.app.ResolverActivity opciones=['Pixel Launcher', 'Inicio Unbound', 'Inicio Compose'] rol=['com.neomambi.unbound.ref.launcher']"
+   }
+  ],
+  "rust": [
+   {
+    "name": "lanzador del sistema",
+    "ok": true,
+    "detail": "['com.neomambi.unbound.launcherui']"
+   },
+   {
+    "name": "Inicio lo abre",
+    "ok": true,
+    "detail": "com.neomambi.unbound.launcherui/com.neomambi.unbound.launcher.ui.LauncherActivity"
+   },
+   {
+    "name": "búsqueda con la pista de Launcher3",
+    "ok": true,
+    "detail": "'Buscar apps'"
+   },
+   {
+    "name": "cabecera «Todas las apps»",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "name": "la lista es la de actividades de inicio",
+    "ok": true,
+    "detail": "349 filas, 349 actividades; faltan [], sobran []"
+   },
+   {
+    "name": "sin repetidas",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "name": "al final, «Elegir otro lanzador»",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "name": "colección anunciada con todas las filas",
+    "ok": true,
+    "detail": "351 ≠ 351"
+   },
+   {
+    "name": "Inicio vuelve arriba",
+    "ok": true,
+    "detail": "all-header"
+   },
+   {
+    "name": "icono dibujado",
+    "ok": true,
+    "detail": "icono (255, 255, 255) fondo (254, 247, 255)"
+   },
+   {
+    "name": "máximo cinco resultados",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "name": "sin resultados con el texto de Launcher3",
+    "ok": true,
+    "detail": "'No hay apps que coincidan con \"zzzz\"'"
+   },
+   {
+    "name": "la búsqueda sobrevive a la rotación",
+    "ok": true,
+    "detail": "'whats'"
+   },
+   {
+    "name": "atrás vacía la búsqueda",
+    "ok": true,
+    "detail": "'Buscar apps'"
+   },
+   {
+    "name": "atrás sin búsqueda no cierra el lanzador",
+    "ok": true,
+    "detail": "com.neomambi.unbound.launcherui/com.neomambi.unbound.launcher.ui.LauncherActivity"
+   },
+   {
+    "name": "Inicio vacía la búsqueda",
+    "ok": true,
+    "detail": "'Buscar apps'"
+   },
+   {
+    "name": "Inicio quita el foco y el teclado",
+    "ok": true,
+    "detail": "foco=False teclado=False"
+   },
+   {
+    "name": "Buscar abre el primer resultado",
+    "ok": true,
+    "detail": "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A145#0 → com.neomambi.unbound.ref.corpus/.A145 ['com.neomambi.unbound.ref.corpus.A145', 'Calculadora']"
+   },
+   {
+    "name": "al volver, sin búsqueda",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "name": "acción de pulsación larga con su etiqueta",
+    "ok": true,
+    "detail": "'Añadir a favoritas'"
+   },
+   {
+    "name": "la etiqueta pasa a «Quitar de favoritas»",
+    "ok": true,
+    "detail": "'Quitar de favoritas'"
+   },
+   {
+    "name": "sección de favoritas arriba",
+    "ok": true,
+    "detail": "['fav-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A145#0']"
+   },
+   {
+    "name": "pulsación larga física la añade sin abrirla",
+    "ok": true,
+    "detail": "com.neomambi.unbound.launcherui ['fav-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A145#0', 'fav-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A105#0']"
+   },
+   {
+    "name": "las favoritas sobreviven a la muerte del proceso",
+    "ok": true,
+    "detail": "['fav-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A145#0', 'fav-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A105#0']"
+   },
+   {
+    "name": "desinstalar quita sus apps sin reiniciar",
+    "ok": true,
+    "detail": "32x1 mode 0"
+   },
+   {
+    "name": "la favorita desinstalada se oculta",
+    "ok": true,
+    "detail": "[]"
+   },
+   {
+    "name": "al reinstalar vuelven las apps y la favorita",
+    "ok": true,
+    "detail": "354x1 mode 0 ['fav-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A145#0', 'fav-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A105#0']"
+   },
+   {
+    "name": "quitar las favoritas",
+    "ok": true,
+    "detail": "[]"
+   },
+   {
+    "name": "dos caídas: Android vuelve a otro lanzador",
+    "ok": true,
+    "detail": "delante=android/com.android.internal.app.ResolverActivity opciones=['Pixel Launcher', 'Inicio Unbound', 'Inicio Compose'] rol=['com.neomambi.unbound.launcherui']"
+   }
+  ]
+ },
+ "snapshots": {
+  "compose": {
+   "inicio": {
+    "search": {
+     "text": "Buscar apps",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": null,
+     "role": "edit",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      16.0,
+      59.8,
+      379.4,
+      56.0
+     ],
+     "editable": true,
+     "multiLine": false,
+     "inputType": 0,
+     "maxTextLength": -1,
+     "sel": "-1,-1",
+     "focused": false,
+     "stateDesc": null,
+     "setText": true,
+     "setSelection": false,
+     "imeEnter": true,
+     "hint": null,
+     "showingHint": false
+    },
+    "apps": {
+     "text": null,
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": "351x1 mode 0",
+     "item": null,
+     "scrollForward": true,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      123.8,
+      411.4,
+      766.5
+     ]
+    },
+    "all-header": {
+     "text": "Todas las apps",
+     "desc": null,
+     "enabled": true,
+     "heading": true,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      16.0,
+      139.8,
+      379.4,
+      24.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A105#0": {
+     "text": "100 Juegos",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      171.8,
+      411.4,
+      64.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A144#0": {
+     "text": "١٢٣ أرقام",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      235.8,
+      411.4,
+      64.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A103#0": {
+     "text": "1Password",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      299.8,
+      411.4,
+      64.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A104#0": {
+     "text": "2048",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      363.8,
+      411.4,
+      64.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A106#0": {
+     "text": "3D Viewer",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      427.8,
+      411.4,
+      64.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A006#0": {
+     "text": "7-Eleven",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      491.8,
+      411.4,
+      64.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A109#0": {
+     "text": "A-1",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      555.8,
+      411.4,
+      64.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A108#0": {
+     "text": "a1",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      619.8,
+      411.4,
+      64.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A107#0": {
+     "text": "A1",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      683.8,
+      411.4,
+      64.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A113#0": {
+     "text": "ab",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      747.8,
+      411.4,
+      64.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A111#0": {
+     "text": "aB",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      811.8,
+      411.4,
+      64.0
+     ]
+    }
+   },
+   "q:a": {
+    "search": {
+     "text": "a",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": null,
+     "role": "edit",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      16.0,
+      59.8,
+      379.4,
+      56.0
+     ],
+     "editable": true,
+     "multiLine": false,
+     "inputType": 0,
+     "maxTextLength": -1,
+     "sel": "1,1",
+     "focused": false,
+     "stateDesc": null,
+     "setText": true,
+     "setSelection": true,
+     "imeEnter": true,
+     "hint": null,
+     "showingHint": false
+    },
+    "apps": {
+     "text": null,
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": "5x1 mode 0",
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      123.8,
+      411.4,
+      766.5
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A109#0": {
+     "text": "A-1",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      123.8,
+      411.4,
+      64.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A108#0": {
+     "text": "a1",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      187.8,
+      411.4,
+      64.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A107#0": {
+     "text": "A1",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      251.8,
+      411.4,
+      64.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A113#0": {
+     "text": "ab",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      315.8,
+      411.4,
+      64.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A111#0": {
+     "text": "aB",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      379.8,
+      411.4,
+      64.0
+     ]
+    }
+   },
+   "q:whats": {
+    "search": {
+     "text": "whats",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": null,
+     "role": "edit",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      16.0,
+      59.8,
+      379.4,
+      56.0
+     ],
+     "editable": true,
+     "multiLine": false,
+     "inputType": 0,
+     "maxTextLength": -1,
+     "sel": "5,5",
+     "focused": false,
+     "stateDesc": null,
+     "setText": true,
+     "setSelection": true,
+     "imeEnter": true,
+     "hint": null,
+     "showingHint": false
+    },
+    "apps": {
+     "text": null,
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": "2x1 mode 0",
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      123.8,
+      411.4,
+      766.5
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A011#0": {
+     "text": "WhatsApp",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      123.8,
+      411.4,
+      64.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A012#0": {
+     "text": "WhatsApp Business",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      187.8,
+      411.4,
+      64.0
+     ]
+    }
+   },
+   "q:café": {
+    "search": {
+     "text": "café",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": null,
+     "role": "edit",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      16.0,
+      59.8,
+      379.4,
+      56.0
+     ],
+     "editable": true,
+     "multiLine": false,
+     "inputType": 0,
+     "maxTextLength": -1,
+     "sel": "4,4",
+     "focused": false,
+     "stateDesc": null,
+     "setText": true,
+     "setSelection": true,
+     "imeEnter": true,
+     "hint": null,
+     "showingHint": false
+    },
+    "apps": {
+     "text": null,
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": "3x1 mode 0",
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      123.8,
+      411.4,
+      766.5
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A088#0": {
+     "text": "Café",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      123.8,
+      411.4,
+      64.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A089#0": {
+     "text": "Café",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      187.8,
+      411.4,
+      64.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A090#0": {
+     "text": "Cafè",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      251.8,
+      411.4,
+      64.0
+     ]
+    }
+   },
+   "q:zzzz": {
+    "search": {
+     "text": "zzzz",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": null,
+     "role": "edit",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      16.0,
+      59.8,
+      379.4,
+      56.0
+     ],
+     "editable": true,
+     "multiLine": false,
+     "inputType": 0,
+     "maxTextLength": -1,
+     "sel": "4,4",
+     "focused": false,
+     "stateDesc": null,
+     "setText": true,
+     "setSelection": true,
+     "imeEnter": true,
+     "hint": null,
+     "showingHint": false
+    },
+    "apps": {
+     "text": null,
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": "1x1 mode 0",
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      123.8,
+      411.4,
+      766.5
+     ]
+    },
+    "no-results": {
+     "text": "No hay apps que coincidan con \"zzzz\"",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      16.0,
+      139.8,
+      379.4,
+      24.0
+     ]
+    }
+   },
+   "favorita-buscada": {
+    "search": {
+     "text": "calculadora",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": null,
+     "role": "edit",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      16.0,
+      59.8,
+      379.4,
+      56.0
+     ],
+     "editable": true,
+     "multiLine": false,
+     "inputType": 0,
+     "maxTextLength": -1,
+     "sel": "11,11",
+     "focused": false,
+     "stateDesc": null,
+     "setText": true,
+     "setSelection": true,
+     "imeEnter": true,
+     "hint": null,
+     "showingHint": false
+    },
+    "apps": {
+     "text": null,
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": "1x1 mode 0",
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      123.8,
+      411.4,
+      766.5
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A145#0": {
+     "text": "Calculadora",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Quitar de favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      123.8,
+      411.4,
+      64.0
+     ]
+    }
+   },
+   "favoritas": {
+    "search": {
+     "text": "Buscar apps",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": null,
+     "role": "edit",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      16.0,
+      59.8,
+      379.4,
+      56.0
+     ],
+     "editable": true,
+     "multiLine": false,
+     "inputType": 0,
+     "maxTextLength": -1,
+     "sel": "-1,-1",
+     "focused": false,
+     "stateDesc": null,
+     "setText": true,
+     "setSelection": false,
+     "imeEnter": true,
+     "hint": null,
+     "showingHint": false
+    },
+    "apps": {
+     "text": null,
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": "353x1 mode 0",
+     "item": null,
+     "scrollForward": true,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      123.8,
+      411.4,
+      766.5
+     ]
+    },
+    "favorites-header": {
+     "text": "Favoritas",
+     "desc": null,
+     "enabled": true,
+     "heading": true,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      16.0,
+      139.8,
+      379.4,
+      24.0
+     ]
+    },
+    "fav-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A145#0": {
+     "text": "Calculadora",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Quitar de favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      171.8,
+      411.4,
+      64.0
+     ]
+    },
+    "all-header": {
+     "text": "Todas las apps",
+     "desc": null,
+     "enabled": true,
+     "heading": true,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      16.0,
+      251.8,
+      379.4,
+      24.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A105#0": {
+     "text": "100 Juegos",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      283.8,
+      411.4,
+      64.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A144#0": {
+     "text": "١٢٣ أرقام",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      347.8,
+      411.4,
+      64.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A103#0": {
+     "text": "1Password",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      411.8,
+      411.4,
+      64.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A104#0": {
+     "text": "2048",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      475.8,
+      411.4,
+      64.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A106#0": {
+     "text": "3D Viewer",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      539.8,
+      411.4,
+      64.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A006#0": {
+     "text": "7-Eleven",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      603.8,
+      411.4,
+      64.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A109#0": {
+     "text": "A-1",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      667.8,
+      411.4,
+      64.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A108#0": {
+     "text": "a1",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      731.8,
+      411.4,
+      64.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A107#0": {
+     "text": "A1",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      795.8,
+      411.4,
+      64.0
+     ]
+    }
+   }
+  },
+  "rust": {
+   "inicio": {
+    "search": {
+     "text": "Buscar apps",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": null,
+     "role": "edit",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      16.0,
+      59.8,
+      379.4,
+      56.0
+     ],
+     "editable": true,
+     "multiLine": false,
+     "inputType": 0,
+     "maxTextLength": -1,
+     "sel": "-1,-1",
+     "focused": false,
+     "stateDesc": null,
+     "setText": true,
+     "setSelection": false,
+     "imeEnter": true,
+     "hint": "Buscar apps",
+     "showingHint": true
+    },
+    "apps": {
+     "text": null,
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": "351x1 mode 0",
+     "item": null,
+     "scrollForward": true,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      123.8,
+      411.4,
+      766.5
+     ]
+    },
+    "all-header": {
+     "text": "Todas las apps",
+     "desc": null,
+     "enabled": true,
+     "heading": true,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      16.0,
+      139.8,
+      379.4,
+      24.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A105#0": {
+     "text": "100 Juegos",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      171.8,
+      411.4,
+      64.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A144#0": {
+     "text": "١٢٣ أرقام",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      235.8,
+      411.4,
+      64.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A103#0": {
+     "text": "1Password",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      299.8,
+      411.4,
+      64.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A104#0": {
+     "text": "2048",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      363.8,
+      411.4,
+      64.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A106#0": {
+     "text": "3D Viewer",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      427.8,
+      411.4,
+      64.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A006#0": {
+     "text": "7-Eleven",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      491.8,
+      411.4,
+      64.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A109#0": {
+     "text": "A-1",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      555.8,
+      411.4,
+      64.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A108#0": {
+     "text": "a1",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      619.8,
+      411.4,
+      64.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A107#0": {
+     "text": "A1",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      683.8,
+      411.4,
+      64.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A113#0": {
+     "text": "ab",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      747.8,
+      411.4,
+      64.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A111#0": {
+     "text": "aB",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      811.8,
+      411.4,
+      64.0
+     ]
+    }
+   },
+   "q:a": {
+    "search": {
+     "text": "a",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": null,
+     "role": "edit",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      16.0,
+      59.8,
+      379.4,
+      56.0
+     ],
+     "editable": true,
+     "multiLine": false,
+     "inputType": 0,
+     "maxTextLength": -1,
+     "sel": "1,1",
+     "focused": false,
+     "stateDesc": null,
+     "setText": true,
+     "setSelection": true,
+     "imeEnter": true,
+     "hint": "Buscar apps",
+     "showingHint": false
+    },
+    "apps": {
+     "text": null,
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": "5x1 mode 0",
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      123.8,
+      411.4,
+      766.5
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A109#0": {
+     "text": "A-1",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      123.8,
+      411.4,
+      64.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A108#0": {
+     "text": "a1",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      187.8,
+      411.4,
+      64.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A107#0": {
+     "text": "A1",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      251.8,
+      411.4,
+      64.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A113#0": {
+     "text": "ab",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      315.8,
+      411.4,
+      64.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A111#0": {
+     "text": "aB",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      379.8,
+      411.4,
+      64.0
+     ]
+    }
+   },
+   "q:whats": {
+    "search": {
+     "text": "whats",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": null,
+     "role": "edit",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      16.0,
+      59.8,
+      379.4,
+      56.0
+     ],
+     "editable": true,
+     "multiLine": false,
+     "inputType": 0,
+     "maxTextLength": -1,
+     "sel": "5,5",
+     "focused": false,
+     "stateDesc": null,
+     "setText": true,
+     "setSelection": true,
+     "imeEnter": true,
+     "hint": "Buscar apps",
+     "showingHint": false
+    },
+    "apps": {
+     "text": null,
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": "2x1 mode 0",
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      123.8,
+      411.4,
+      766.5
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A011#0": {
+     "text": "WhatsApp",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      123.8,
+      411.4,
+      64.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A012#0": {
+     "text": "WhatsApp Business",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      187.8,
+      411.4,
+      64.0
+     ]
+    }
+   },
+   "q:café": {
+    "search": {
+     "text": "café",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": null,
+     "role": "edit",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      16.0,
+      59.8,
+      379.4,
+      56.0
+     ],
+     "editable": true,
+     "multiLine": false,
+     "inputType": 0,
+     "maxTextLength": -1,
+     "sel": "4,4",
+     "focused": false,
+     "stateDesc": null,
+     "setText": true,
+     "setSelection": true,
+     "imeEnter": true,
+     "hint": "Buscar apps",
+     "showingHint": false
+    },
+    "apps": {
+     "text": null,
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": "3x1 mode 0",
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      123.8,
+      411.4,
+      766.5
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A088#0": {
+     "text": "Café",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      123.8,
+      411.4,
+      64.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A089#0": {
+     "text": "Café",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      187.8,
+      411.4,
+      64.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A090#0": {
+     "text": "Cafè",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      251.8,
+      411.4,
+      64.0
+     ]
+    }
+   },
+   "q:zzzz": {
+    "search": {
+     "text": "zzzz",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": null,
+     "role": "edit",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      16.0,
+      59.8,
+      379.4,
+      56.0
+     ],
+     "editable": true,
+     "multiLine": false,
+     "inputType": 0,
+     "maxTextLength": -1,
+     "sel": "4,4",
+     "focused": false,
+     "stateDesc": null,
+     "setText": true,
+     "setSelection": true,
+     "imeEnter": true,
+     "hint": "Buscar apps",
+     "showingHint": false
+    },
+    "apps": {
+     "text": null,
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": "1x1 mode 0",
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      123.8,
+      411.4,
+      766.5
+     ]
+    },
+    "no-results": {
+     "text": "No hay apps que coincidan con \"zzzz\"",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      16.0,
+      139.8,
+      379.4,
+      24.0
+     ]
+    }
+   },
+   "favorita-buscada": {
+    "search": {
+     "text": "calculadora",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": null,
+     "role": "edit",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      16.0,
+      59.8,
+      379.4,
+      56.0
+     ],
+     "editable": true,
+     "multiLine": false,
+     "inputType": 0,
+     "maxTextLength": -1,
+     "sel": "11,11",
+     "focused": false,
+     "stateDesc": null,
+     "setText": true,
+     "setSelection": true,
+     "imeEnter": true,
+     "hint": "Buscar apps",
+     "showingHint": false
+    },
+    "apps": {
+     "text": null,
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": "1x1 mode 0",
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      123.8,
+      411.4,
+      766.5
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A145#0": {
+     "text": "Calculadora",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Quitar de favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      123.8,
+      411.4,
+      64.0
+     ]
+    }
+   },
+   "favoritas": {
+    "search": {
+     "text": "Buscar apps",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": null,
+     "role": "edit",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      16.0,
+      59.8,
+      379.4,
+      56.0
+     ],
+     "editable": true,
+     "multiLine": false,
+     "inputType": 0,
+     "maxTextLength": -1,
+     "sel": "-1,-1",
+     "focused": false,
+     "stateDesc": null,
+     "setText": true,
+     "setSelection": false,
+     "imeEnter": true,
+     "hint": "Buscar apps",
+     "showingHint": true
+    },
+    "apps": {
+     "text": null,
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": "353x1 mode 0",
+     "item": null,
+     "scrollForward": true,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      123.8,
+      411.4,
+      766.5
+     ]
+    },
+    "favorites-header": {
+     "text": "Favoritas",
+     "desc": null,
+     "enabled": true,
+     "heading": true,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      16.0,
+      139.8,
+      379.4,
+      24.0
+     ]
+    },
+    "fav-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A145#0": {
+     "text": "Calculadora",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Quitar de favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      171.8,
+      411.4,
+      64.0
+     ]
+    },
+    "all-header": {
+     "text": "Todas las apps",
+     "desc": null,
+     "enabled": true,
+     "heading": true,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      16.0,
+      251.8,
+      379.4,
+      24.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A105#0": {
+     "text": "100 Juegos",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      283.8,
+      411.4,
+      64.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A144#0": {
+     "text": "١٢٣ أرقام",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      347.8,
+      411.4,
+      64.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A103#0": {
+     "text": "1Password",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      411.8,
+      411.4,
+      64.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A104#0": {
+     "text": "2048",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      475.8,
+      411.4,
+      64.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A106#0": {
+     "text": "3D Viewer",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      539.8,
+      411.4,
+      64.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A006#0": {
+     "text": "7-Eleven",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      603.8,
+      411.4,
+      64.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A109#0": {
+     "text": "A-1",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      667.8,
+      411.4,
+      64.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A108#0": {
+     "text": "a1",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      731.8,
+      411.4,
+      64.0
+     ]
+    },
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A107#0": {
+     "text": "A1",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": "Añadir a favoritas",
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      795.8,
+      411.4,
+      64.0
+     ]
+    }
+   }
+  }
+ },
+ "measures": {
+  "compose": {
+   "gfx": {
+    "frames": "424",
+    "janky": "3",
+    "p50_ms": "21",
+    "p90_ms": "28",
+    "p99_ms": "40"
+   },
+   "pss_kb": 102944,
+   "memoria_kb": {
+    "Java Heap": 3772,
+    "Native Heap": 65388,
+    "Code": 3020,
+    "Stack": 828,
+    "Graphics": 0,
+    "Private Other": 3264,
+    "System": 6402
+   }
+  },
+  "rust": {
+   "gfx": {
+    "frames": "403",
+    "janky": "2",
+    "p50_ms": "17",
+    "p90_ms": "22",
+    "p99_ms": "24"
+   },
+   "pss_kb": 40903,
+   "memoria_kb": {
+    "Java Heap": 1436,
+    "Native Heap": 31828,
+    "Code": 1648,
+    "Stack": 548,
+    "Graphics": 0,
+    "Private Other": 1588,
+    "System": 4476
+   }
+  }
+ },
+ "lists": {
+  "compose": {
+   "lista": [
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A105#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A144#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A103#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A104#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A106#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A006#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A109#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A108#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A107#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A113#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A111#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A110#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A112#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A035#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A034#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A096#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A095#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A005#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A150#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A098#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A033#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A032#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A151#0",
+    "app-com.neomambi.unbound.ref.appearance/com.neomambi.unbound.ref.appearance.MainActivity#0",
+    "app-com.neomambi.unbound.appearanceui/com.neomambi.unbound.ui.UnboundActivity#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A008#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A022#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A052#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A266#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A203#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A256#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A232#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A200#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A303#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A244#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A015#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A161#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A088#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A089#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A090#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A145#0",
+    "app-com.google.android.calendar/com.android.calendar.AllInOneActivity#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A146#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A147#0",
+    "app-com.android.camera2/com.android.camera.CameraLauncher#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A190#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A215#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A174#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A234#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A222#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A238#0",
+    "app-com.android.chrome/com.google.android.apps.chrome.Main#0",
+    "app-com.google.android.deskclock/com.android.deskclock.DeskClock#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A149#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A148#0",
+    "app-com.google.android.contacts/com.android.contacts.activities.PeopleActivity#0",
+    "app-com.neomambi.unbound.ref.counter/com.neomambi.unbound.ref.counter.MainActivity#0",
+    "app-com.neomambi.unbound.counter/com.neomambi.unbound.ui.UnboundActivity#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A026#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A163#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A302#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A290#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A294#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A277#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A179#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A007#0",
+    "app-com.google.android.apps.docs/com.google.android.apps.docs.app.NewMainProxyActivity#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A138#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A137#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A136#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A009#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A037#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A036#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A054#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A024#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A128#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A129#0",
+    "app-com.neomambi.unbound.ref.status/com.neomambi.unbound.ref.status.MainActivity#0",
+    "app-com.neomambi.unbound.settingsui/com.neomambi.unbound.settings.ui.StatusActivity#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A312#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A250#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A301#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A198#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A230#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A219#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A211#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A019#0",
+    "app-com.google.android.documentsui/com.android.documentsui.LauncherActivity#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A140#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A139#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A167#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A152#0",
+    "app-com.google.android.gm/com.google.android.gm.ConversationListActivityGmail#0",
+    "app-com.google.android.googlequicksearchbox/com.google.android.googlequicksearchbox.SearchActivity#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A159#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A047#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A010#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A046#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A044#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A043#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A053#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A045#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A025#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A166#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A021#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A002#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A056#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A160#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A205#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A286#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A199#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A251#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A183#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A195#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A220#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A187#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A287#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A206#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A213#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A291#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A314#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A172#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A252#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A156#0",
+    "app-com.google.android.apps.maps/com.google.android.maps.MapsActivity#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A153#0",
+    "app-com.neomambi.unbound.ref.chat/com.neomambi.unbound.ref.chat.MainActivity#0",
+    "app-com.neomambi.unbound.chatui/com.neomambi.unbound.ui.UnboundActivity#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A233#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A245#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A275#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A173#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A281#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A193#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A181#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A185#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A197#0",
+    "app-com.google.android.apps.messaging/com.google.android.apps.messaging.ui.ConversationListActivity#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A023#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A157#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A031#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A092#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A091#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A030#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A029#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A164#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A028#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A027#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A020#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A310#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A278#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A196#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A180#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A192#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A280#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A283#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A228#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A240#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A188#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A262#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A236#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A184#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A176#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A158#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A194#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A279#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A276#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A257#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A202#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A170#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A260#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A308#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A264#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A094#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A093#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A189#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A296#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A210#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A271#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A225#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A221#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A292#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A017#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A097#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A018#0",
+    "app-com.neomambi.unbound.ref.peers/com.neomambi.unbound.ref.peers.MainActivity#0",
+    "app-com.neomambi.unbound.peersui/com.neomambi.unbound.ui.UnboundActivity#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A229#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A204#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A241#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A284#0",
+    "app-com.google.android.dialer/com.google.android.dialer.extensions.GoogleDialtactsActivity#0",
+    "app-com.google.android.apps.photos/com.google.android.apps.photos.home.HomeActivity#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A227#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A231#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A212#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A235#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A258#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A171#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A309#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A313#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A247#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A243#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A162#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A207#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A218#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A259#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A300#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A267#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A263#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A249#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A155#0",
+    "app-com.google.android.apps.safetyhub/com.google.android.apps.safetyhub.LauncherActivity#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A102#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A101#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A285#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A182#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A297#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A289#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A272#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A226#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A242#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A246#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A305#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A186#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A014#0",
+    "app-com.android.settings/com.android.settings.Settings#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A013#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A135#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A041#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A042#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A040#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A003#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A004#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A130#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A154#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A165#0",
+    "app-com.android.stk/com.android.stk.StkMain#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A016#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A239#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A269#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A273#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A298#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A223#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A261#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A175#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A134#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A133#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A039#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A055#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A038#0",
+    "app-com.neomambi.unbound.settings/com.neomambi.unbound.settings.MainActivity#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A168#0",
+    "app-com.google.android.googlequicksearchbox/com.google.android.googlequicksearchbox.VoiceSearchActivity#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A299#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A306#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A295#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A270#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A011#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A012#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A131#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A132#0",
+    "app-com.google.android.youtube/com.google.android.youtube.app.honeycomb.Shell$HomeActivity#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A000#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A001#0",
+    "app-com.google.android.apps.youtube.music/com.google.android.apps.youtube.music.activities.MusicActivity#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A100#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A099#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A282#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A265#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A208#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A216#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A317#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A191#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A255#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A051#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A048#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A049#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A050#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A063#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A060#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A059#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A062#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A058#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A057#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A209#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A224#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A248#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A274#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A318#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A217#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A061#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A067#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A068#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A064#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A066#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A268#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A254#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A178#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A293#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A316#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A065#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A072#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A071#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A073#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A074#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A069#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A070#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A084#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A083#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A082#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A081#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A080#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A075#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A076#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A077#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A078#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A079#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A304#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A315#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A288#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A201#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A307#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A214#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A237#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A169#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A253#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A311#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A177#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A122#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A123#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A125#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A124#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A114#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A127#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A126#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A120#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A121#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A116#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A115#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A119#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A087#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A086#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A085#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A117#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A118#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A142#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A143#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A141#0"
+   ],
+   "búsqueda": {
+    "a": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A109",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A108",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A107",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A113",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A111"
+    ],
+    "ab": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A113",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A111",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A110",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A112",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A035"
+    ],
+    "app": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A011",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A012"
+    ],
+    "b": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A111",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A266",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A203",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A256",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A232"
+    ],
+    "music": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A157",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A001",
+     "com.google.android.apps.youtube.music/com.google.android.apps.youtube.music.activities.MusicActivity"
+    ],
+    "mobile": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A003",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A004"
+    ],
+    "t-m": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A003",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A004"
+    ],
+    "eleven": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A006"
+    ],
+    "7": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A006",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A240",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A243",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A237"
+    ],
+    "3d": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A106"
+    ],
+    "1": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A105",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A144",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A103",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A109",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A108"
+    ],
+    "2": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A104",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A200",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A190",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A198",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A230"
+    ],
+    "web": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A007"
+    ],
+    "pass": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A103"
+    ],
+    "whats": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A011",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A012"
+    ],
+    "tor": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A181",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A221",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A016",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A239",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A269"
+    ],
+    "chat": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A203",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A190",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A215",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A174",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A234"
+    ],
+    "red": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A179",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A199",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A247",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A243",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A207"
+    ],
+    "mesh": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A302",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A233",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A245",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A275",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A173"
+    ],
+    "x": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A131",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A132",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A141"
+    ],
+    "caf": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A088",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A089",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A090"
+    ],
+    "café": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A088",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A089",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A090"
+    ],
+    "cafe": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A088",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A089",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A090"
+    ],
+    "e": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A006",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A256",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A009",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A037",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A036"
+    ],
+    "é": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A006",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A256",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A009",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A037",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A036"
+    ],
+    "ecija": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A037",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A036"
+    ],
+    "écija": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A037",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A036"
+    ],
+    "n": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A230",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A140",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A206",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A291",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A031"
+    ],
+    "ñ": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A230",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A140",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A206",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A291",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A031"
+    ],
+    "ña": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A140",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A031",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A092",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A091",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A030"
+    ],
+    "arbol": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A033",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A032"
+    ],
+    "árbol": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A033",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A032"
+    ],
+    "straße": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A040"
+    ],
+    "strasse": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A041",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A042"
+    ],
+    "ss": [
+     "(ninguno)"
+    ],
+    "ß": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A135"
+    ],
+    "i": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A005",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A047",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A010",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A046",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A044"
+    ],
+    "ı": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A045"
+    ],
+    "istanbul": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A044",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A043"
+    ],
+    "işık": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A046"
+    ],
+    "οδυσ": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A048",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A049"
+    ],
+    "σοφ": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A050"
+    ],
+    "ελλ": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A051"
+    ],
+    "моск": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A058",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A057"
+    ],
+    "ёл": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A059"
+    ],
+    "ук": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A061"
+    ],
+    "中": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A075"
+    ],
+    "地图": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A076"
+    ],
+    "ひら": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A080"
+    ],
+    "카": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A083"
+    ],
+    "😀": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A085"
+    ],
+    "🇨🇺": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A087"
+    ],
+    "fin": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A140",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A139"
+    ],
+    "ﬁ": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A139"
+    ],
+    "dž": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A138",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A137",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A136"
+    ],
+    "ǆ": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A138",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A137",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A136"
+    ],
+    "½": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A142"
+    ],
+    "#": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A115"
+    ],
+    "$": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A117"
+    ],
+    "(": [
+     "com.neomambi.unbound.ref.appearance/com.neomambi.unbound.ref.appearance.MainActivity",
+     "com.neomambi.unbound.ref.counter/com.neomambi.unbound.ref.counter.MainActivity",
+     "com.neomambi.unbound.ref.status/com.neomambi.unbound.ref.status.MainActivity",
+     "com.neomambi.unbound.ref.chat/com.neomambi.unbound.ref.chat.MainActivity",
+     "com.neomambi.unbound.ref.peers/com.neomambi.unbound.ref.peers.MainActivity"
+    ],
+    "¿": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A124"
+    ],
+    ".": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A005",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A203",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A256",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A232",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A294"
+    ],
+    " ": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A129"
+    ],
+    "espacio d": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A129"
+    ],
+    "tab": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A130"
+    ],
+    "radio fm": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A162"
+    ],
+    "zzzz": [
+     "(ninguno)"
+    ]
+   }
+  },
+  "rust": {
+   "lista": [
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A105#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A144#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A103#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A104#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A106#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A006#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A109#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A108#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A107#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A113#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A111#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A110#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A112#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A035#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A034#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A096#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A095#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A005#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A150#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A098#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A033#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A032#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A151#0",
+    "app-com.neomambi.unbound.ref.appearance/com.neomambi.unbound.ref.appearance.MainActivity#0",
+    "app-com.neomambi.unbound.appearanceui/com.neomambi.unbound.ui.UnboundActivity#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A008#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A022#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A052#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A266#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A203#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A256#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A232#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A200#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A303#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A244#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A015#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A161#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A088#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A089#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A090#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A145#0",
+    "app-com.google.android.calendar/com.android.calendar.AllInOneActivity#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A146#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A147#0",
+    "app-com.android.camera2/com.android.camera.CameraLauncher#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A190#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A215#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A174#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A234#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A222#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A238#0",
+    "app-com.android.chrome/com.google.android.apps.chrome.Main#0",
+    "app-com.google.android.deskclock/com.android.deskclock.DeskClock#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A149#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A148#0",
+    "app-com.google.android.contacts/com.android.contacts.activities.PeopleActivity#0",
+    "app-com.neomambi.unbound.ref.counter/com.neomambi.unbound.ref.counter.MainActivity#0",
+    "app-com.neomambi.unbound.counter/com.neomambi.unbound.ui.UnboundActivity#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A026#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A163#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A302#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A290#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A294#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A277#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A179#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A007#0",
+    "app-com.google.android.apps.docs/com.google.android.apps.docs.app.NewMainProxyActivity#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A138#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A137#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A136#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A009#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A037#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A036#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A054#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A024#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A128#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A129#0",
+    "app-com.neomambi.unbound.ref.status/com.neomambi.unbound.ref.status.MainActivity#0",
+    "app-com.neomambi.unbound.settingsui/com.neomambi.unbound.settings.ui.StatusActivity#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A312#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A250#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A301#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A198#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A230#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A219#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A211#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A019#0",
+    "app-com.google.android.documentsui/com.android.documentsui.LauncherActivity#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A140#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A139#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A167#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A152#0",
+    "app-com.google.android.gm/com.google.android.gm.ConversationListActivityGmail#0",
+    "app-com.google.android.googlequicksearchbox/com.google.android.googlequicksearchbox.SearchActivity#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A159#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A047#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A010#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A046#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A044#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A043#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A053#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A045#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A025#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A166#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A021#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A002#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A056#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A160#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A205#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A286#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A199#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A251#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A183#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A195#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A220#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A187#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A287#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A206#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A213#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A291#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A314#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A172#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A252#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A156#0",
+    "app-com.google.android.apps.maps/com.google.android.maps.MapsActivity#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A153#0",
+    "app-com.neomambi.unbound.ref.chat/com.neomambi.unbound.ref.chat.MainActivity#0",
+    "app-com.neomambi.unbound.chatui/com.neomambi.unbound.ui.UnboundActivity#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A233#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A245#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A275#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A173#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A281#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A193#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A181#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A185#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A197#0",
+    "app-com.google.android.apps.messaging/com.google.android.apps.messaging.ui.ConversationListActivity#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A023#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A157#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A031#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A092#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A091#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A030#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A029#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A164#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A028#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A027#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A020#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A310#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A278#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A196#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A180#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A192#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A280#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A283#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A228#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A240#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A188#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A262#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A236#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A184#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A176#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A158#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A194#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A279#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A276#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A257#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A202#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A170#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A260#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A308#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A264#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A094#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A093#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A189#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A296#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A210#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A271#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A225#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A221#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A292#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A017#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A097#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A018#0",
+    "app-com.neomambi.unbound.ref.peers/com.neomambi.unbound.ref.peers.MainActivity#0",
+    "app-com.neomambi.unbound.peersui/com.neomambi.unbound.ui.UnboundActivity#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A229#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A204#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A241#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A284#0",
+    "app-com.google.android.dialer/com.google.android.dialer.extensions.GoogleDialtactsActivity#0",
+    "app-com.google.android.apps.photos/com.google.android.apps.photos.home.HomeActivity#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A227#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A231#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A212#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A235#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A258#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A171#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A309#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A313#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A247#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A243#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A162#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A207#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A218#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A259#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A300#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A267#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A263#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A249#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A155#0",
+    "app-com.google.android.apps.safetyhub/com.google.android.apps.safetyhub.LauncherActivity#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A102#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A101#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A285#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A182#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A297#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A289#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A272#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A226#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A242#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A246#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A305#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A186#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A014#0",
+    "app-com.android.settings/com.android.settings.Settings#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A013#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A135#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A041#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A042#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A040#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A003#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A004#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A130#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A154#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A165#0",
+    "app-com.android.stk/com.android.stk.StkMain#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A016#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A239#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A269#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A273#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A298#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A223#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A261#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A175#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A134#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A133#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A039#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A055#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A038#0",
+    "app-com.neomambi.unbound.settings/com.neomambi.unbound.settings.MainActivity#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A168#0",
+    "app-com.google.android.googlequicksearchbox/com.google.android.googlequicksearchbox.VoiceSearchActivity#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A299#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A306#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A295#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A270#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A011#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A012#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A131#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A132#0",
+    "app-com.google.android.youtube/com.google.android.youtube.app.honeycomb.Shell$HomeActivity#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A000#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A001#0",
+    "app-com.google.android.apps.youtube.music/com.google.android.apps.youtube.music.activities.MusicActivity#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A100#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A099#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A282#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A265#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A208#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A216#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A317#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A191#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A255#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A051#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A048#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A049#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A050#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A063#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A060#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A059#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A062#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A058#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A057#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A209#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A224#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A248#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A274#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A318#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A217#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A061#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A067#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A068#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A064#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A066#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A268#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A254#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A178#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A293#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A316#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A065#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A072#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A071#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A073#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A074#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A069#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A070#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A084#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A083#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A082#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A081#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A080#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A075#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A076#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A077#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A078#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A079#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A304#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A315#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A288#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A201#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A307#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A214#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A237#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A169#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A253#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A311#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A177#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A122#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A123#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A125#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A124#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A114#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A127#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A126#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A120#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A121#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A116#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A115#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A119#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A087#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A086#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A085#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A117#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A118#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A142#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A143#0",
+    "app-com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A141#0"
+   ],
+   "búsqueda": {
+    "a": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A109",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A108",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A107",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A113",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A111"
+    ],
+    "ab": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A113",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A111",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A110",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A112",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A035"
+    ],
+    "app": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A011",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A012"
+    ],
+    "b": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A111",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A266",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A203",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A256",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A232"
+    ],
+    "music": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A157",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A001",
+     "com.google.android.apps.youtube.music/com.google.android.apps.youtube.music.activities.MusicActivity"
+    ],
+    "mobile": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A003",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A004"
+    ],
+    "t-m": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A003",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A004"
+    ],
+    "eleven": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A006"
+    ],
+    "7": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A006",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A240",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A243",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A237"
+    ],
+    "3d": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A106"
+    ],
+    "1": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A105",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A144",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A103",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A109",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A108"
+    ],
+    "2": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A104",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A200",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A190",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A198",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A230"
+    ],
+    "web": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A007"
+    ],
+    "pass": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A103"
+    ],
+    "whats": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A011",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A012"
+    ],
+    "tor": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A181",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A221",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A016",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A239",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A269"
+    ],
+    "chat": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A203",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A190",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A215",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A174",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A234"
+    ],
+    "red": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A179",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A199",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A247",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A243",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A207"
+    ],
+    "mesh": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A302",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A233",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A245",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A275",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A173"
+    ],
+    "x": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A131",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A132",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A141"
+    ],
+    "caf": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A088",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A089",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A090"
+    ],
+    "café": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A088",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A089",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A090"
+    ],
+    "cafe": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A088",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A089",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A090"
+    ],
+    "e": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A006",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A256",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A009",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A037",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A036"
+    ],
+    "é": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A006",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A256",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A009",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A037",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A036"
+    ],
+    "ecija": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A037",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A036"
+    ],
+    "écija": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A037",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A036"
+    ],
+    "n": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A230",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A140",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A206",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A291",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A031"
+    ],
+    "ñ": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A230",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A140",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A206",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A291",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A031"
+    ],
+    "ña": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A140",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A031",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A092",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A091",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A030"
+    ],
+    "arbol": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A033",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A032"
+    ],
+    "árbol": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A033",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A032"
+    ],
+    "straße": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A040"
+    ],
+    "strasse": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A041",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A042"
+    ],
+    "ss": [
+     "(ninguno)"
+    ],
+    "ß": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A135"
+    ],
+    "i": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A005",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A047",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A010",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A046",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A044"
+    ],
+    "ı": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A045"
+    ],
+    "istanbul": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A044",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A043"
+    ],
+    "işık": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A046"
+    ],
+    "οδυσ": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A048",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A049"
+    ],
+    "σοφ": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A050"
+    ],
+    "ελλ": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A051"
+    ],
+    "моск": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A058",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A057"
+    ],
+    "ёл": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A059"
+    ],
+    "ук": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A061"
+    ],
+    "中": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A075"
+    ],
+    "地图": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A076"
+    ],
+    "ひら": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A080"
+    ],
+    "카": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A083"
+    ],
+    "😀": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A085"
+    ],
+    "🇨🇺": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A087"
+    ],
+    "fin": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A140",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A139"
+    ],
+    "ﬁ": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A139"
+    ],
+    "dž": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A138",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A137",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A136"
+    ],
+    "ǆ": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A138",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A137",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A136"
+    ],
+    "½": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A142"
+    ],
+    "#": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A115"
+    ],
+    "$": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A117"
+    ],
+    "(": [
+     "com.neomambi.unbound.ref.appearance/com.neomambi.unbound.ref.appearance.MainActivity",
+     "com.neomambi.unbound.ref.counter/com.neomambi.unbound.ref.counter.MainActivity",
+     "com.neomambi.unbound.ref.status/com.neomambi.unbound.ref.status.MainActivity",
+     "com.neomambi.unbound.ref.chat/com.neomambi.unbound.ref.chat.MainActivity",
+     "com.neomambi.unbound.ref.peers/com.neomambi.unbound.ref.peers.MainActivity"
+    ],
+    "¿": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A124"
+    ],
+    ".": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A005",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A203",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A256",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A232",
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A294"
+    ],
+    " ": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A129"
+    ],
+    "espacio d": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A129"
+    ],
+    "tab": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A130"
+    ],
+    "radio fm": [
+     "com.neomambi.unbound.ref.corpus/com.neomambi.unbound.ref.corpus.A162"
+    ],
+    "zzzz": [
+     "(ninguno)"
+    ]
+   }
+  }
+ },
+ "ab": {
+  "inicio": {
+   "behaviour": [],
+   "geometry": []
+  },
+  "q:a": {
+   "behaviour": [],
+   "geometry": []
+  },
+  "q:whats": {
+   "behaviour": [],
+   "geometry": []
+  },
+  "q:café": {
+   "behaviour": [],
+   "geometry": []
+  },
+  "q:zzzz": {
+   "behaviour": [],
+   "geometry": []
+  },
+  "favorita-buscada": {
+   "behaviour": [],
+   "geometry": []
+  },
+  "favoritas": {
+   "behaviour": [],
+   "geometry": []
+  }
+ },
+ "expected_differences": {
+  "search.maxTextLength 5000 (EditText de una línea)": [
+   "inicio",
+   "q:a",
+   "q:whats",
+   "q:café",
+   "q:zzzz",
+   "favorita-buscada",
+   "favoritas"
+  ]
+ }
+}

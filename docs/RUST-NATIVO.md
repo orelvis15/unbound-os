@@ -45,6 +45,8 @@ referencia, en pruebas automáticas y en el emulador:
 | `apps/uihost` | Adaptador Java fijo: actividad, dibujante con vistas, texto, teclado, accesibilidad | — |
 | `rust/apps/counter` | UI-1 | — |
 | `rust/apps/settings` | APP-1 (estado en solo lectura) | `apps/settings` (vista de estado) |
+| `rust/apps/launcher` | APP-5 (lanzador opcional): orden y búsqueda portados de Launcher3 (`src/l3`, ver `NOTICE`) | — (el lanzador del sistema sigue siendo Launcher3) |
+| `apps/ui-launcher` | Fuentes y órdenes del lanzador: `LauncherApps` por perfil, iconos y abrir apps (sin lógica) | — |
 
 ## Fases
 
@@ -90,6 +92,7 @@ referencia, en pruebas automáticas y en el emulador:
 | 3. APP-2 (preferencias de aspecto) | **Hecho en el emulador** |
 | 3. APP-3 (lista de 10 000 pares) | **Hecho en el emulador** (ver abajo) |
 | 3. APP-4 (conversación con campo de texto) | **Hecho en el emulador** (ver abajo) |
+| 3. APP-5 (lanzador opcional) | **Hecho en el emulador** (ver abajo); perfiles de trabajo sin probar en el emulador |
 | 3. APP-6 (cambio de modo con confirmación) | **Hecho en el emulador** (ver abajo); la importación de paquetes sigue en Java |
 | 4. Dibujante propio | Pendiente |
 | 5. Servicios de sistema | Pendiente |
@@ -147,6 +150,25 @@ completa en `rust/ui/layout/NOTICE`).
   desconocidas se descartan y se cuentan. Las órdenes son interfaces Java sin
   lógica (`PlatformAction`): las genéricas en `BuiltinActions` y las de cada
   app en su actividad (`TunnelActions` en `apps/ui-settings`).
+- Imágenes (`Ui::image`): la app nombra la imagen con una clave
+  (`app:paquete/clase#serie`) y el anfitrión la carga fuera del hilo de
+  interfaz con la fuente de esa clave (`ImageSource`), con una caché LRU de
+  256 entradas. La medida es la de `Image` de Compose con `ContentScale.Fit`
+  (`PainterNode.modifyConstraints` de ui 1.13.0, portada en `ImageMeasure`).
+  Sin descripción, decorativa para TalkBack, como `contentDescription = null`.
+- Pulsación larga con etiqueta (`on_long_click`, `long_click_label`), como
+  `combinedClickable(onLongClickLabel)`: el anfitrión publica
+  `ACTION_LONG_CLICK` con esa etiqueta y la vista da la vibración.
+- «Atrás» de la app (`App::back`, orden 7 de `UBC1`), como `BackHandler`: el
+  anfitrión registra un `OnBackInvokedCallback` (Android 13+) solo mientras
+  la app lo atiende, así que sin nada que atender el sistema hace lo suyo y
+  la animación predictiva se conserva.
+- Desplazamiento pedido por la app (`Ctx::scroll_to_item`, como
+  `LazyListState.scrollToItem`) y nueva colocación (orden 8).
+- Intents nuevos de la actividad (`platform::NEW_INTENT`, como
+  `addOnNewIntentListener`), con `alreadyOnTop` calculado como
+  `Launcher.onNewIntent`, y la orden `unbound.focus.clear` (quitar el foco y
+  el teclado, como `FocusManager.clearFocus` + `hide()`).
 - Diálogos (`Ui::dialog`, como `Dialog` de Compose, y `Ui::alert_dialog`,
   como `AlertDialog` de Material 3 1.4.0 con `TextButton`): el contenido va
   en su propia ventana y su propia pasada de colocación, con la estructura de
@@ -184,6 +206,41 @@ completa en `rust/ui/layout/NOTICE`).
   (`LineHeightStyleSpan` de ui-text 1.13.0, el `DefaultLineHeightStyle` de
   Material 3): una línea mide lo mismo que en Compose.
 
+### Orden y búsqueda de Launcher3 (`rust/apps/launcher/src/l3`)
+
+Port a Rust de `StringMatcherUtility` (cortes de palabra y prefijo con
+intercalación primaria; subcadena si la consulta lleva caracteres Han),
+`LabelComparator`, `AppInfoComparator` y `getTitleMatchResult` con
+`isSearchableApp` (como mucho 5 resultados), sobre UTF-16 como `String` de
+Java. Intercalación, categorías y minúsculas con ICU4X (datos compilados de
+CLDR 49 y Unicode 18). Lo que Android hace distinto de ICU también está
+portado:
+- el intercalador por defecto no normaliza en la mayoría de idiomas;
+- la reordenación del japonés que AOSP cambia en `ja.txt` (kana, Han y
+  después latín);
+- `String.toLowerCase(Locale)` de libcore, con la sigma final;
+- `Utilities.trim` de los títulos.
+
+`tests/reference/launcher-oracle/run.py` ejecuta el Java original de
+Launcher3 en el emulador con `app_process` y compara con el port en 8
+idiomas (en-US, es-ES, tr-TR, de-DE, lt-LT, zh-CN, ja-JP, ar), con 2.200
+nombres y 2.200 consultas generados (2.662 apps):
+- 4,84 millones de coincidencias por idioma;
+- 2,4 millones de comparaciones de nombres y 7 millones de apps;
+- orden completo y búsqueda.
+
+**0 diferencias sin explicar.** Las explicadas son de datos, no de lógica:
+- puntos de código que el ICU 75 del dispositivo (Unicode 15.1) aún no
+  asigna;
+- el orden de los ideogramas Han (raíz «unihan» en Android, «implicithan» en
+  ICU4X);
+- la tabla de escritura Han de libcore.
+
+En la búsqueda: 3 de 2.200 consultas por idioma, todas con esos puntos de
+código. Resumen en `tests/reference/launcher-oracle/results/summary.json`.
+La biblioteca del lanzador pesa 2,3 MB con los datos de intercalación de
+todos los idiomas.
+
 ### Resultados en el emulador (Pixel 7, API 35, arm64)
 
 Variantes: **A** referencia oficial en Jetpack Compose + Material 3
@@ -197,6 +254,7 @@ Variantes: **A** referencia oficial en Jetpack Compose + Material 3
 | APP-2 (`tests/ui/e2e.py --app appearance`): tema, tamaño e idioma; toque físico y activación por accesibilidad; árabe de derecha a izquierda; rotación, muerte del proceso y cierre forzado | Comprobaciones de cada variante en verde, **0 diferencias A/B** de comportamiento y **0 de geometría** (> 2 dp) en las siete instantáneas, también en árabe con texto «Muy grande» |
 | APP-3 (`tests/ui/e2e.py --app peers`): lista de 10 000 pares; arrastre lento, accesibilidad adelante y atrás, mensaje y par nuevo insertados arriba, fila leída al tocarla, rotación, muerte del proceso, lanzamientos y cierre forzado | **34/34 en cada variante, 0 diferencias A/B de comportamiento.** El arrastre desplaza exactamente lo arrastrado menos la pendiente táctil (979 px), una página de accesibilidad son los 2.033 px visibles, y la primera fila y su desplazamiento coinciden al píxel tras rotar y tras matar el proceso. Con el foco de accesibilidad en una fila (lector con exploración táctil), un mensaje que la inserta otra por encima no le quita el foco (R-01). Lanzamientos con `input swipe`: medianas de 4.771 px (A) y 4.728 px (B), un 0,9 % de diferencia, dentro de la variación del propio A |
 | APP-4 (`tests/ui/e2e.py --app chat`): campo de texto controlado como `BasicTextField(String)` con el aspecto de `OutlinedTextField`, con el teclado de pruebas (`tests/reference/uiime`); composición, acentos, emoji con ZWJ, borrado por puntos de código, árabe, selección y reemplazo, Intro, tecla Enviar del teclado, botón y `ACTION_CLICK`, `ACTION_SET_TEXT` y `ACTION_IME_ENTER`, recibos duplicados y desordenados, rotación, muerte del proceso con recibos pendientes y cierre forzado | **86/86 (43 por variante), 0 diferencias A/B de comportamiento y 0 de geometría** (> 2 dp) en 19 instantáneas, y el mismo estado del editor visto por el teclado en los 27 pasos: texto, selección, composición, `inputType` (`0x2c001`: texto, varias líneas, mayúscula al empezar frase, autocorrección) e `imeOptions` (`0x2000004`: Enviar, sin pantalla completa), sin pista en `EditorInfo` y un reinicio del teclado al vaciar el campo tras enviar. Única diferencia aceptada y anotada: la tecla Borrar tras un emoji de familia (ver abajo) |
+| APP-5 (`tests/ui/e2e_launcher.py`) como lanzador del sistema (rol HOME), con la app de 319 etiquetas difíciles (`tests/reference/launcher-corpus`: mayúsculas internas, siglas, cifras, signos, acentos compuestos y descompuestos, ñ, ß, i turca, sigma final, griego, cirílico, árabe, hebreo, CJK y emoji) y las apps del emulador: lista entera, 67 búsquedas, tecla Buscar, atrás, Inicio, favoritas por accesibilidad y por toque largo, muerte del proceso, desinstalar y reinstalar, rotación, iconos y dos caídas seguidas | **58/58, 0 diferencias A/B de comportamiento y 0 de geometría** (> 2 dp). La lista son exactamente las 349 actividades de `cmd package query-activities … LAUNCHER`, en el **mismo orden que Launcher3** (A usa sus clases sin cambios); **67/67 búsquedas iguales**, como mucho 5 resultados y el texto de «sin resultados» de Launcher3. Buscar abre el primer resultado; atrás con búsqueda la vacía y sin ella no cierra nada; Inicio vacía, quita el foco y el teclado y vuelve arriba; las favoritas sobreviven a la muerte del proceso y una desinstalada se oculta y vuelve al reinstalar, sin reiniciar el lanzador. **Alternativa si falla**: tras dos caídas seguidas Android deja de abrir el lanzador con Inicio (`AppErrors` borra su actividad preferida; el rol no cambia) y muestra «Select a Home app» con los demás. Diferencia esperada: el campo de B anuncia un máximo de 5000 caracteres, el límite de todo `EditText` de una línea (`TextView`, b/145128646), que también tiene el buscador de Launcher3; Compose no limita |
 | APP-6 (`tests/ui/e2e_mode.py`) contra el túnel real: opciones de modo, clave del equipo y botón de ajustes VPN; diálogo de confirmación en su ventana; cerrar con «Cancelar», atrás y un toque fuera; rotación y muerte del proceso con el diálogo abierto; confirmar sin consentimiento (se abre la petición del sistema), con consentimiento, con dos toques seguidos y hacia VPN sin configurar; copiar la clave | **B pasa todas sus comprobaciones**: pantalla y diálogo con la semántica de A y **0 diferencias de geometría** (> 2 dp), ventana del diálogo con los límites de la de Compose, el mismo título de panel y los mismos anuncios del lector; exactamente **un `setMode` por confirmación** (contado en el registro de auditoría del túnel, con el uid de la app) y ninguno al cerrar; los mismos avisos que A'. **82/82** con las tres variantes. El orden del aviso de panel frente a los de la ventana cambia de una ejecución a otra en A y en B, así que se comparan los anuncios sin su orden |
 | Ensayo de red con captura cambiando el modo desde B (`UI=rust tests/lab/trial-protected.sh`): bloqueo, NET-01, Tor hasta `READY_TOR`, sonda por Tor y vuelta al bloqueo | **PASS, 0 fugas en 16.511 paquetes**; cada cambio, un `setMode` aceptado pedido por B; con los puentes inalcanzables de NET-05 aún configurados, 0 fugas en 1.021 paquetes |
 | Textos de estado | 228 casos generados por `TunnelStatus.java` e idénticos en Rust (`rust/apps/settings/tests/golden/status-text.tsv`) |
@@ -243,6 +301,10 @@ Cada uno tiene ahora una prueba que lo detecta.
 | En la pantalla Java, el primer toque sobre la clave del equipo no la copiaba: el texto era seleccionable y ese toque solo le daba el foco | pantalla Java | Sin `textIsSelectable`: un toque copia, como en A y B |
 | La prueba tocaba una opción con coordenadas viejas cuando la pantalla Java se recolocaba tras un cambio de estado, y caía en otra | banco de pruebas | Se toca cuando el nodo deja de moverse y se comprueba que el diálogo pregunta por ese modo |
 | La barra del portapapeles de Android 13+ se quedaba con el toque de la variante siguiente | banco de pruebas | Espera a que desaparezca entre variantes |
+| Al vaciar la búsqueda, la lista se quedaba en la fila del primer resultado en vez de volver arriba, en A y en B: `LazyColumn` busca por clave la fila que estaba arriba | APP-5 y su referencia | Claves propias para los resultados (Launcher3 los muestra en otra lista) |
+| Los iconos adaptativos traen dos capas de 108 dp: con 256 en la caché, el lanzador en Rust llegaba a 106 MB de montón nativo, frente a 62 MB en Compose, que descarta las cargas de filas ya salidas | APP-5 | Cada icono se dibuja una vez en un mapa de bits de 48 dp, como `BaseIconFactory` de Launcher3: 32 MB |
+| Sin recortar los títulos, «␠Espacio» se ordenaba entre los signos | APP-5 y su referencia | `Utilities.trim` de Launcher3 (`IconCache.applyCacheEntry`), portado y con pruebas |
+| Una acción de accesibilidad con texto vacío no llegaba al driver: `-e b64` sin valor se comía el argumento siguiente | banco de pruebas | El texto vacío no se pasa; el driver lo toma por omisión |
 
 ### Mediciones (emulador API 35 arm64, Mac cargado)
 
@@ -268,6 +330,16 @@ gfxinfo`): Compose 1.710 fotogramas, 30 lentos, p50/p90/p99 de
 17/17/20 ms y **20.034 kB**. APK para un teléfono arm64 (`apk_bytes_device_abi`,
 sin las bibliotecas de otras arquitecturas): 893 KB en Rust frente a 943 KB
 en Compose.
+
+Lanzador (APP-5, `tests/ui/e2e_launcher.py`, tras cinco lanzamientos de la
+lista de 349 apps con iconos): Compose 424 fotogramas, 3 lentos,
+p50/p90/p99 de 21/28/40 ms y 102.944 kB de PSS (65.388 kB de montón
+nativo); Rust 403 fotogramas, 2 lentos, 17/22/24 ms y **40.903 kB** (31.828 kB
+nativo). La diferencia viene de los iconos: B los dibuja una vez a 48 dp como
+Launcher3 y A guarda el dibujo adaptativo con sus capas de 108 dp. Arranque
+en frío (`am start -S -W`, 12 alternados por variante): mediana de 118,5 ms
+en Compose y 122,5 ms en Rust; APK arm64 de 2,4 MB en Rust, por los datos de
+intercalación de ICU4X.
 
 APK (release, arm64): contador Rust 775 KB frente a 838 KB en Compose;
 estado Rust 800 KB frente a 670 KB en Java (la biblioteca nativa pesa unos
@@ -317,7 +389,7 @@ inferior de la primera fila.
 | R-01 claves duplicadas, movimientos, ID retirado | PASS en pruebas del núcleo (rechazo atómico, evento a nodo retirado descartado) y en el emulador (APP-3: el foco de accesibilidad sigue en su fila al insertar otra encima, en A y en B) |
 | R-02 mil actualizaciones | PASS (`rust/ui/core/tests/stress.rs`): estado final idéntico a componer desde cero, arena acotada; ~59 µs por actualización de una lista de ~150 filas en release |
 | R-03 muerte del servicio | PASS en el emulador (APP-1) y en pruebas del reductor (evento atrasado tras un reintento fallido) |
-| R-04 cambio de perfil | NOT_RUN: aún no hay datos por perfil en Rust |
+| R-04 cambio de perfil | Parcial: APP-5 recibe los perfiles (propio, trabajo y su pausa) y lo prueban sus pruebas del reductor; NOT_RUN en el emulador, sin perfil de trabajo creado |
 | R-05 llamante de otra app | NOT_RUN en Rust: el servicio de túnel sigue en Java (permiso de firma `CONTROL`) |
 | R-06 rotación y superficie | PASS de rotación en UI-1 y APP-1; la pérdida de superficie aplica al dibujante propio |
 | R-07 IME, RTL, escala, TalkBack | `tests/ui/e2e_display.py` (escala 1,0–2,0 y árabe) — ver resultados abajo. IME y emoji: PASS en APP-4 (composición, acentos, ZWJ, árabe, selección, acción del teclado, reinicio del teclado al cambiar el texto desde la app); el único cambio frente a Compose es Borrar tras un emoji sin EmojiCompat |

@@ -30,7 +30,7 @@ public class UnboundActivity extends Activity {
         super.onCreate(saved);
         System.loadLibrary(libraryName());
         byte[] state = saved != null ? saved.getByteArray(STATE_KEY) : null;
-        host = new UnboundHost(this, state, sources(), actions());
+        host = new UnboundHost(this, state, sources(), actions(), images());
         setContentView(host.rootView());
     }
 
@@ -45,6 +45,32 @@ public class UnboundActivity extends Activity {
      */
     protected Map<String, PlatformAction> actions() {
         return Map.of();
+    }
+
+    /**
+     * Quién resuelve cada esquema de imagen ({@code app:…} → icono de una
+     * actividad, por ejemplo). Se llaman desde un hilo de trabajo.
+     */
+    protected Map<String, ImageSource> images() {
+        return Map.of();
+    }
+
+    @Override
+    protected void onNewIntent(android.content.Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (host != null) {
+            host.newIntent(intent);
+        }
+    }
+
+    /** Antes de Android 13: «atrás» va a la app mientras lo atienda. */
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onBackPressed() {
+        if (host == null || !host.onBackPressed()) {
+            super.onBackPressed();
+        }
     }
 
     private String libraryName() {
