@@ -38,6 +38,9 @@ if [[ -n "$apk" ]]; then
 fi
 for _ in {1..30}; do a shell ip addr show tun0 >/dev/null 2>&1 && break; sleep 2; done
 echo "lockdown=$(a shell settings get secure always_on_vpn_lockdown | tr -d '\r') tun0=$(a shell ip -4 -o addr show tun0 | awk '{print $4}')"
+# Qué implementación de la lógica de control arrancó (Java o Rust, según la APK).
+logic=$(a logcat -d -s UnboundTunnel | grep -o "lógica de control [a-z]*" | tail -1)
+echo "${logic:-lógica de control: sin registro}" | tee "$here/out/sessions/$serial/logica.txt"
 if [[ -n "${BUNDLE:-}" ]]; then
   a push "$BUNDLE" /sdcard/Android/data/com.neomambi.unbound.tunnel/files/bundle.unbound >/dev/null
   a shell am start -n com.neomambi.unbound.tunnel/.LabControlActivity --ez import true >/dev/null

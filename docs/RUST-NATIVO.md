@@ -81,10 +81,120 @@ referencia, en pruebas automáticas y en el emulador:
 
 | Fase | Estado |
 |---|---|
-| 1. Control del túnel en Rust | En curso |
-| 1. Protocolo de malla en Rust | En curso |
-| 2. `unbound-ui-layout` contra Compose | En curso |
-| 2. `unbound-ui` y adaptador Android | En curso |
-| 3. UI-1 y APP-1 en el emulador | Pendiente |
+| 1. Control del túnel en Rust | **Paridad en la JVM**: 103 pruebas, cada clase contra Java y contra Rust, más diferenciales con semilla (200.000 eventos del controlador, 40.000 configuraciones, 15.945 paquetes alterados). Conectado al servicio con `-Punbound.nativeCore=true`. **Ensayos con captura en el emulador: PASS** en API 35 (0 fugas en 6.025 paquetes) y en Android 8 con 2 GB y perfil ligero (0 fugas en 1.233 paquetes), bloqueo y Tor hasta READY_TOR, con el registro «lógica de control rust». Falta hacerlo el predeterminado |
+| 1. Protocolo de malla en Rust | **Paridad en la JVM**: 77 pruebas, escenarios en las dos implementaciones, redes mixtas Java↔Rust, migración del almacén en los dos sentidos y 10 semillas × 300 operaciones. Conectado a la app con `-Punbound.nativeMesh=true`. **MESH-01 en tres emuladores: PASS** con la red entera en Rust y en las dos redes mixtas (B en Java entre A y C en Rust, y al revés): entrega guardando y reenviando en B, sobre conservado tras reiniciar B, una sola entrega y 0 tramas A–C. Falta hacerlo el predeterminado |
+| 2. `unbound-ui-layout` contra Compose | **Hecho** (ver abajo) |
+| 2. `unbound-ui` y adaptador Android | **Hecho** con el dibujante de vistas |
+| 3. UI-1 (contador) | **Hecho en el emulador** |
+| 3. APP-1 (estado en solo lectura) | **Hecho en el emulador** |
+| 3. APP-2 (preferencias de aspecto) | **Hecho en el emulador** |
 | 4. Dibujante propio | Pendiente |
 | 5. Servicios de sistema | Pendiente |
+
+### `unbound-ui-layout`
+
+Porta la medida y colocación de Compose `foundation-layout` 1.13.1 (más
+`Scroll.kt` de `foundation` y las piezas de `ui`, `ui-unit` y `ui-util`; lista
+completa en `rust/ui/layout/NOTICE`).
+
+- **3.183 casos** (1.183 escritos a mano en 15 categorías y 2.000 árboles
+  aleatorios), generados por un oráculo que ejecuta Compose real (Compose
+  Multiplatform 1.13.0 en la JVM): **0 diferencias** de posición o tamaño.
+  130 de ellos son casos en los que Compose lanza una excepción y el motor
+  devuelve el error equivalente. Densidades de 1,0 a 3,5, RTL, restricciones
+  infinitas, intrínsecos, proporciones, líneas base y desplazamiento.
+- **177 pruebas portadas** de androidx (`RowColumnTest`, `BoxTest`,
+  `PaddingTest`, `SizeTest`, `SpacerTest`, `IntrinsicTest`,
+  `AspectRatioTest`, `OffsetTest`).
+- Coste en release (1080×2400 a 2,625): unos 190 ns por nodo; 1.000 nodos en
+  0,2 ms de mediana.
+- Regenerar el corpus: `rust/ui/layout/oracle/regenerate.sh` (unos 4 min).
+- Falta: listas perezosas, `FlowRow`/`FlowColumn`, rejillas, recolocación
+  incremental y caché de intrínsecos.
+
+### Núcleo `unbound-ui` y anfitrión Android
+
+- Árbol retenido con claves, identificadores generacionales, reconciliación
+  por subárbol con rechazo atómico de claves duplicadas, lotes de parches
+  binarios (`UBP1`, con archivo de referencia que leen Rust y Java), efectos
+  cancelables y suscripciones a fuentes de la plataforma.
+- Entorno y aspecto por app: carpeta de datos, idioma, tema y escala del
+  sistema llegan a la app (`Env`); la app declara tema, escala de texto y
+  dirección (`App::appearance`) y el anfitrión rehace el tema. Escritura
+  atómica con `storage::AtomicFile`, port de `android.util.AtomicFile` con
+  los 49 casos de `AtomicFileTest`.
+- Opciones de selección única (`Radio`) y grupos (`selectable_group`, como
+  `Modifier.selectableGroup()`): el anfitrión publica `CollectionInfo` y
+  `CollectionItemInfo` con el algoritmo de `CollectionInfo.kt` de Compose.
+- Fuentes de la plataforma abiertas solo con la actividad iniciada, como
+  `repeatOnLifecycle(STARTED)`.
+- El anfitrión (`apps/uihost`) mide cada hoja como `AndroidViewHolder` de
+  Compose, coloca con `unbound-ui-layout`, aplica los márgenes de sistema como
+  `safeDrawingPadding`, publica las etiquetas de prueba como
+  `testTagsAsResourceId` y dibuja el texto con el interlineado de Compose
+  (`LineHeightStyleSpan` de ui-text 1.13.0, el `DefaultLineHeightStyle` de
+  Material 3): una línea mide lo mismo que en Compose.
+
+### Resultados en el emulador (Pixel 7, API 35, arm64)
+
+Variantes: **A** referencia oficial en Jetpack Compose + Material 3
+(`tests/reference`), **A'** la pantalla Java actual cuando existe, **B**
+`unbound-ui` en Rust. Informes completos en `tests/ui/results/`.
+
+| Prueba | Resultado |
+|---|---|
+| UI-1 (`tests/ui/e2e.py`): tocar, activar por accesibilidad, rotar, recomponer sin cambios sin dibujar, matar el proceso y restaurar, reiniciar | **40/40**, 0 diferencias de comportamiento A/B; geometría idéntica en títulos y valor, botones a ≤ 0,4 dp |
+| APP-1 (`tests/ui/e2e_status.py`) contra el túnel real | **34/34**: mismos textos que A' campo a campo; semántica y anchos de texto iguales a A; tras `SIGKILL` del túnel, pérdida registrada y reconexión con época nueva; con el servicio inhabilitado queda «Sin verificar» sin cifras; rotación, muerte del proceso y vuelta desde segundo plano; con un lector de pantalla activo, A, A' y B anuncian la misma secuencia («Sin verificar», «Bloqueado») |
+| APP-2 (`tests/ui/e2e.py --app appearance`): tema, tamaño e idioma; toque físico y activación por accesibilidad; árabe de derecha a izquierda; rotación, muerte del proceso y cierre forzado | Comprobaciones de cada variante en verde, **0 diferencias A/B** de comportamiento y **0 de geometría** (> 2 dp) en las siete instantáneas, también en árabe con texto «Muy grande» |
+| Textos de estado | 228 casos generados por `TunnelStatus.java` e idénticos en Rust (`rust/apps/settings/tests/golden/status-text.tsv`) |
+| Formato `unbound.tunnel.status` | Bytes del codificador Java decodificados en Rust campo a campo (`status-payload-v1.hex`) |
+
+### Defectos encontrados al comparar con los originales
+
+Cada uno tiene ahora una prueba que lo detecta.
+
+| Defecto | Dónde | Corrección |
+|---|---|---|
+| Un texto conservaba el ancho del texto anterior (un texto más largo se habría recortado) | anfitrión | Los parámetros de la hoja guardan el tamaño asignado, así que `TextView.setText` no pide medir si el alto no cambia; se pide al cambiar texto, estilo o líneas |
+| Una pantalla vuelta del segundo plano seguía «Sin verificar» aunque el servicio hubiera vuelto | pantalla Java, referencia y anfitrión | Vinculación solo con la pantalla iniciada (`onStart`/`onStop`, `LifecycleStartEffect`, fuentes con `repeatOnLifecycle(STARTED)`) |
+| La pantalla Java mantenía el último estado tras morir el túnel | pantalla Java | Épocas por vinculación, `linkToDeath`, revinculación tras `onBindingDied` |
+| Lectura del archivo de preferencias durante una escritura (borra el `.new` a medias, como en AOSP) | APP-2 | Un cerrojo de proceso para leer y escribir |
+| La prueba de lector de pantalla no veía los eventos de Compose | banco de pruebas | Compose solo los emite con un servicio de accesibilidad activo; lector de pruebas en su propio APK y `FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES` |
+| La comparación de papeles marcaba los botones de Compose como grupos | banco de pruebas | Compose pone el papel en un nodo hijo «falso» (`emitFakeNodes`); se lee como TalkBack |
+| La escala de texto de la app se aplicaba lineal (24 sp ×1,3 = 31,2 dp; Compose da 26,4 dp) | anfitrión | Port de `FontScaleConverterFactory` de androidx, comprobado bit a bit contra el original en 340 valores; interlineado con la regla de `resolveLineHeightInPx` |
+| El texto árabe quedaba recortado al interlineado (Compose lo deja crecer) | anfitrión | Port de los rellenos de `TextLayout` (`getLineHeightPaddings`, `getVerticalPaddings`) dentro del `LineHeightStyleSpan` |
+| Los grupos de opciones se anunciaban como selección única; Compose dice «ninguna» | anfitrión | `SELECTION_MODE_NONE`, como `CollectionInfo.kt` |
+| La opción ya elegida se ofrecía para pulsar | anfitrión | Como Compose: una opción o pestaña seleccionada no es pulsable ni tiene `ACTION_CLICK` |
+| La comparación contaba nodos fuera de la ventana que Compose no publica | banco de pruebas | Solo nodos visibles, los que recorre TalkBack |
+
+### Mediciones (emulador API 35 arm64, Mac cargado)
+
+`tests/perf/measure.py`: arranques en frío intercalados, memoria con
+`dumpsys meminfo` tras arrancar. Los tiempos dependen de la carga del Mac y
+solo se comparan dentro de una misma tanda; la memoria y el tamaño sí.
+Informes en `tests/perf/results/`.
+
+| Pantalla | Variante | PSS | Montón Java | Código | Arranque (mediana) |
+|---|---|---:|---:|---:|---:|
+| Contador | Compose (A) | 21.342 kB | 1.912 kB | 5.332 kB | 94 ms |
+| Contador | Rust (B) | **15.117 kB** | 1.024 kB | 912 kB | 89,5 ms |
+| Estado | Java (A') | 19.184 kB | 1.528 kB | 1.536 kB | 149 ms |
+| Estado | Rust (B) | **16.315 kB** | 1.064 kB | 996 kB | 102 ms |
+
+APK (release, arm64): contador Rust 775 KB frente a 838 KB en Compose;
+estado Rust 800 KB frente a 670 KB en Java (la biblioteca nativa pesa unos
+740 KB y es casi toda común a las apps; en la ROM irá una sola vez).
+
+### Cobertura de los casos R (Parte II §26)
+
+| Caso | Estado |
+|---|---|
+| R-01 claves duplicadas, movimientos, ID retirado | PASS en pruebas del núcleo (rechazo atómico, evento a nodo retirado descartado); el foco estable en el dispositivo queda para cuando haya listas con foco |
+| R-02 mil actualizaciones | PASS (`rust/ui/core/tests/stress.rs`): estado final idéntico a componer desde cero, arena acotada; ~59 µs por actualización de una lista de ~150 filas en release |
+| R-03 muerte del servicio | PASS en el emulador (APP-1) y en pruebas del reductor (evento atrasado tras un reintento fallido) |
+| R-04 cambio de perfil | NOT_RUN: aún no hay datos por perfil en Rust |
+| R-05 llamante de otra app | NOT_RUN en Rust: el servicio de túnel sigue en Java (permiso de firma `CONTROL`) |
+| R-06 rotación y superficie | PASS de rotación en UI-1 y APP-1; la pérdida de superficie aplica al dibujante propio |
+| R-07 IME, RTL, escala, TalkBack | `tests/ui/e2e_display.py` (escala 1,0–2,0 y árabe) — ver resultados abajo; IME y emoji cuando haya campos de texto |
+| R-08 presión de memoria | PASS: proceso destruido y restaurado en UI-1 (estado) y APP-1 (nada verificado se guarda) |
+| R-09 a R-12 | NOT_RUN (OTA, servicios de sistema y hardware) |

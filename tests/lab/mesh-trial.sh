@@ -6,6 +6,8 @@
 #
 # Requisitos: tres AVD arrancados (por defecto emulator-5560/5562/5564) y la
 # APK debug de UnboundMesh (adaptador de laboratorio). Solo datos sintéticos.
+# APK_A, APK_B y APK_C instalan otra APK en un nodo (por ejemplo, una red mixta
+# con el protocolo en Java en B y en Rust en A y C).
 #
 # Fases del simulador: none → ab (A entrega a B) → none (A se va; B reinicia
 # y debe conservar la cola) → bc (B entrega a C) → ab (el recibo vuelve a A).
@@ -67,7 +69,8 @@ sleep 1
 
 for pair in "A:$A" "B:$B" "C:$C"; do
   node="${pair%%:*}"; s="${pair#*:}"
-  adb -s "$s" install -r -g "$apk" >/dev/null
+  node_apk_var="APK_$node"
+  adb -s "$s" install -r -g "${!node_apk_var:-$apk}" >/dev/null
   adb -s "$s" shell am force-stop "$pkg"
   adb -s "$s" shell pm clear "$pkg" >/dev/null
   for perm in BLUETOOTH_SCAN BLUETOOTH_CONNECT BLUETOOTH_ADVERTISE POST_NOTIFICATIONS; do
@@ -83,6 +86,11 @@ urlA="$(lab "$A" --es cmd identity | sed -n 's/^identity //p')"
 urlB="$(lab "$B" --es cmd identity | sed -n 's/^identity //p')"
 urlC="$(lab "$C" --es cmd identity | sed -n 's/^identity //p')"
 [[ -n "$urlA" && -n "$urlB" && -n "$urlC" ]] || { echo "sin identidades"; exit 1; }
+# Qué implementación del protocolo arrancó en cada nodo (Java o Rust, según la APK).
+for pair in "A:$A" "B:$B" "C:$C"; do
+  impl=$(adb -s "${pair#*:}" logcat -d -s UnboundMesh | grep -o "protocolo de malla [a-z]*" | tail -1)
+  result "${pair%%:*}: ${impl:-protocolo de malla: sin registro}"
+done
 
 # Verificación en persona simulada: A y C intercambian tarjetas. B no conoce a nadie.
 lab "$A" --es cmd add --es url "'$urlC'" | tee "$out/add-A.txt"
