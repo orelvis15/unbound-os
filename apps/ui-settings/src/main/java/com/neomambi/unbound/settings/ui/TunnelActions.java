@@ -37,6 +37,8 @@ final class TunnelActions {
     static final String SET_MODE = "unbound.tunnel.setMode";
     /** → UTF-8 de {@code getDevicePublicKey()}; vacío si no hay clave. */
     static final String DEVICE_KEY = "unbound.tunnel.deviceKey";
+    /** {@code importConfig(paquete)}: los argumentos son el paquete; resultado {@code código:i32}. */
+    static final String IMPORT_CONFIG = "unbound.tunnel.importConfig";
     static final String REQUEST_CONSENT = "unbound.tunnel.requestConsent";
     static final String OPEN_VPN_SETTINGS = "unbound.settings.openVpn";
 
@@ -62,6 +64,10 @@ final class TunnelActions {
                         return ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(r).array();
                     });
                 },
+                IMPORT_CONFIG, (activity, args, reply) -> withService(activity, reply, s -> {
+                    int r = s.importConfig(args);
+                    return ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(r).array();
+                }),
                 DEVICE_KEY, (activity, args, reply) -> withService(activity, reply, s -> {
                     String key = s.getDevicePublicKey();
                     return key == null ? new byte[0] : key.getBytes(StandardCharsets.UTF_8);

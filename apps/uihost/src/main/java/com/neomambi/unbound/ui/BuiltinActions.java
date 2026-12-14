@@ -59,6 +59,7 @@ final class BuiltinActions {
             }
             reply.ok(new byte[0]);
         });
+        all.put(Documents.OPEN, Documents.openAction());
         // Las de la app pueden sustituir a las genéricas.
         all.putAll(app);
         return all;

@@ -8,8 +8,10 @@ import android.provider.Settings
 import android.text.format.Formatter
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -90,6 +92,11 @@ private const val NOT_CONFIGURED = "Modo guardado, pero sin configuración VPN: 
 private const val DEVICE_KEY = "Clave pública WireGuard del equipo"
 private const val DEVICE_KEY_COPIED = "Clave copiada"
 private const val NO_KEY = "—"
+private const val IMPORT_CONFIG = "Importar configuración firmada"
+private const val IMPORT_OK = "Configuración importada y verificada."
+private const val IMPORT_BAD_SIGNATURE = "Firma no válida: no se importó nada."
+private const val IMPORT_EXPIRED = "Configuración vencida o reloj incorrecto."
+private const val IMPORT_INVALID = "Archivo no válido."
 
 /** Orden de las opciones, como en la app Java. */
 private val MODES = listOf(
@@ -115,6 +122,13 @@ fun StatusScreen() {
     // El diálogo abierto sí (rememberSaveable).
     var pending by rememberSaveable { mutableStateOf<Int?>(null) }
     var deviceKey by remember { mutableStateOf<Pair<Int, String>?>(null) }
+    // Registrado siempre, no solo con el estado verificado: el documento llega
+    // aunque la actividad se haya recreado o el proceso haya muerto con el
+    // selector delante (ActivityResultRegistry guarda la petición y lo entrega
+    // al registrarse de nuevo).
+    val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) Imports.importFrom(context, uri)
+    }
     // Vinculado mientras la pantalla está iniciada, como la guía de servicios vinculados.
     LifecycleStartEffect(Unit) {
         val l = TunnelLink(context.applicationContext) { link = it }
@@ -178,6 +192,14 @@ fun StatusScreen() {
                         }
                     }
                 }
+                Button(
+                    onClick = {
+                        runCatching { importer.launch(arrayOf("*/*")) }
+                            .onFailure { Toast.makeText(context, IMPORT_INVALID, Toast.LENGTH_LONG).show() }
+                    },
+                    // Como el Button de la app Java: a todo lo ancho y 16 dp por encima.
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag("import"),
+                ) { Text(IMPORT_CONFIG) }
                 // Como la app Java al conectar: la clave se lee en cada vinculación nueva.
                 LaunchedEffect(l.epoch) {
                     val epoch = l.epoch
@@ -228,6 +250,49 @@ fun StatusScreen() {
                 title = { Text("¿Cambiar a ${modeName(mode)}?", modifier = Modifier.testTag("dialog-title")) },
                 text = { Text(CONFIRM_MODE_MSG, modifier = Modifier.testTag("dialog-text")) },
             )
+        }
+    }
+}
+
+/** Lectura del documento y importConfig, con los mismos avisos que la app Java. */
+private object Imports {
+    /** MAX_IMPORT de la app Java. */
+    private const val MAX_IMPORT = 64 * 1024
+    private val io = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+
+    fun importFrom(context: android.content.Context, uri: android.net.Uri) {
+        val app = context.applicationContext
+        io.execute {
+            val raw = runCatching { app.contentResolver.openInputStream(uri)?.use { readLimited(it) } }.getOrNull()
+            main.post {
+                if (raw == null) {
+                    Toast.makeText(app, IMPORT_INVALID, Toast.LENGTH_LONG).show()
+                } else {
+                    TunnelCalls.call(app, { it.importConfig(raw) }) { r ->
+                        val text = when (r) {
+                            null -> TUNNEL_MISSING
+                            IUnboundTunnel.RESULT_OK -> IMPORT_OK
+                            IUnboundTunnel.RESULT_BAD_SIGNATURE -> IMPORT_BAD_SIGNATURE
+                            IUnboundTunnel.RESULT_EXPIRED -> IMPORT_EXPIRED
+                            else -> IMPORT_INVALID
+                        }
+                        Toast.makeText(app, text, Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+        }
+    }
+
+    /** Como mucho MAX_IMPORT bytes; null si el documento es mayor. */
+    private fun readLimited(input: java.io.InputStream): ByteArray? {
+        val out = java.io.ByteArrayOutputStream()
+        val buf = ByteArray(8192)
+        while (true) {
+            val n = input.read(buf)
+            if (n < 0) return out.toByteArray()
+            if (out.size() + n > MAX_IMPORT) return null
+            out.write(buf, 0, n)
         }
     }
 }

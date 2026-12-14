@@ -61,9 +61,73 @@ impl NewIntent {
     }
 }
 
+/// Abre el selector de documentos (`ACTION_OPEN_DOCUMENT` con
+/// `CATEGORY_OPENABLE`), como `rememberLauncherForActivityResult(OpenDocument())`
+/// de Compose. Argumentos de [`open_document`]. Responde `Ok` si el selector
+/// se abrió y `Unavailable` si no hay quien lo atienda.
+///
+/// El documento elegido no llega en la respuesta: llega por [`DOCUMENT`],
+/// porque mientras el selector está delante la actividad puede recrearse y el
+/// proceso morir. El anfitrión guarda la petición y entrega el resultado a la
+/// suscripción que haya (o a la primera que se abra), como
+/// `ActivityResultRegistry`.
+pub const OPEN_DOCUMENT: &str = "unbound.document.open";
+
+/// Fuente con el resultado de [`OPEN_DOCUMENT`], `[1, estado:u8, datos…]`;
+/// lo decodifica [`Document::decode`].
+pub const DOCUMENT: &str = "unbound.document.result";
+
+/// Argumentos de [`OPEN_DOCUMENT`]: `1 límite:u32`. El anfitrión lee como
+/// mucho `limit` bytes del documento elegido.
+pub fn open_document(limit: u32) -> Vec<u8> {
+    let mut v = vec![1];
+    v.extend_from_slice(&limit.to_le_bytes());
+    v
+}
+
+/// Resultado de [`OPEN_DOCUMENT`] (`Documents.java`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Document {
+    /// Contenido entero, como mucho el límite pedido.
+    Read(Vec<u8>),
+    /// El selector se cerró sin documento (`null` en Compose).
+    Cancelled,
+    /// El documento tiene más bytes que el límite.
+    TooLarge,
+    /// No se pudo abrir ni leer (permiso, proveedor caído, E/S).
+    Unreadable,
+}
+
+impl Document {
+    pub fn decode(b: &[u8]) -> Option<Document> {
+        match b {
+            [1, 0, data @ ..] => Some(Document::Read(data.to_vec())),
+            [1, 1] => Some(Document::Cancelled),
+            [1, 2] => Some(Document::TooLarge),
+            [1, 3] => Some(Document::Unreadable),
+            _ => None,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Mismos bytes que `DocumentsTest.java`.
+    #[test]
+    fn document_layout_matches_documents_java() {
+        assert_eq!(open_document(65536), [1, 0, 0, 1, 0]);
+        assert_eq!(Document::decode(&[1, 1]), Some(Document::Cancelled));
+        assert_eq!(Document::decode(&[1, 0, 7]), Some(Document::Read(vec![7])));
+        assert_eq!(Document::decode(&[1, 0]), Some(Document::Read(Vec::new())));
+        assert_eq!(Document::decode(&[1, 2]), Some(Document::TooLarge));
+        assert_eq!(Document::decode(&[1, 3]), Some(Document::Unreadable));
+        assert_eq!(Document::decode(&[1, 1, 0]), None);
+        assert_eq!(Document::decode(&[1, 4]), None);
+        assert_eq!(Document::decode(&[2, 0]), None);
+        assert_eq!(Document::decode(&[]), None);
+    }
 
     /// Mismos bytes que lee `BuiltinActionsTest`.
     #[test]

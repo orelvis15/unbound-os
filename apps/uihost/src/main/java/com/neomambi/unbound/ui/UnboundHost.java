@@ -146,6 +146,7 @@ public final class UnboundHost implements Commands.Sink {
         this.activity = activity;
         java.util.HashMap<String, PlatformSource> all = new java.util.HashMap<>(sources);
         all.put(NewIntents.SOURCE, newIntents);
+        all.put(Documents.SOURCE, Documents.INSTANCE);
         this.sources = all;
         this.actions = BuiltinActions.with(actions);
         this.images = new ImageLoader(activity, imageSources);

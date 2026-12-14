@@ -30,6 +30,7 @@ public class UnboundActivity extends Activity {
         super.onCreate(saved);
         System.loadLibrary(libraryName());
         byte[] state = saved != null ? saved.getByteArray(STATE_KEY) : null;
+        Documents.restore(saved);
         host = new UnboundHost(this, state, sources(), actions(), images());
         setContentView(host.rootView());
     }
@@ -61,6 +62,14 @@ public class UnboundActivity extends Activity {
         setIntent(intent);
         if (host != null) {
             host.newIntent(intent);
+        }
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    protected void onActivityResult(int requestCode, int resultCode, android.content.Intent data) {
+        if (!Documents.onActivityResult(this, requestCode, resultCode, data)) {
+            super.onActivityResult(requestCode, resultCode, data);
         }
     }
 
@@ -108,6 +117,7 @@ public class UnboundActivity extends Activity {
     @Override
     protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
+        Documents.save(out);
         byte[] state = host != null ? host.save() : null;
         if (state != null) {
             out.putByteArray(STATE_KEY, state);

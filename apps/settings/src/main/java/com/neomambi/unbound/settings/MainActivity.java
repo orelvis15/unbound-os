@@ -35,11 +35,25 @@ public final class MainActivity extends Activity implements TunnelClient.Callbac
     private static final int REQ_IMPORT = 2;
     private static final int MAX_IMPORT = 64 * 1024;
     private static final long REFRESH_MS = 2_000;
+    /** Lo que se espera al servicio con un paquete leído, como TunnelActions. */
+    private static final long IMPORT_WAIT_MS = 10_000;
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private TunnelClient client;
     private MeshSection mesh;
     private boolean updatingRadios;
+    /**
+     * Paquete leído antes de que conecte el servicio: tras recrearse la
+     * pantalla (rotación o muerte del proceso con el selector delante) el
+     * resultado llega antes que la vinculación.
+     */
+    private byte[] pendingImport;
+    private final Runnable importTimeout = () -> {
+        if (pendingImport != null) {
+            pendingImport = null;
+            Toast.makeText(this, R.string.tunnel_missing, Toast.LENGTH_LONG).show();
+        }
+    };
 
     private TextView label;
     private TextView cause;
@@ -138,6 +152,12 @@ public final class MainActivity extends Activity implements TunnelClient.Callbac
         ui.post(() -> {
             pollStatus();
             loadDeviceKey();
+            if (pendingImport != null) {
+                byte[] raw = pendingImport;
+                pendingImport = null;
+                ui.removeCallbacks(importTimeout);
+                doImport(raw);
+            }
         });
     }
 
@@ -150,6 +170,7 @@ public final class MainActivity extends Activity implements TunnelClient.Callbac
     @Override
     public void onLost() {
         showUnverified();
+        ui.post(importTimeout);
     }
 
     /** Sin servicio: nada de lo mostrado está comprobado (Parte II §25). */
@@ -288,13 +309,29 @@ public final class MainActivity extends Activity implements TunnelClient.Callbac
         } catch (IOException | SecurityException e) {
             raw = null;
         }
-        if (raw == null || client.service() == null) {
+        if (raw == null) {
             Toast.makeText(this, R.string.import_invalid, Toast.LENGTH_LONG).show();
             return;
         }
+        if (client.service() == null && client.isBound()) {
+            // Se importa al conectar; sin servicio, se avisa de eso y no de
+            // un archivo no válido.
+            pendingImport = raw;
+            ui.removeCallbacks(importTimeout);
+            ui.postDelayed(importTimeout, IMPORT_WAIT_MS);
+            return;
+        }
+        doImport(raw);
+    }
+
+    private void doImport(byte[] raw) {
+        IUnboundTunnel s = client.service();
         int msg;
         try {
-            switch (client.service().importConfig(raw)) {
+            if (s == null) {
+                throw new RemoteException("sin servicio");
+            }
+            switch (s.importConfig(raw)) {
                 case IUnboundTunnel.RESULT_OK: msg = R.string.import_ok; break;
                 case IUnboundTunnel.RESULT_BAD_SIGNATURE: msg = R.string.import_bad_signature; break;
                 case IUnboundTunnel.RESULT_EXPIRED: msg = R.string.import_expired; break;

@@ -44,6 +44,11 @@ final class TransportStore {
         return secrets.put(BUNDLE, raw) ? null : ConfigBundle.Error.INVALID;
     }
 
+    /** Borra el paquete importado (solo laboratorio: {@code LabControlActivity}). */
+    void clear() {
+        secrets.remove(BUNDLE);
+    }
+
     /** Catálogo vigente o null (no importado, vencido, reloj incorrecto o equipo bloqueado). */
     ConfigBundle current() {
         byte[] raw = secrets.get(BUNDLE);

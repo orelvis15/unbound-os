@@ -129,6 +129,11 @@ final class TunnelClient {
         return bound;
     }
 
+    /** Hay una vinculación pedida (puede que aún sin conectar). */
+    boolean isBound() {
+        return bound;
+    }
+
     void unbind() {
         detach();
         epoch++;

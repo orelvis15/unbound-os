@@ -16,6 +16,7 @@ import java.nio.file.Files;
  * adb push lab.unbound /sdcard/Android/data/com.neomambi.unbound.tunnel/files/bundle.unbound
  * adb shell am start -n com.neomambi.unbound.tunnel/.LabControlActivity --ez import true
  * adb shell am start -n com.neomambi.unbound.tunnel/.LabControlActivity --ei mode 2
+ * adb shell am start -n com.neomambi.unbound.tunnel/.LabControlActivity --ez clear true
  * adb logcat -s UnboundLab
  * </pre>
  * Modos: 0 bloqueo, 1 Tor, 2 VPN, 3 solo malla.
@@ -42,6 +43,14 @@ public final class LabControlActivity extends Activity {
             } catch (Exception e) {
                 Log.i(TAG, "import ERROR " + e.getClass().getSimpleName());
             }
+        }
+        if (getIntent().getBooleanExtra("clear", false)) {
+            new TransportStore(this).clear();
+            TunnelService s = TunnelService.instance();
+            if (s != null) {
+                s.configChanged();
+            }
+            Log.i(TAG, "clear OK");
         }
         int mode = getIntent().getIntExtra("mode", -1);
         if (mode >= 0) {

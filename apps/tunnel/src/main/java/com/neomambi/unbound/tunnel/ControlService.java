@@ -120,6 +120,18 @@ public final class ControlService extends Service {
         @Override
         public int importConfig(byte[] signedBundle) {
             enforceCaller();
+            int result = importBundle(signedBundle);
+            // Auditoría como la de setMode: quién, cuántos bytes y el
+            // resultado; nunca el contenido.
+            Log.i("UnboundControl", "importConfig uid=" + Binder.getCallingUid()
+                    + " bytes=" + (signedBundle == null ? -1 : signedBundle.length) + " resultado=" + result);
+            return result;
+        }
+
+        private int importBundle(byte[] signedBundle) {
+            if (signedBundle == null) {
+                return RESULT_INVALID;
+            }
             TransportStore store = new TransportStore(ControlService.this);
             ConfigBundle.Error err = store.importBundle(signedBundle);
             if (err == null) {

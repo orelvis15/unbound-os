@@ -56,7 +56,8 @@ NOT_CONFIGURED = "Modo guardado, pero sin configuración VPN: el tráfico sigue 
 COPIED = "Clave copiada"
 CONSENT = "com.android.vpndialogs"
 DIALOG_TAGS = ("dialog-title", "dialog-text", "confirm", "dismiss")
-SCREEN_TAGS = ("modes", "mode-tor", "mode-vpn", "mode-local", "mode-block", "key-title", "device-key", "open-vpn")
+SCREEN_TAGS = ("modes", "mode-tor", "mode-vpn", "mode-local", "mode-block", "import", "key-title", "device-key",
+               "open-vpn")
 TOAST_EVENT = 64  # TYPE_NOTIFICATION_STATE_CHANGED
 WINDOW_EVENT = 32  # TYPE_WINDOW_STATE_CHANGED
 
@@ -230,6 +231,16 @@ def toast_is(got: list[str], want: str) -> bool:
     return len(got) == 1 and (got[0] == want or got[0].startswith(want + ", "))
 
 
+def to_end(dev: Device) -> None:
+    """Desplaza la pantalla hasta el final: con el botón de importar y el
+    aviso de VPN, la clave del equipo queda por debajo del borde."""
+    w, h = dev.screen_px()
+    for _ in range(2):
+        dev.swipe(w // 2, int(h * 0.75), int(h * 0.3), 300)
+        time.sleep(0.8)
+    time.sleep(1.0)
+
+
 def pane_titles(nodes: list[dict]) -> list[str]:
     return [n["paneTitle"] for n in nodes if n.get("paneTitle")]
 
@@ -298,10 +309,25 @@ def main() -> int:
     behaviour, geometry = compare(a_sem, b_sem)
     c.check("pantalla: semántica igual a Compose", not behaviour, "; ".join(behaviour))
     c.check("pantalla: geometría igual a Compose (±2 dp)", not geometry, "; ".join(geometry))
-    jby = {n.get("res"): n for n in J.nodes()} if J.open() else {}
-    j_key = (jby.get(f"{java_pkg}:id/device_key") or {}).get("text")
-    c.check("clave del equipo igual a A'", b_sem.get("device-key", {}).get("text") == j_key,
-            f"A'={j_key!r} B={b_sem.get('device-key', {}).get('text')!r}")
+    # El final de la pantalla (importar y clave del equipo) puede quedar por
+    # debajo del borde: se compara también desplazada hasta el final.
+    END_TAGS = ("import", "key-title", "device-key")
+    A.open()
+    to_end(dev)
+    a_end = {k: v for k, v in A.sem().items() if k in END_TAGS}
+    B.open()
+    to_end(dev)
+    b_end = {k: v for k, v in B.sem().items() if k in END_TAGS}
+    behaviour, geometry = compare(a_end, b_end)
+    c.check("final de la pantalla: semántica igual a Compose", "device-key" in a_end and not behaviour,
+            "; ".join(behaviour) or str(sorted(a_end)))
+    c.check("final de la pantalla: geometría igual a Compose (±2 dp)", not geometry, "; ".join(geometry))
+    J.open()
+    to_end(dev)
+    j_key = next((n.get("text") for n in J.nodes() if n.get("res") == f"{java_pkg}:id/device_key"), None)
+    jby = {n.get("res"): n for n in J.nodes()} if J.open(fresh=True) else {}
+    c.check("clave del equipo igual a A'", b_end.get("device-key", {}).get("text") == j_key,
+            f"A'={j_key!r} B={b_end.get('device-key', {}).get('text')!r}")
     j_texts = {t: (jby.get(f"{java_pkg}:id/{rid}") or {}).get("text") for t, rid in JAVA_MODE_IDS.items()}
     c.check("textos de las opciones iguales a A'", all(b_sem.get(t, {}).get("text") == j_texts[t] for t in MODES),
             f"A'={j_texts}")
@@ -464,6 +490,7 @@ def main() -> int:
             n = next((n for n in s.nodes() if n.get("res") == key_tag), None)
             return n if n and len(n.get("text") or "") > 2 else None
 
+        to_end(dev)
         # La clave llega en su propia lectura del servicio: sin ella («—»)
         # tocar no copia nada, en ninguna variante.
         n = poll(key_node, 8)

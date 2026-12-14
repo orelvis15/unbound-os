@@ -18,6 +18,12 @@
 //! nada. El modo pendiente de confirmar se guarda, así que el diálogo vuelve
 //! tras rotar o tras la muerte del proceso (como `rememberSaveable`).
 //!
+//! Importar un paquete de configuración firmado: el botón abre el selector
+//! de documentos ([`platform::OPEN_DOCUMENT`]) y el documento llega por
+//! [`platform::DOCUMENT`], aunque la pantalla se haya recreado o el proceso
+//! haya muerto con el selector delante (como `OpenDocument` de Compose). Cada
+//! documento leído pide exactamente una importación al servicio.
+//!
 //! Los textos son los de la app Java (`apps/settings`), comprobados uno a uno.
 
 pub mod status;
@@ -50,6 +56,13 @@ pub const DEVICE_KEY: &str = "Clave pública WireGuard del equipo";
 pub const DEVICE_KEY_COPIED: &str = "Clave copiada";
 /// Lo que muestra la app Java sin clave.
 pub const NO_KEY: &str = "—";
+pub const IMPORT_CONFIG: &str = "Importar configuración firmada";
+pub const IMPORT_OK: &str = "Configuración importada y verificada.";
+pub const IMPORT_BAD_SIGNATURE: &str = "Firma no válida: no se importó nada.";
+pub const IMPORT_EXPIRED: &str = "Configuración vencida o reloj incorrecto.";
+pub const IMPORT_INVALID: &str = "Archivo no válido.";
+/// `MAX_IMPORT` de la app Java: un paquete mayor no se lee.
+pub const MAX_IMPORT: u32 = 64 * 1024;
 
 /// `R.string.confirm_mode_title` con el nombre del modo.
 pub fn confirm_mode_title(mode: i32) -> String {
@@ -67,12 +80,17 @@ pub mod action {
     pub const REQUEST_CONSENT: &str = "unbound.tunnel.requestConsent";
     /// `Settings.ACTION_VPN_SETTINGS`.
     pub const OPEN_VPN_SETTINGS: &str = "unbound.settings.openVpn";
+    /// `importConfig(paquete)`: los argumentos son el paquete; resultado
+    /// `código:i32`.
+    pub const IMPORT_CONFIG: &str = "unbound.tunnel.importConfig";
 }
 
 /// `IUnboundTunnel.RESULT_*`.
 pub const RESULT_OK: i32 = 0;
 pub const RESULT_NEEDS_CONSENT: i32 = 1;
 pub const RESULT_NOT_CONFIGURED: i32 = 2;
+pub const RESULT_BAD_SIGNATURE: i32 = 3;
+pub const RESULT_EXPIRED: i32 = 4;
 
 /// Orden de las opciones, como en la app Java.
 pub const MODES: [(i32, &str); 4] = [
@@ -100,6 +118,14 @@ pub enum Msg {
     },
     CopyKey,
     OpenVpnSettings,
+    /// «Importar configuración firmada».
+    Import,
+    /// Respuesta de abrir el selector.
+    PickerOpened(CallResult),
+    /// Resultado del selector ([`platform::DOCUMENT`]).
+    Document(PlatformEvent),
+    /// Respuesta de `importConfig`.
+    Imported(CallResult),
     /// Respuesta de una orden sin consecuencias (aviso, portapapeles…).
     Done,
 }
@@ -130,6 +156,10 @@ pub struct Settings {
     key_requested: Option<u32>,
     /// Cambios de modo pedidos al servicio (diagnóstico y pruebas).
     pub mode_requests: u32,
+    /// El selector está abierto: otro toque no abre un segundo.
+    pub picking: bool,
+    /// Importaciones pedidas al servicio (diagnóstico y pruebas).
+    pub imports: u32,
 }
 
 /// Estado guardado: `1 modo:i32` con un diálogo abierto.
@@ -213,6 +243,8 @@ impl App for Settings {
             device_key: None,
             key_requested: None,
             mode_requests: 0,
+            picking: false,
+            imports: 0,
         }
     }
 
@@ -292,6 +324,53 @@ impl App for Settings {
             }
             Msg::OpenVpnSettings => {
                 ctx.call(action::OPEN_VPN_SETTINGS, Vec::new(), |_| Some(Msg::Done))
+            }
+            Msg::Import => {
+                if !self.picking {
+                    self.picking = true;
+                    ctx.call(
+                        platform::OPEN_DOCUMENT,
+                        platform::open_document(MAX_IMPORT),
+                        |r| Some(Msg::PickerOpened(r)),
+                    );
+                }
+            }
+            Msg::PickerOpened(r) => {
+                // Sin selector (ActivityNotFoundException en la app Java).
+                if !matches!(r, CallResult::Ok(_)) {
+                    self.picking = false;
+                    toast(ctx, IMPORT_INVALID, true);
+                }
+            }
+            Msg::Document(PlatformEvent::Data(b)) => {
+                self.picking = false;
+                match platform::Document::decode(&b) {
+                    Some(platform::Document::Cancelled) => {}
+                    Some(platform::Document::Read(bundle))
+                        if bundle.len() <= MAX_IMPORT as usize =>
+                    {
+                        self.imports += 1;
+                        ctx.call(action::IMPORT_CONFIG, bundle, |r| Some(Msg::Imported(r)));
+                    }
+                    // Mayor que el límite, ilegible o un formato desconocido.
+                    _ => toast(ctx, IMPORT_INVALID, true),
+                }
+            }
+            Msg::Document(PlatformEvent::Lost) => self.picking = false,
+            Msg::Imported(r) => {
+                let text = match r {
+                    CallResult::Ok(b) if b.len() == 4 => {
+                        match i32::from_le_bytes([b[0], b[1], b[2], b[3]]) {
+                            RESULT_OK => IMPORT_OK,
+                            RESULT_BAD_SIGNATURE => IMPORT_BAD_SIGNATURE,
+                            RESULT_EXPIRED => IMPORT_EXPIRED,
+                            _ => IMPORT_INVALID,
+                        }
+                    }
+                    // Servicio ausente o caído (RemoteException).
+                    _ => TUNNEL_MISSING,
+                };
+                toast(ctx, text, true);
             }
             Msg::Done => {}
         }
@@ -375,6 +454,15 @@ impl App for Settings {
                     })
                     .selectable_group()
                     .test_tag("modes");
+                    // Como el Button de la app Java: a todo lo ancho y 16 dp
+                    // por encima (8 de la columna y 8 propios).
+                    ui.button("import", IMPORT_CONFIG, Msg::Import)
+                        .modifier(
+                            Modifier::new()
+                                .fill_max_width()
+                                .padding_each(0.0, 8.0, 0.0, 0.0),
+                        )
+                        .test_tag("import");
                     ui.text("key-title", DEVICE_KEY)
                         .style(TextStyle::Title)
                         .heading()
@@ -403,9 +491,14 @@ impl App for Settings {
     }
 
     fn subscriptions(&self) -> Vec<Subscription<Msg>> {
-        vec![Subscription::platform("tunnel", SOURCE, Vec::new(), |ev| {
-            Some(Msg::Platform(ev))
-        })]
+        vec![
+            Subscription::platform("tunnel", SOURCE, Vec::new(), |ev| Some(Msg::Platform(ev))),
+            // Siempre abierta: el documento puede llegar sin nada verificado
+            // (tras la muerte del proceso, antes de la primera instantánea).
+            Subscription::platform("document", platform::DOCUMENT, Vec::new(), |ev| {
+                Some(Msg::Document(ev))
+            }),
+        ]
     }
 }
 
@@ -465,8 +558,13 @@ mod tests {
             Arc::new(NoExec),
             Arc::new(|| {}),
         );
-        let (id, source) = host.borrow().subs[0].clone();
-        assert_eq!(source, SOURCE);
+        let id = host
+            .borrow()
+            .subs
+            .iter()
+            .find(|s| s.1 == SOURCE)
+            .expect("suscripción al túnel")
+            .0;
         (rt, id, host)
     }
 
@@ -826,6 +924,126 @@ mod tests {
             calls(&host, platform::TOAST).last().unwrap().1,
             platform::toast(DEVICE_KEY_COPIED, false)
         );
+    }
+
+    fn document_sub(host: &Rc<RefCell<Host>>) -> u64 {
+        host.borrow()
+            .subs
+            .iter()
+            .find(|s| s.1 == platform::DOCUMENT)
+            .expect("suscripción al selector")
+            .0
+    }
+
+    fn picked(rt: &mut Runtime<Settings>, host: &Rc<RefCell<Host>>, doc: &[u8]) {
+        let sub = document_sub(host);
+        rt.platform_event(sub, PlatformEvent::Data(doc.to_vec()));
+    }
+
+    fn last_toast(host: &Rc<RefCell<Host>>) -> Option<Vec<u8>> {
+        calls(host, platform::TOAST).last().map(|c| c.1.clone())
+    }
+
+    #[test]
+    fn import_opens_one_picker_and_imports_each_document_once() {
+        let (mut rt, sub, host) = start_with(None);
+        verified(&mut rt, sub, 1);
+        assert_eq!(shown(&rt, "import").as_deref(), Some(IMPORT_CONFIG));
+        tap(&mut rt, "import");
+        tap(&mut rt, "import");
+        let opened = calls(&host, platform::OPEN_DOCUMENT);
+        assert_eq!(opened.len(), 1, "un segundo toque no abre otro selector");
+        assert_eq!(opened[0].1, platform::open_document(MAX_IMPORT));
+        rt.call_result(opened[0].0, CallResult::Ok(Vec::new()));
+        let mut doc = vec![1, 0];
+        doc.extend_from_slice(b"{paquete}");
+        picked(&mut rt, &host, &doc);
+        let imported = calls(&host, action::IMPORT_CONFIG);
+        assert_eq!(imported.len(), 1);
+        assert_eq!(imported[0].1, b"{paquete}");
+        assert!(!rt.app().picking);
+        rt.call_result(
+            imported[0].0,
+            CallResult::Ok(RESULT_OK.to_le_bytes().to_vec()),
+        );
+        assert_eq!(last_toast(&host), Some(platform::toast(IMPORT_OK, true)));
+        // Cancelar: nada que importar ni avisar.
+        tap(&mut rt, "import");
+        picked(&mut rt, &host, &[1, 1]);
+        assert_eq!(calls(&host, action::IMPORT_CONFIG).len(), 1);
+        assert_eq!(calls(&host, platform::TOAST).len(), 1);
+        assert_eq!(calls(&host, platform::OPEN_DOCUMENT).len(), 2);
+    }
+
+    #[test]
+    fn import_results_follow_the_java_screen() {
+        let (mut rt, sub, host) = start_with(None);
+        verified(&mut rt, sub, 1);
+        let answer = |rt: &mut Runtime<Settings>, r: CallResult| {
+            picked(rt, &host, &[1, 0, b'x']);
+            let id = calls(&host, action::IMPORT_CONFIG).last().unwrap().0;
+            rt.call_result(id, r);
+        };
+        for (code, text) in [
+            (RESULT_BAD_SIGNATURE, IMPORT_BAD_SIGNATURE),
+            (RESULT_EXPIRED, IMPORT_EXPIRED),
+            (5, IMPORT_INVALID),
+            (6, IMPORT_INVALID),
+        ] {
+            answer(&mut rt, CallResult::Ok(code.to_le_bytes().to_vec()));
+            assert_eq!(
+                last_toast(&host),
+                Some(platform::toast(text, true)),
+                "{code}"
+            );
+        }
+        answer(&mut rt, CallResult::Unavailable);
+        assert_eq!(
+            last_toast(&host),
+            Some(platform::toast(TUNNEL_MISSING, true))
+        );
+        answer(&mut rt, CallResult::Ok(vec![0]));
+        assert_eq!(
+            last_toast(&host),
+            Some(platform::toast(TUNNEL_MISSING, true))
+        );
+        // Demasiado grande, ilegible o desconocido: no se llama al servicio.
+        let before = calls(&host, action::IMPORT_CONFIG).len();
+        for doc in [&[1u8, 2][..], &[1, 3], &[9, 0, 1]] {
+            picked(&mut rt, &host, doc);
+            assert_eq!(
+                last_toast(&host),
+                Some(platform::toast(IMPORT_INVALID, true))
+            );
+        }
+        let mut big = vec![1, 0];
+        big.resize(2 + MAX_IMPORT as usize + 1, 0);
+        picked(&mut rt, &host, &big);
+        assert_eq!(calls(&host, action::IMPORT_CONFIG).len(), before);
+        // Justo en el límite sí se pide.
+        big.pop();
+        picked(&mut rt, &host, &big);
+        assert_eq!(calls(&host, action::IMPORT_CONFIG).len(), before + 1);
+        // Sin selector en el sistema.
+        tap(&mut rt, "import");
+        let id = calls(&host, platform::OPEN_DOCUMENT).last().unwrap().0;
+        rt.call_result(id, CallResult::Unavailable);
+        assert!(!rt.app().picking);
+        assert_eq!(
+            last_toast(&host),
+            Some(platform::toast(IMPORT_INVALID, true))
+        );
+    }
+
+    #[test]
+    fn document_arriving_before_any_snapshot_is_imported() {
+        // Proceso nuevo tras morir con el selector delante: el resultado llega
+        // antes de la primera instantánea del túnel.
+        let (mut rt, _sub, host) = start_with(None);
+        assert_eq!(shown(&rt, "import"), None);
+        picked(&mut rt, &host, &[1, 0, b'p']);
+        assert_eq!(calls(&host, action::IMPORT_CONFIG).len(), 1);
+        assert_eq!(rt.app().imports, 1);
     }
 
     #[test]
