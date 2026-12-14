@@ -77,7 +77,33 @@ bash tests/lab/trial-protected.sh UnboundLab35_0 5560 apps/tunnel/build/outputs/
 # Teléfono antiguo: AVD Android 8.0 con 2 GB (system-images;android-26;default;arm64-v8a,
 # hw.ramSize=2048), preparado con install-apps.sh. El túnel registra "perfil lite".
 bash tests/lab/trial-protected.sh UnboundLab26_2gb 5570 apps/tunnel/build/outputs/apk/debug/tunnel-debug.apk
+
+# NET-02 y R-10: con la malla en marcha, Tor y la sonda en modo continuo (rondas y un flujo
+# TCP abierto con la etiqueta), mata el proceso del túnel, lo para (force-stop) y deja que otra
+# app de VPN intente quitársela. Resumen en out/sessions/emulator-5560/net02.json.
+bash tests/lab/trial-kill.sh UnboundLab35_0 5560
+
+# NET-03: 30 cortes de los datos móviles (la única red de la sesión capturada) con Tor y la
+# sonda en marcha; cero fugas y READY_TOR de nuevo al final. Resumen en net03.json.
+bash tests/lab/trial-netflap.sh UnboundLab35_0 5560 30
+
+# NET-07, reloj incorrecto: dos años adelante (+) o atrás (-) con la hora automática desactivada;
+# debe bloquear con la causa tor-clock, explicarlo en pantalla y conectar solo al corregir la hora.
+bash tests/lab/trial-clock.sh UnboundLab35_0 5560 +
 ```
+
+La sonda tiene que seguir en primer plano durante el ensayo: Android 15 corta la red a las apps
+en segundo plano al cabo de unos segundos (`blocked=APP_BACKGROUND` en `dumpsys netpolicy`), y
+sus fallos parecerían un túnel roto que sigue en READY. Por eso los guiones la vuelven a traer al
+frente tras cualquier paso que abra otra pantalla.
+
+`trial-clock.sh` completa antes el asistente de la app de ajustes en Rust tocando «Continuar»
+(`tests/lab/tap-id.py`), porque mientras no se haga su pantalla de estado es el asistente. Como
+`run-probe.sh` vacía logcat, los guiones guardan el registro del túnel antes de cada sonda.
+
+La sonda admite `--ei seconds N` (rondas seguidas durante N segundos, al menos una por segundo)
+y `--es streamHost H --ei streamPort P` (un flujo TCP abierto a la vez, con la etiqueta en cada
+escritura, para que lo que el ensayo hace al túnel ocurra con tráfico en curso).
 
 `run-probe.sh` lanza la sonda con una etiqueta aleatoria: DNS del sistema, DNS directo a 8.8.8.8,
 TCP en claro, HTTPS, UDP 443 tipo QUIC, STUN y un socket ligado a la red física. `leakcheck.py`

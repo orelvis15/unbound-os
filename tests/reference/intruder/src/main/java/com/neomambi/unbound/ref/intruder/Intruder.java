@@ -29,6 +29,9 @@ import java.util.concurrent.atomic.AtomicReference;
  *   <li>{@code consent}: abrir la actividad de consentimiento de la VPN.</li>
  *   <li>{@code broadcast -e action A}: difusión explícita al receptor de
  *       arranque del túnel con la acción A (vacía: sin acción).</li>
+ *   <li>{@code vpn}: quitarle la VPN a Unbound, como hace cualquier app de
+ *       VPN: {@code VpnService.prepare} y, si pide consentimiento, abrir el
+ *       diálogo del sistema (NET-02, «revocar VPN»).</li>
  *   <li>{@code leak}: espera el binder del servicio de control que le pasa
  *       otra app que sí puede enlazarlo (el driver de pruebas, firmado como
  *       Unbound), como si se hubiera filtrado, y lo llama.</li>
@@ -60,6 +63,15 @@ public final class Intruder extends Instrumentation {
                         c.checkSelfPermission(PERMISSION) == PackageManager.PERMISSION_GRANTED ? "granted" : "denied");
                 case "bind" -> out.putString("result", bind(c, args.getString("target", "")));
                 case "leak" -> out.putString("result", leak(c));
+                case "vpn" -> {
+                    Intent consent = android.net.VpnService.prepare(c);
+                    if (consent == null) {
+                        out.putString("result", "prepared");
+                    } else {
+                        c.startActivity(consent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                        out.putString("result", "consent-requested");
+                    }
+                }
                 case "consent" -> {
                     Intent i = new Intent("com.neomambi.unbound.action.VPN_CONSENT")
                             .setPackage(PKG_TUNNEL)

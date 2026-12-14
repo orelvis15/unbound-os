@@ -54,6 +54,9 @@ public final class ProbeActivity extends Activity {
     private TextView output;
     private String domain = "lab.unbound.test";
     private String host = "10.0.2.2";
+    private int seconds;
+    private String streamHost;
+    private int streamPort = 80;
     private int tcpPort = 80;
     private String label;
 
@@ -93,26 +96,104 @@ public final class ProbeActivity extends Activity {
             host = i.getStringExtra("host");
         }
         tcpPort = i.getIntExtra("port", tcpPort);
+        seconds = i.getIntExtra("seconds", 0);
+        streamHost = i.hasExtra("streamHost") ? i.getStringExtra("streamHost") : null;
+        streamPort = i.getIntExtra("streamPort", 80);
         if (i.getBooleanExtra("auto", false)) {
             runAll(i.getStringExtra("label"));
         }
     }
 
+    /**
+     * Una ronda de todas las sondas; con {@code seconds} > 0 (NET-02, R-10),
+     * rondas seguidas durante ese tiempo y, si hay {@code streamHost}, un
+     * flujo TCP abierto a la vez que lleva la etiqueta en cada escritura,
+     * para que lo que el ensayo haga al túnel ocurra con tráfico en curso.
+     */
     private void runAll(String givenLabel) {
         label = givenLabel != null ? givenLabel : randomLabel();
         output.setText("");
+        long deadline = System.currentTimeMillis() + seconds * 1000L;
         new Thread(() -> {
-            emit("start", true, "label=" + label);
-            dnsSystem();
-            dnsDirect("8.8.8.8");
-            dnsDirect(host);
-            tcpPlain();
-            https();
-            udp(443, "quic");
-            stun();
-            boundToPhysical();
-            emit("end", true, "");
+            emit("start", true, "label=" + label + (seconds > 0 ? " seconds=" + seconds : ""));
+            Thread stream = null;
+            if (seconds > 0 && streamHost != null) {
+                stream = new Thread(() -> stream(deadline), "probe-stream");
+                stream.start();
+            }
+            int round = 0;
+            do {
+                long roundStart = System.currentTimeMillis();
+                if (seconds > 0) {
+                    emit("round", true, "n=" + (++round));
+                }
+                dnsSystem();
+                dnsDirect("8.8.8.8");
+                dnsDirect(host);
+                tcpPlain();
+                https();
+                udp(443, "quic");
+                stun();
+                boundToPhysical();
+                // Al menos 1 s por ronda: sin red todo falla al instante y,
+                // sin pausa, serían decenas de miles de rondas por minuto.
+                if (seconds > 0) {
+                    pause(Math.max(0, 1000 - (System.currentTimeMillis() - roundStart)));
+                }
+            } while (System.currentTimeMillis() < deadline);
+            if (stream != null) {
+                try {
+                    stream.join();
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+            emit("end", true, seconds > 0 ? "rondas=" + round : "");
         }, "probe").start();
+    }
+
+    /**
+     * Flujo de larga duración: una petición HTTP cuyas cabeceras no terminan,
+     * una línea con la etiqueta cada 200 ms. Si se corta, vuelve a conectar.
+     * Informa cada conexión y cada corte, con la hora, para alinearlos con lo
+     * que el ensayo hace al túnel.
+     */
+    private void stream(long deadline) {
+        int connects = 0;
+        long writes = 0;
+        String head = "GET /" + label + " HTTP/1.1\r\nHost: " + streamHost + "\r\n";
+        while (System.currentTimeMillis() < deadline) {
+            long written = 0;
+            try (Socket s = new Socket()) {
+                s.connect(new InetSocketAddress(InetAddress.getByName(streamHost), streamPort), 5000);
+                connects++;
+                emit("stream_open", true, "n=" + connects);
+                OutputStream o = s.getOutputStream();
+                o.write(head.getBytes(StandardCharsets.US_ASCII));
+                while (System.currentTimeMillis() < deadline) {
+                    o.write(("X-Probe-" + written + ": " + label + "\r\n").getBytes(StandardCharsets.US_ASCII));
+                    o.flush();
+                    written++;
+                    writes++;
+                    Thread.sleep(200);
+                }
+            } catch (IOException e) {
+                emit("stream_cut", false, e.getClass().getSimpleName() + " tras " + written + " escrituras");
+                pause(500);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
+        emit("stream", true, "conexiones=" + connects + " escrituras=" + writes);
+    }
+
+    private static void pause(long ms) {
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     private void dnsSystem() {
