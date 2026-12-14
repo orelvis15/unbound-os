@@ -56,6 +56,10 @@ public final class UnboundHost implements Commands.Sink {
         int style = Theme.BODY;
         /** Color de texto explícito de la app ({@code null}: el del tema). */
         Integer color;
+        /** Rol de Material 3 del texto ({@link Theme#role}) o -1. */
+        int colorRole = -1;
+        /** Rol de Material 3 del fondo o -1. */
+        int backgroundRole = -1;
         /** Contenedor de opciones de selección única. */
         boolean selectableGroup;
 
@@ -70,6 +74,12 @@ public final class UnboundHost implements Commands.Sink {
     private final Activity activity;
     private Theme theme;
     private final NodeLayout root;
+    /** Listas perezosas vivas. */
+    private final java.util.List<LazyList> lazyLists = new java.util.ArrayList<>();
+    /** Dentro de {@link #measureRoot} (para no volver a entrar). */
+    private boolean measuring;
+    /** Vueltas máximas de composición en una medida (como {@code MAX_LAZY_ROUNDS}). */
+    private static final int MAX_LAZY_ROUNDS = 8;
     private final Map<Long, Node> nodes = new HashMap<>();
     /**
      * Suscripciones pedidas por la app. Como {@code repeatOnLifecycle(STARTED)}:
@@ -261,23 +271,47 @@ public final class UnboundHost implements Commands.Sink {
         int[] out = null;
         if (handle != 0) {
             Trace.beginSection("unbound:layout");
+            measuring = true;
             try {
                 out = NativeUi.layout(handle, c[0], c[1], d[0], d[1]);
+                // Una lista perezosa necesitó componer elementos: se crean sus
+                // vistas y se repite (la subcomposición de LazyLayout).
+                for (int round = 0; out != null && out.length == 1 && out[0] == -1
+                        && round < MAX_LAZY_ROUNDS; round++) {
+                    Trace.beginSection("unbound:lazy-compose");
+                    try {
+                        run(NativeUi.take(handle));
+                    } finally {
+                        Trace.endSection();
+                    }
+                    out = NativeUi.layout(handle, c[0], c[1], d[0], d[1]);
+                }
             } finally {
+                measuring = false;
                 Trace.endSection();
             }
         }
         if (out == null || out.length < 2) {
             return pack(View.resolveSize(0, widthSpec), View.resolveSize(0, heightSpec));
         }
+        java.util.HashSet<View> placed = lazyLists.isEmpty() ? null : new java.util.HashSet<>();
         for (int i = 2; i + 8 <= out.length; i += 8) {
             long id = ((long) out[i + 1] << 32) | (out[i] & 0xffffffffL);
             Node n = nodes.get(id);
             if (n == null) {
                 continue;
             }
+            if (placed != null) {
+                placed.add(n.view);
+            }
             ViewGroup.LayoutParams lp = n.view.getLayoutParams();
             if (lp instanceof NodeLayout.Params p) {
+                if (p.x != out[i + 2] || p.y != out[i + 3] || p.width != out[i + 4]
+                        || p.height != out[i + 5]) {
+                    // Solo cambia la posición (p. ej. al desplazar una lista):
+                    // el padre debe volver a colocar aunque su medida no cambie.
+                    forceLayoutUp(n.view);
+                }
                 p.x = out[i + 2];
                 p.y = out[i + 3];
                 p.width = out[i + 4];
@@ -288,8 +322,64 @@ public final class UnboundHost implements Commands.Sink {
                 s.content.contentHeight = out[i + 7];
             }
         }
+        for (LazyList l : lazyLists) {
+            // De una lista solo se ven los elementos colocados.
+            for (int i = 0, k = l.getChildCount(); i < k; i++) {
+                View child = l.getChildAt(i);
+                int vis = placed != null && placed.contains(child) ? View.VISIBLE : View.GONE;
+                if (child.getVisibility() != vis) {
+                    child.setVisibility(vis);
+                }
+            }
+            l.setInfo(NativeUi.listInfo(handle, l.nodeId));
+        }
         r.measureChildrenExactly();
+        // La colocación pudo descartar elementos que salieron de la vista:
+        // ese lote se aplica después de esta pasada.
+        if (!lazyLists.isEmpty()) {
+            byte[] trimmed = NativeUi.take(handle);
+            if (trimmed != null) {
+                r.post(() -> run(trimmed));
+            }
+        }
         return pack(View.resolveSize(out[0] + ph, widthSpec), View.resolveSize(out[1] + pv, heightSpec));
+    }
+
+    /** Marca para medir y colocar de nuevo al padre de {@code v} y a sus antecesores. */
+    private void forceLayoutUp(View v) {
+        android.view.ViewParent p = v.getParent();
+        while (p instanceof View pv && pv != root) {
+            if (pv.isLayoutRequested()) {
+                return;
+            }
+            pv.forceLayout();
+            p = pv.getParent();
+        }
+    }
+
+    /**
+     * Desplaza una lista y la vuelve a medir y colocar en el acto, como el
+     * {@code forceRemeasure} de {@code LazyListState.scrollBy}. Devuelve lo
+     * consumido (positivo: hacia delante).
+     */
+    float scrollList(LazyList l, float px) {
+        if (handle == 0 || measuring) {
+            return 0f;
+        }
+        NativeUi.scroll(handle, l.nodeId, px);
+        relayoutNow();
+        return l.consumedInfo();
+    }
+
+    /** Mide y coloca la raíz ya, con la última medida pedida. */
+    void relayoutNow() {
+        if (root.lastWidthSpec == -1 || !root.isAttachedToWindow()) {
+            root.requestLayout();
+            return;
+        }
+        root.forceLayout();
+        root.measure(root.lastWidthSpec, root.lastHeightSpec);
+        root.layout(root.getLeft(), root.getTop(), root.getRight(), root.getBottom());
     }
 
     private static long pack(int w, int h) {
@@ -359,12 +449,14 @@ public final class UnboundHost implements Commands.Sink {
             theme.text(tv, n.style);
             tv.setText(theme.styled(tv, n.text, n.style));
             if (n.kind == Commands.KIND_BUTTON) {
-                theme.filledButton((Button) tv, n.background);
-                if (n.color != null) {
-                    tv.setTextColor(n.color);
+                theme.filledButton((Button) tv, background(n));
+                Integer c = color(n);
+                if (c != null) {
+                    tv.setTextColor(c);
                 }
             } else {
-                tv.setTextColor(n.color != null ? n.color : theme.onSurface);
+                Integer c = color(n);
+                tv.setTextColor(c != null ? c : theme.onSurface);
             }
             if (n.kind == Commands.KIND_SWITCH || n.kind == Commands.KIND_RADIO) {
                 tv.setMinHeight(theme.dp(48));
@@ -373,7 +465,7 @@ public final class UnboundHost implements Commands.Sink {
                 r.setButtonTintList(theme.radioTint());
                 r.setBackground(theme.rowRipple());
             }
-        } else if (n.background != null) {
+        } else if (background(n) != null) {
             applyBackground(n);
         }
     }
@@ -412,6 +504,13 @@ public final class UnboundHost implements Commands.Sink {
                 NodeLayout.Scroll s = new NodeLayout.Scroll(activity, this);
                 container = s.content;
                 view = s;
+            }
+            case Commands.KIND_LAZY_COLUMN -> {
+                LazyList l = new LazyList(activity, this);
+                l.nodeId = id;
+                lazyLists.add(l);
+                container = l;
+                view = l;
             }
             case Commands.KIND_TEXT -> {
                 TextView tv = new TextView(activity);
@@ -481,6 +580,10 @@ public final class UnboundHost implements Commands.Sink {
 
     private void forget(Node n) {
         nodes.remove(n.id);
+        if (n.view instanceof LazyList l) {
+            l.stopFling();
+            lazyLists.remove(l);
+        }
         if (n.container != null) {
             for (int i = 0, c = n.container.getChildCount(); i < c; i++) {
                 Object tag = n.container.getChildAt(i).getTag();
@@ -795,21 +898,25 @@ public final class UnboundHost implements Commands.Sink {
         }
         if (p.has(Commands.Props.COLOR)) {
             n.color = p.color;
+            n.colorRole = p.colorRole;
         }
         if (p.has(Commands.Props.COLOR) && tv != null) {
             if (n.kind == Commands.KIND_BUTTON) {
-                if (p.color != null) {
-                    tv.setTextColor(p.color);
+                Integer c = color(n);
+                if (c != null) {
+                    tv.setTextColor(c);
                 } else {
-                    theme.filledButton((Button) tv, n.background);
+                    theme.filledButton((Button) tv, background(n));
                 }
             } else {
-                tv.setTextColor(p.color != null ? p.color : theme.onSurface);
+                Integer c = color(n);
+                tv.setTextColor(c != null ? c : theme.onSurface);
             }
         }
         boolean decor = false;
         if (p.has(Commands.Props.BACKGROUND)) {
             n.background = p.background;
+            n.backgroundRole = p.backgroundRole;
             decor = true;
         }
         if (p.has(Commands.Props.CORNER_RADIUS)) {
@@ -884,18 +991,29 @@ public final class UnboundHost implements Commands.Sink {
 
     private void applyBackground(Node n) {
         if (n.kind == Commands.KIND_BUTTON) {
-            theme.filledButton((Button) n.view, n.background);
+            theme.filledButton((Button) n.view, background(n));
             return;
         }
-        if (n.background == null) {
+        Integer bg = background(n);
+        if (bg == null) {
             n.view.setBackground(null);
             return;
         }
         GradientDrawable d = new GradientDrawable();
-        d.setColor(n.background);
+        d.setColor(bg);
         d.setCornerRadius(n.cornerRadius * theme.density);
         n.view.setBackground(d);
         n.view.setClipToOutline(n.cornerRadius > 0);
+    }
+
+    /** Color de texto del nodo: su rol del tema, su ARGB o {@code null} (el del tema). */
+    private Integer color(Node n) {
+        return n.colorRole >= 0 ? Integer.valueOf(theme.role(n.colorRole)) : n.color;
+    }
+
+    /** Fondo del nodo: su rol del tema, su ARGB o {@code null}. */
+    private Integer background(Node n) {
+        return n.backgroundRole >= 0 ? Integer.valueOf(theme.role(n.backgroundRole)) : n.background;
     }
 
     /** Un nodo está habilitado si lo están él y todos sus antecesores. */

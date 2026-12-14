@@ -39,6 +39,10 @@ pub enum NodeKind {
     /// `Spacer(modifier)`: ocupa la cota máxima solo en los ejes fijos y 0 en
     /// los demás. Sin hijos.
     Spacer,
+    /// Lista perezosa vertical. Sus hijos son los elementos compuestos, en
+    /// orden: el hijo `k` es el elemento `first + k`. La mide quien implementa
+    /// [`crate::LazyLists`].
+    LazyColumn { first: usize },
 }
 
 impl NodeKind {

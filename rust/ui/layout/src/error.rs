@@ -47,6 +47,12 @@ pub enum LayoutError {
     InfiniteScrollConstraints { key: u64, vertical: bool },
     /// Las restricciones de la raíz no son válidas.
     InvalidRootConstraints,
+    /// Faltan por componer los elementos `start..end` de la lista `key`: hay
+    /// que componerlos y repetir la pasada.
+    LazyMissing { key: u64, start: usize, end: usize },
+    /// Lista perezosa sin estado ([`crate::LazyLists`]) o medida intrínseca de
+    /// una lista, que Compose no admite en `SubcomposeLayout`.
+    LazyUnsupported { key: u64, reason: &'static str },
 }
 
 impl fmt::Display for LayoutError {
@@ -93,6 +99,13 @@ impl fmt::Display for LayoutError {
                 if vertical { "vertical" } else { "horizontal" }
             ),
             LayoutError::InvalidRootConstraints => write!(f, "restricciones de raíz inválidas"),
+            LayoutError::LazyMissing { key, start, end } => {
+                write!(
+                    f,
+                    "lista {key}: faltan por componer los elementos {start}..{end}"
+                )
+            }
+            LayoutError::LazyUnsupported { key, reason } => write!(f, "lista {key}: {reason}"),
         }
     }
 }

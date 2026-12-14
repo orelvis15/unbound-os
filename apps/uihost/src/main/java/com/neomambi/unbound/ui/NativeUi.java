@@ -49,5 +49,18 @@ final class NativeUi {
 
     static native byte[] save(long handle);
 
+    /** Desplaza la lista perezosa {@code node} (positivo: hacia delante) en la siguiente colocación. */
+    static native void scroll(long handle, long node, float delta);
+
+    /** Lleva la lista {@code node} al elemento {@code index} en la siguiente colocación. */
+    static native void scrollToItem(long handle, long node, int index, int offset);
+
+    /**
+     * Estado de la lista tras la última colocación: {@code [consumido, atrás,
+     * adelante, primer índice, su desplazamiento, elementos, valor y máximo del
+     * rango de desplazamiento, alto visible]}; lo consumido se entrega una vez.
+     */
+    static native float[] listInfo(long handle, long node);
+
     static native void destroy(long handle);
 }

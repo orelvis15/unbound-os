@@ -13,7 +13,7 @@ import android.widget.ScrollView;
  * que la raíz les dejó en {@link Params}.
  */
 @SuppressLint("ViewConstructor")
-final class NodeLayout extends ViewGroup {
+class NodeLayout extends ViewGroup {
 
     /** Posición y tamaño asignados, relativos al contenido del padre. */
     static final class Params extends ViewGroup.LayoutParams {
@@ -31,6 +31,9 @@ final class NodeLayout extends ViewGroup {
     boolean scrollContent;
     int contentWidth;
     int contentHeight;
+    /** Última medida pedida a la raíz (para volver a colocar en el acto). */
+    int lastWidthSpec = -1;
+    int lastHeightSpec = -1;
 
     NodeLayout(Context ctx, UnboundHost host, boolean root) {
         super(ctx);
@@ -42,6 +45,8 @@ final class NodeLayout extends ViewGroup {
     @Override
     protected void onMeasure(int widthSpec, int heightSpec) {
         if (root) {
+            lastWidthSpec = widthSpec;
+            lastHeightSpec = heightSpec;
             long size = host.measureRoot(this, widthSpec, heightSpec);
             setMeasuredDimension((int) (size >>> 32), (int) size);
             return;

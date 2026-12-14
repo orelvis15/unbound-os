@@ -33,6 +33,7 @@ mod constraints;
 mod engine;
 mod error;
 mod lazy;
+mod lazy_host;
 mod modifier;
 mod modifier_measure;
 mod row_column;
@@ -51,6 +52,7 @@ pub use lazy::{
     LazyColumnParams, LazyContentPadding, LazyItems, LazyItemsFn, LazyListError, LazyListItem,
     LazyListLayout, LazyListSemantics, LazyListState, LazyScroll, NotComposed, index_for_key,
 };
+pub use lazy_host::{LazyItemMeasure, LazyLists, LazyOutcome, LazyPlacement};
 pub use modifier::{BaselineLine, ChildAlignment, FillDirection, IntrinsicSize, LayoutModifier};
 pub use tree::{LayoutTree, Node, NodeId, NodeKind};
 pub use units::{Density, Dp, LayoutDirection, Rect, Size, round_f32};

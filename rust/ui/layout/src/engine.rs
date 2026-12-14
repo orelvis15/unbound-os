@@ -43,6 +43,7 @@ use std::collections::HashMap;
 
 use crate::constraints::{Constraints, ConstraintsError, coerce_in};
 use crate::error::LayoutError;
+use crate::lazy_host::{LazyItemMeasure, LazyLists, LazyOutcome};
 use crate::modifier::{LayoutModifier, ParentData};
 use crate::tree::{Node, NodeId, NodeKind};
 use crate::units::{Density, LayoutDirection, Rect, Size, round_f32};
@@ -299,6 +300,23 @@ impl Layouter {
         direction: LayoutDirection,
         leaves: &mut dyn LeafMeasure,
     ) -> Result<LayoutResult, LayoutError> {
+        self.layout_lazy(tree, root, constraints, density, direction, leaves, None)
+    }
+
+    /// Igual que [`Layouter::layout`], con el estado de las listas perezosas
+    /// del árbol. Si a una lista le faltan elementos por componer, la pasada
+    /// termina con [`LayoutError::LazyMissing`].
+    #[allow(clippy::too_many_arguments)]
+    pub fn layout_lazy(
+        &mut self,
+        tree: &crate::tree::LayoutTree,
+        root: NodeId,
+        constraints: Constraints,
+        density: Density,
+        direction: LayoutDirection,
+        leaves: &mut dyn LeafMeasure,
+        lazy: Option<&mut dyn LazyLists>,
+    ) -> Result<LayoutResult, LayoutError> {
         let nodes = tree.nodes();
         if root.index() >= nodes.len() {
             return Err(LayoutError::UnknownNode(root));
@@ -313,6 +331,9 @@ impl Layouter {
             direction,
             leaves,
             b: self,
+            // Acorta la vida del objeto de rasgo a la de la pasada (no se
+            // aplica a través de `Option` sin el cierre).
+            lazy: lazy.map(|l| -> &mut dyn LazyLists { l }),
         };
         let root_placeable = engine.measure_coord(root.0, 0, constraints)?;
         // El envoltorio de la raíz la coloca con `place(0, 0)`.
@@ -346,6 +367,7 @@ impl Layouter {
             direction,
             leaves,
             b: self,
+            lazy: None,
         };
         engine.intrinsic(node.0, 0, query, extent)
     }
@@ -560,6 +582,8 @@ pub(crate) struct Engine<'a> {
     pub(crate) direction: LayoutDirection,
     pub(crate) leaves: &'a mut dyn LeafMeasure,
     pub(crate) b: &'a mut Layouter,
+    /// Estado de las listas perezosas (solo en [`Layouter::layout_lazy`]).
+    pub(crate) lazy: Option<&'a mut dyn LazyLists>,
 }
 
 impl Engine<'_> {
@@ -780,6 +804,10 @@ impl Engine<'_> {
             NodeKind::Row { .. } | NodeKind::Column { .. } => {
                 self.row_column_intrinsic(node, k, arg)
             }
+            NodeKind::LazyColumn { .. } => Err(LayoutError::LazyUnsupported {
+                key: self.key(node),
+                reason: "una lista perezosa no tiene medidas intrínsecas",
+            }),
             NodeKind::Box { .. } | NodeKind::Spacer => {
                 // Intrínsecas por defecto de `MeasurePolicy`: medir con
                 // `DefaultIntrinsicMeasurable` y `Constraints(maxHeight = h)`.
@@ -831,7 +859,62 @@ impl Engine<'_> {
             NodeKind::Box { .. } => self.box_measure(node, c, Mode::Real),
             NodeKind::Row { .. } => self.row_column_measure(node, c, true),
             NodeKind::Column { .. } => self.row_column_measure(node, c, false),
+            NodeKind::LazyColumn { first } => self.lazy_measure(node, c, first),
         }
+    }
+
+    /// Medida de una lista perezosa: la decide su estado ([`LazyLists`]); el
+    /// motor mide los elementos compuestos y coloca los que la lista coloca.
+    fn lazy_measure(
+        &mut self,
+        node: u32,
+        c: Constraints,
+        first: usize,
+    ) -> Result<(i32, i32), LayoutError> {
+        let key = self.key(node);
+        let Some(lists) = self.lazy.take() else {
+            return Err(LayoutError::LazyUnsupported {
+                key,
+                reason: "lista perezosa sin estado",
+            });
+        };
+        let nodes = self.nodes;
+        let children = &nodes[node as usize].children;
+        let mut items = Items {
+            engine: self,
+            children,
+            first,
+            error: None,
+        };
+        let (density, direction) = (items.engine.density, items.engine.direction);
+        let outcome = lists.measure(key, c, density, direction, &mut items);
+        let error = items.error.take();
+        self.lazy = Some(lists);
+        if let Some(e) = error {
+            return Err(e);
+        }
+        let placement = match outcome? {
+            LazyOutcome::Placed(p) => p,
+            LazyOutcome::Missing(r) => {
+                return Err(LayoutError::LazyMissing {
+                    key,
+                    start: r.start,
+                    end: r.end,
+                });
+            }
+        };
+        for &(index, x, y) in &placement.placed {
+            let Some(child) = index.checked_sub(first).and_then(|k| children.get(k)) else {
+                return Err(LayoutError::LazyUnsupported {
+                    key,
+                    reason: "la lista colocó un elemento sin componer",
+                });
+            };
+            self.place_child(child.0, x, y);
+        }
+        // Una lista no aporta líneas base a su padre.
+        self.b.lines[node as usize] = [UNSPECIFIED; 2];
+        Ok((placement.size.width, placement.size.height))
     }
 
     /// `BoxMeasurePolicy.measure` (foundation-layout 1.13.0, `Box.kt`), en modo
@@ -992,6 +1075,32 @@ impl Engine<'_> {
 }
 
 /// `SpacerMeasurePolicy` (foundation-layout 1.13.0, `Spacer.kt`).
+/// Medida de los elementos compuestos de una lista durante su medida.
+struct Items<'e, 'a> {
+    engine: &'e mut Engine<'a>,
+    children: &'a [crate::tree::NodeId],
+    first: usize,
+    error: Option<LayoutError>,
+}
+
+impl LazyItemMeasure for Items<'_, '_> {
+    fn measure(&mut self, index: usize, constraints: Constraints) -> Option<Size> {
+        let child = index
+            .checked_sub(self.first)
+            .and_then(|k| self.children.get(k))?;
+        if self.error.is_some() {
+            return Some(Size::new(0, 0));
+        }
+        match self.engine.measure_coord(child.0, 0, constraints) {
+            Ok(p) => Some(Size::new(p.w, p.h)),
+            Err(e) => {
+                self.error = Some(e);
+                Some(Size::new(0, 0))
+            }
+        }
+    }
+}
+
 fn spacer_size(c: Constraints) -> (i32, i32) {
     (
         if c.has_fixed_width() { c.max_width } else { 0 },

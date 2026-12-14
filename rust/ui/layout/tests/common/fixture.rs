@@ -770,6 +770,8 @@ pub fn node_to(n: &NodeSpec) -> Value {
             }
         }
         NodeKind::Spacer => f.push(("kind", Value::str("spacer"))),
+        // El oráculo de la medida de listas está en las pruebas de lazy.
+        NodeKind::LazyColumn { .. } => unreachable!("las fijaciones no generan listas perezosas"),
     }
     if !n.modifiers.is_empty() {
         f.push((

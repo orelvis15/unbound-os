@@ -26,6 +26,9 @@ final class Theme {
     static final int LABEL = 2;
     static final int TITLE = 3;
     static final int HEADLINE = 4;
+    static final int BODY_MEDIUM = 5;
+    static final int LABEL_SMALL = 6;
+    static final int TITLE_MEDIUM = 7;
 
     final boolean dark;
     final float density;
@@ -41,6 +44,8 @@ final class Theme {
     final int surface;
     final int onSurface;
     final int onSurfaceVariant;
+    final int primaryContainer;
+    final int onPrimaryContainer;
 
     Theme(Context ctx) {
         this(ctx, systemDark(ctx), 1f);
@@ -57,13 +62,34 @@ final class Theme {
             surface = 0xFF141218;
             onSurface = 0xFFE6E0E9;
             onSurfaceVariant = 0xFFCAC4D0;
+            primaryContainer = 0xFF4F378B;
+            onPrimaryContainer = 0xFFEADDFF;
         } else {
             primary = 0xFF6750A4;
             onPrimary = 0xFFFFFFFF;
             surface = 0xFFFEF7FF;
             onSurface = 0xFF1D1B20;
             onSurfaceVariant = 0xFF49454F;
+            primaryContainer = 0xFFEADDFF;
+            onPrimaryContainer = 0xFF21005D;
         }
+    }
+
+    /**
+     * Rol del esquema de color ({@code ColorRole} de unbound-ui), con los
+     * valores de {@code lightColorScheme()}/{@code darkColorScheme()} de
+     * material3 1.4.0 (ColorLightTokens/ColorDarkTokens).
+     */
+    int role(int id) {
+        return switch (id) {
+            case 0 -> primary;
+            case 1 -> onPrimary;
+            case 2 -> primaryContainer;
+            case 3 -> onPrimaryContainer;
+            case 4 -> surface;
+            case 6 -> onSurfaceVariant;
+            default -> onSurface;
+        };
     }
 
     static boolean systemDark(Context ctx) {
@@ -94,6 +120,12 @@ final class Theme {
             case TITLE -> new float[] {22f, 28f, 0f, 400f};
             // headlineSmall
             case HEADLINE -> new float[] {24f, 32f, 0f, 400f};
+            // bodyMedium (material3 1.4.0: 0,2 sp de espaciado)
+            case BODY_MEDIUM -> new float[] {14f, 20f, 0.2f, 400f};
+            // labelSmall
+            case LABEL_SMALL -> new float[] {11f, 16f, 0.5f, 500f};
+            // titleMedium (material3 1.4.0: 0,2 sp de espaciado)
+            case TITLE_MEDIUM -> new float[] {16f, 24f, 0.2f, 500f};
             // bodyLarge
             default -> new float[] {16f, 24f, 0.5f, 400f};
         };

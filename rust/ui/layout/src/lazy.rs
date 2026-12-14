@@ -1108,6 +1108,24 @@ struct Measured {
     visible: Range<usize>,
 }
 
+impl LazyColumnParams {
+    /// Restricciones con que la lista mide cada elemento
+    /// (`LazyListMeasuredItemProvider.childConstraints`): el ancho del
+    /// contenido y el eje principal sin límite. Sirve al anfitrión para volver
+    /// a medir los elementos ya colocados sin medir la lista.
+    pub fn item_constraints(&self) -> Result<Constraints, LazyListError> {
+        let container = self
+            .constraints
+            .check()
+            .map_err(LazyListError::Constraints)?;
+        let p = self.content_padding;
+        let content = container.offset((p.start.wrapping_add(p.end)).wrapping_neg(), 0);
+        Constraints::new(0, content.max_width, 0, Constraints::INFINITY)
+            .check()
+            .map_err(LazyListError::Constraints)
+    }
+}
+
 /// La política de medida de `rememberLazyListMeasurePolicy` (`LazyList.kt`)
 /// para una lista vertical sin orden inverso, escrita en `out`. Devuelve el
 /// índice que deja `updateScrollPositionIfTheFirstItemWasMoved`.

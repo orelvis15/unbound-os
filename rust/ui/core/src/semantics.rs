@@ -18,6 +18,8 @@ pub enum Role {
     RadioButton,
     /// Hueco sin contenido (no se anuncia).
     None,
+    /// Lista con desplazamiento (`LazyColumn`).
+    List,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -56,6 +58,7 @@ impl<M: Clone + 'static> Tree<M> {
             Kind::Switch => Role::Switch,
             Kind::Radio => Role::RadioButton,
             Kind::Spacer => Role::None,
+            Kind::LazyColumn => Role::List,
         };
         SemanticsNode {
             id,

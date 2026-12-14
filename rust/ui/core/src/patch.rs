@@ -19,7 +19,7 @@
 //! ```
 
 use crate::id::NodeId;
-use crate::props::{Color, Dp, Kind, Prop, TextStyle};
+use crate::props::{Color, ColorRole, Dp, Kind, Prop, TextStyle};
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Patch {
@@ -131,11 +131,16 @@ fn put_opt_str(w: &mut Vec<u8>, s: &Option<String>) {
     }
 }
 
+/// Color opcional: 0 = ninguno, 1 = ARGB (u32), 2 = rol de Material 3 (u8).
 fn put_opt_color(w: &mut Vec<u8>, c: &Option<Color>) {
     match c {
-        Some(c) => {
+        Some(Color::Argb(v)) => {
             w.push(1);
-            w.extend_from_slice(&c.0.to_le_bytes());
+            w.extend_from_slice(&v.to_le_bytes());
+        }
+        Some(Color::Role(r)) => {
+            w.push(2);
+            w.push(*r as u8);
         }
         None => w.push(0),
     }
@@ -311,10 +316,13 @@ impl<'a> Reader<'a> {
     }
 
     fn opt_color(&mut self) -> Result<Option<Color>, DecodeError> {
-        Ok(if self.bool()? {
-            Some(Color(self.u32()?))
-        } else {
-            None
+        Ok(match self.u8()? {
+            0 => None,
+            1 => Some(Color::Argb(self.u32()?)),
+            2 => Some(Color::Role(
+                ColorRole::from_u8(self.u8()?).ok_or(DecodeError("color role"))?,
+            )),
+            _ => return Err(DecodeError("color")),
         })
     }
 
@@ -373,7 +381,8 @@ pub(crate) mod tests {
                     parent: NodeId::ROOT,
                     kind: Kind::Column,
                     props: vec![
-                        Prop::Background(Some(Color(0xff10_2030))),
+                        Prop::Background(Some(Color::Argb(0xff10_2030))),
+                        Prop::Color(Some(Color::Role(ColorRole::OnPrimaryContainer))),
                         Prop::CornerRadius(Dp(8.5)),
                         Prop::SelectableGroup(true),
                     ],

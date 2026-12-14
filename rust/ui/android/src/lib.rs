@@ -15,6 +15,7 @@ pub mod commands;
 #[path = "jni_glue.rs"]
 pub mod glue;
 pub mod layout;
+pub mod lazy;
 pub mod window;
 
 /// Reexportado para que [`export_app!`] no obligue a la app a depender de `jni`.

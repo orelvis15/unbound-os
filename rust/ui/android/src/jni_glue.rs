@@ -18,7 +18,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use jni::errors::LogErrorAndDefault;
-use jni::objects::{JByteArray, JIntArray, JObject, JValue};
+use jni::objects::{JByteArray, JFloatArray, JIntArray, JObject, JValue};
 use jni::refs::Global;
 use jni::sys::{jboolean, jfloat, jint, jlong};
 use jni::{Env, EnvUnowned, JavaVM, jni_sig, jni_str};
@@ -332,6 +332,77 @@ pub fn layout<'local>(
     .resolve::<LogErrorAndDefault>()
 }
 
+/// Desplaza una lista perezosa en la siguiente colocación.
+pub fn scroll(mut env: EnvUnowned<'_>, handle: jlong, node: jlong, delta: jfloat) {
+    env.with_env(|_env| -> jni::errors::Result<()> {
+        if let Some(e) = lookup(handle)
+            && let Ok(mut w) = e.try_borrow_mut()
+        {
+            let _ = catch_unwind(AssertUnwindSafe(|| w.scroll(node as u64, delta)));
+        }
+        Ok(())
+    })
+    .resolve::<LogErrorAndDefault>()
+}
+
+/// Lleva una lista perezosa a un elemento en la siguiente colocación.
+pub fn scroll_to_item(
+    mut env: EnvUnowned<'_>,
+    handle: jlong,
+    node: jlong,
+    index: jint,
+    offset: jint,
+) {
+    env.with_env(|_env| -> jni::errors::Result<()> {
+        if index >= 0
+            && let Some(e) = lookup(handle)
+            && let Ok(mut w) = e.try_borrow_mut()
+        {
+            let _ = catch_unwind(AssertUnwindSafe(|| {
+                w.scroll_to_item(node as u64, index as usize, offset)
+            }));
+        }
+        Ok(())
+    })
+    .resolve::<LogErrorAndDefault>()
+}
+
+/// Estado de una lista tras la última colocación: `[consumido, atrás (0/1),
+/// adelante (0/1), primer índice, su desplazamiento, elementos, valor y
+/// máximo de ScrollAxisRange, alto visible]`. Vacío si no es una lista.
+pub fn list_info<'local>(
+    mut env: EnvUnowned<'local>,
+    handle: jlong,
+    node: jlong,
+) -> JFloatArray<'local> {
+    env.with_env(|env| -> jni::errors::Result<JFloatArray<'local>> {
+        let info = lookup(handle).and_then(|e| {
+            let mut w = e.try_borrow_mut().ok()?;
+            catch_unwind(AssertUnwindSafe(|| w.list_info(node as u64)))
+                .ok()
+                .flatten()
+        });
+        let Some(i) = info else {
+            return Ok(JFloatArray::default());
+        };
+        let v = [
+            i.consumed,
+            i.can_scroll_backward as u8 as f32,
+            i.can_scroll_forward as u8 as f32,
+            i.first_visible_item_index as f32,
+            i.first_visible_item_scroll_offset as f32,
+            i.item_count as f32,
+            i.scroll_value,
+            i.scroll_max_value,
+            i.viewport_length,
+        ];
+        let arr = JFloatArray::new(env, v.len())?;
+        arr.set_region(env, 0, &v)?;
+        Ok(arr)
+    })
+    .resolve::<LogErrorAndDefault>()
+}
+
 pub fn destroy(mut env: EnvUnowned<'_>, handle: jlong) {
     env.with_env(|_env| -> jni::errors::Result<()> {
         let e = WINDOWS.with(|m| m.borrow_mut().remove(&handle));
@@ -437,6 +508,39 @@ macro_rules! export_app {
             handle: $crate::jni::sys::jlong,
         ) -> $crate::jni::objects::JByteArray<'local> {
             $crate::glue::save(env, handle)
+        }
+
+        #[unsafe(no_mangle)]
+        pub extern "system" fn Java_com_neomambi_unbound_ui_NativeUi_scroll<'local>(
+            env: $crate::jni::EnvUnowned<'local>,
+            _class: $crate::jni::objects::JClass<'local>,
+            handle: $crate::jni::sys::jlong,
+            node: $crate::jni::sys::jlong,
+            delta: $crate::jni::sys::jfloat,
+        ) {
+            $crate::glue::scroll(env, handle, node, delta)
+        }
+
+        #[unsafe(no_mangle)]
+        pub extern "system" fn Java_com_neomambi_unbound_ui_NativeUi_scrollToItem<'local>(
+            env: $crate::jni::EnvUnowned<'local>,
+            _class: $crate::jni::objects::JClass<'local>,
+            handle: $crate::jni::sys::jlong,
+            node: $crate::jni::sys::jlong,
+            index: $crate::jni::sys::jint,
+            offset: $crate::jni::sys::jint,
+        ) {
+            $crate::glue::scroll_to_item(env, handle, node, index, offset)
+        }
+
+        #[unsafe(no_mangle)]
+        pub extern "system" fn Java_com_neomambi_unbound_ui_NativeUi_listInfo<'local>(
+            env: $crate::jni::EnvUnowned<'local>,
+            _class: $crate::jni::objects::JClass<'local>,
+            handle: $crate::jni::sys::jlong,
+            node: $crate::jni::sys::jlong,
+        ) -> $crate::jni::objects::JFloatArray<'local> {
+            $crate::glue::list_info(env, handle, node)
         }
 
         #[unsafe(no_mangle)]

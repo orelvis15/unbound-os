@@ -16,11 +16,13 @@
 //! ```
 
 use std::borrow::Cow;
+use std::collections::HashMap;
+use std::ops::Range;
 use std::rc::Rc;
 
 use crate::props::{
-    Alignment, Arrangement, Color, ContainerParams, Dp, Horizontal, Kind, Modifier, Props,
-    TextStyle, Vertical,
+    Alignment, Arrangement, Color, ContainerParams, Dp, Horizontal, Kind, LazyParams, Modifier,
+    Props, TextStyle, Vertical,
 };
 
 /// Clave de un elemento, única entre sus hermanos. Debe ser estable: nunca un
@@ -98,9 +100,14 @@ impl<M> Element<M> {
     }
 }
 
+/// Ventanas de composición de las listas perezosas: qué índices compone cada
+/// lista (por su clave) en esta composición. Las fija la medida.
+pub(crate) type LazyWindows = Rc<std::cell::RefCell<HashMap<Key, Range<usize>>>>;
+
 /// Constructor de un nivel del árbol.
 pub struct Ui<M> {
     pub(crate) children: Vec<Element<M>>,
+    pub(crate) lazy: LazyWindows,
 }
 
 impl<M: Clone + 'static> Default for Ui<M> {
@@ -111,9 +118,18 @@ impl<M: Clone + 'static> Default for Ui<M> {
 
 impl<M: Clone + 'static> Ui<M> {
     pub fn new() -> Ui<M> {
+        Ui::with_windows(LazyWindows::default())
+    }
+
+    pub(crate) fn with_windows(lazy: LazyWindows) -> Ui<M> {
         Ui {
             children: Vec::new(),
+            lazy,
         }
+    }
+
+    fn nested(&self) -> Ui<M> {
+        Ui::with_windows(self.lazy.clone())
     }
 
     fn push(&mut self, el: Element<M>) -> NodeBuilder<'_, M> {
@@ -129,7 +145,7 @@ impl<M: Clone + 'static> Ui<M> {
         kind: Kind,
         content: impl FnOnce(&mut Ui<M>),
     ) -> NodeBuilder<'_, M> {
-        let mut inner = Ui::new();
+        let mut inner = self.nested();
         content(&mut inner);
         let mut el = Element::new(key, kind);
         el.children = inner.children;
@@ -170,6 +186,50 @@ impl<M: Clone + 'static> Ui<M> {
         content: impl FnOnce(&mut Ui<M>),
     ) -> NodeBuilder<'_, M> {
         self.container(key.into(), Kind::VerticalScroll, content)
+    }
+
+    /// Lista perezosa vertical, como `LazyColumn { items(n, key = …) { … } }`.
+    ///
+    /// `keys` da la clave de cada elemento, en orden: estable y única (por
+    /// ejemplo el id del par), nunca la posición. Solo se llama a `item` para
+    /// los índices que pide la medida (los visibles y poco más); cada elemento
+    /// debe declarar un nodo raíz, que toma la clave del elemento. Si declara
+    /// varios, se envuelven en una caja, que los superpone como Compose.
+    ///
+    /// La clave de la lista identifica su posición de desplazamiento, que se
+    /// guarda con la ventana: debe ser única entre las listas de la app.
+    pub fn lazy_column(
+        &mut self,
+        key: impl Into<Key>,
+        keys: Rc<[u64]>,
+        mut item: impl FnMut(&mut Ui<M>, usize),
+    ) -> NodeBuilder<'_, M> {
+        let key = key.into();
+        let window = self.lazy.borrow().get(&key).cloned().unwrap_or(0..0);
+        let start = window.start.min(keys.len());
+        let end = window.end.clamp(start, keys.len());
+        let mut el = Element::new(key, Kind::LazyColumn);
+        el.children.reserve(end - start);
+        for index in start..end {
+            let mut inner = self.nested();
+            item(&mut inner, index);
+            let item_key = Key::Int(keys[index]);
+            let mut root = if inner.children.len() == 1 {
+                inner.children.pop().expect("un hijo")
+            } else {
+                let mut wrapper = Element::new(item_key.clone(), Kind::Box);
+                wrapper.children = inner.children;
+                wrapper
+            };
+            root.key = item_key;
+            el.children.push(root);
+        }
+        el.params.lazy = Some(LazyParams {
+            keys,
+            first: start,
+            content_padding: [Dp(0.0); 4],
+        });
+        self.push(el)
     }
 
     pub fn text(&mut self, key: impl Into<Key>, text: impl Into<String>) -> NodeBuilder<'_, M> {
@@ -257,6 +317,26 @@ impl<M> NodeBuilder<'_, M> {
     /// Alineación vertical de los hijos de una fila.
     pub fn vertical(self, a: Vertical) -> Self {
         self.el.params.vertical = a;
+        self
+    }
+
+    /// `contentPadding` de una lista perezosa (inicio, arriba, fin, abajo).
+    pub fn content_padding(self, start: f32, top: f32, end: f32, bottom: f32) -> Self {
+        if let Some(l) = self.el.params.lazy.as_mut() {
+            l.content_padding = [Dp(start), Dp(top), Dp(end), Dp(bottom)];
+        }
+        self
+    }
+
+    /// Color del texto, fijo o un rol del tema (`ColorRole`).
+    pub fn color_role(self, r: crate::props::ColorRole) -> Self {
+        self.el.props.color = Some(Color::Role(r));
+        self
+    }
+
+    /// Fondo con un rol del tema (`ColorRole`).
+    pub fn background_role(self, r: crate::props::ColorRole) -> Self {
+        self.el.props.background = Some(Color::Role(r));
         self
     }
 

@@ -27,6 +27,9 @@ pub(crate) struct Node<M> {
     pub(crate) handlers: Handlers<M>,
     pub(crate) parent: NodeId,
     pub(crate) children: Vec<NodeId>,
+    /// Versión del árbol en la que cambió por última vez algo que afecta a la
+    /// medida dentro de este subárbol (el nodo, sus hijos o su orden).
+    pub(crate) measure_stamp: u64,
 }
 
 /// Composición rechazada; el árbol publicado no cambia.
@@ -58,6 +61,8 @@ pub enum EventKind {
 pub struct Tree<M> {
     pub(crate) arena: Arena<Node<M>>,
     version: u64,
+    /// Versión que tendrá el árbol si la reconciliación en curso cambia algo.
+    next_stamp: u64,
 }
 
 impl<M: Clone + 'static> Default for Tree<M> {
@@ -78,9 +83,14 @@ impl<M: Clone + 'static> Tree<M> {
             handlers: Handlers::default(),
             parent: NodeId::ROOT,
             children: Vec::new(),
+            measure_stamp: 0,
         });
         debug_assert_eq!(root, NodeId::ROOT);
-        Tree { arena, version: 0 }
+        Tree {
+            arena,
+            version: 0,
+            next_stamp: 0,
+        }
     }
 
     /// Versión del último lote publicado.
@@ -119,6 +129,7 @@ impl<M: Clone + 'static> Tree<M> {
         validate(&roots, "root")?;
         let mut out = Vec::new();
         let mut layout = false;
+        self.next_stamp = self.version + 1;
         self.reconcile_children(NodeId::ROOT, roots, &mut out, &mut layout);
         if layout {
             out.push(Patch::Layout);
@@ -165,6 +176,7 @@ impl<M: Clone + 'static> Tree<M> {
         }
         if next != old {
             *layout = true;
+            self.mark(parent);
             out.push(Patch::Order {
                 parent,
                 children: next.clone(),
@@ -193,6 +205,7 @@ impl<M: Clone + 'static> Tree<M> {
             handlers,
             parent,
             children: Vec::new(),
+            measure_stamp: self.next_stamp,
         });
         out.push(Patch::Create {
             id,
@@ -218,6 +231,7 @@ impl<M: Clone + 'static> Tree<M> {
         } = el;
         let node = self.arena.get_mut(id).expect("vivo");
         let delta = props.diff(&node.props);
+        let mut measure = false;
         if !delta.is_empty() {
             // Texto, estilo y líneas cambian la medida de la hoja.
             if delta.iter().any(|p| {
@@ -229,18 +243,47 @@ impl<M: Clone + 'static> Tree<M> {
                 )
             }) {
                 *layout = true;
+                measure = true;
             }
             out.push(Patch::Update { id, props: delta });
             node.props = props;
         }
         if node.modifier != modifier || node.params != params {
             *layout = true;
+            measure = true;
             node.modifier = modifier;
             node.params = params;
         }
         // Los manejadores se sustituyen siempre: un toque usa la acción vigente.
         node.handlers = handlers;
+        if measure {
+            self.mark(id);
+        }
         self.reconcile_children(id, children, out, layout);
+    }
+
+    /// Sella `id` y sus antecesores con la versión que está componiéndose:
+    /// algo de su subárbol cambia la medida (en Compose, una petición de
+    /// medida que sube hasta el padre que mide al hijo).
+    fn mark(&mut self, id: NodeId) {
+        let stamp = self.next_stamp;
+        let mut cur = id;
+        while let Some(n) = self.arena.get_mut(cur) {
+            if n.measure_stamp == stamp {
+                break;
+            }
+            n.measure_stamp = stamp;
+            if cur == NodeId::ROOT {
+                break;
+            }
+            cur = n.parent;
+        }
+    }
+
+    /// Versión del último cambio que afecta a la medida dentro del subárbol
+    /// de `id` (el propio nodo incluido).
+    pub fn measure_stamp(&self, id: NodeId) -> Option<u64> {
+        self.arena.get(id).map(|n| n.measure_stamp)
     }
 
     fn remove_subtree(&mut self, id: NodeId, out: &mut Vec<Patch>) {
@@ -303,6 +346,11 @@ impl<M: Clone + 'static> Tree<M> {
             .get(id)
             .map(|n| n.children.as_slice())
             .unwrap_or(&[])
+    }
+
+    /// Clave de un nodo vivo.
+    pub fn key(&self, id: NodeId) -> Option<&Key> {
+        self.arena.get(id).map(|n| &n.key)
     }
 
     /// Clase de un nodo vivo.

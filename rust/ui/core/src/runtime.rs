@@ -250,6 +250,8 @@ pub struct Runtime<A: App> {
     destroyed: bool,
     env: Arc<Env>,
     appearance: Appearance,
+    /// Qué índices compone cada lista perezosa (lo decide la medida).
+    lazy: crate::ui::LazyWindows,
 }
 
 impl<A: App> Runtime<A> {
@@ -278,6 +280,7 @@ impl<A: App> Runtime<A> {
         let mut rt = Runtime {
             app,
             tree: Tree::new(),
+            lazy: Default::default(),
             host,
             executor,
             mailbox: Arc::new(Mutex::new(Vec::new())),
@@ -301,6 +304,39 @@ impl<A: App> Runtime<A> {
 
     pub fn app(&self) -> &A {
         &self.app
+    }
+
+    /// Fija qué índices compone cada lista perezosa (por su clave) y
+    /// recompone si alguna ventana cambió. Lo llama la medida cuando le faltan
+    /// elementos o le sobran muchos. Devuelve si se publicó un lote nuevo.
+    pub fn set_lazy_windows(
+        &mut self,
+        windows: impl IntoIterator<Item = (crate::Key, std::ops::Range<usize>)>,
+    ) -> bool {
+        if self.destroyed {
+            return false;
+        }
+        let mut changed = false;
+        {
+            let mut map = self.lazy.borrow_mut();
+            for (key, range) in windows {
+                if map.get(&key) != Some(&range) {
+                    map.insert(key, range);
+                    changed = true;
+                }
+            }
+        }
+        if !changed {
+            return false;
+        }
+        let before = self.tree.version();
+        self.render();
+        self.tree.version() != before
+    }
+
+    /// Ventana de composición vigente de una lista perezosa.
+    pub fn lazy_window(&self, key: &crate::Key) -> Option<std::ops::Range<usize>> {
+        self.lazy.borrow().get(key).cloned()
     }
 
     pub fn tree(&self) -> &Tree<A::Msg> {
@@ -419,7 +455,7 @@ impl<A: App> Runtime<A> {
     }
 
     fn render(&mut self) {
-        let mut ui = Ui::new();
+        let mut ui = Ui::with_windows(self.lazy.clone());
         self.app.view(&mut ui);
         self.stats.compositions += 1;
         match self.tree.reconcile(ui.children) {

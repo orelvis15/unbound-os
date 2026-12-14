@@ -135,6 +135,9 @@ fn kind(k: Kind, p: &ContainerParams) -> lay::NodeKind {
             propagate_min_constraints: false,
         },
         Kind::Spacer => lay::NodeKind::Spacer,
+        Kind::LazyColumn => lay::NodeKind::LazyColumn {
+            first: p.lazy.as_ref().map_or(0, |l| l.first),
+        },
         Kind::Text | Kind::Button | Kind::Switch | Kind::Radio => lay::NodeKind::Leaf,
     }
 }
@@ -259,12 +262,14 @@ impl lay::LeafMeasure for Leaves<'_> {
 
 /// Mide y coloca todo el árbol. Devuelve
 /// `[ancho, alto, (índice, generación, x, y, w, h, wc, hc)*]` en preorden, con
-/// x e y relativas al contenido del padre.
+/// x e y relativas al contenido del padre. De las listas perezosas solo salen
+/// los elementos colocados: el resto de los compuestos no se ven.
 pub fn layout<M: Clone + 'static>(
     tree: &Tree<M>,
     p: &LayoutParams,
     leaves: &mut dyn LeafHost,
     state: &mut LayoutState,
+    lists: &mut crate::lazy::Lists,
 ) -> Result<Vec<i32>, lay::LayoutError> {
     state.tree.clear();
     let root = build(tree, NodeId::ROOT, &mut state.tree);
@@ -276,9 +281,17 @@ pub fn layout<M: Clone + 'static>(
     } else {
         lay::LayoutDirection::Ltr
     };
-    let result = state
-        .layouter
-        .layout(&state.tree, root, c, density, dir, &mut Leaves(leaves))?;
+    let mut pass = crate::lazy::Pass { tree, lists };
+    let result = state.layouter.layout_lazy(
+        &state.tree,
+        root,
+        c,
+        density,
+        dir,
+        &mut Leaves(leaves),
+        Some(&mut pass),
+    )?;
+    let lists = pass.lists;
 
     let size = result.root_size();
     let mut out = Vec::with_capacity(2 + STRIDE * tree.len());
@@ -307,8 +320,26 @@ pub fn layout<M: Clone + 'static>(
             n.inner.width,
             n.inner.height,
         ]);
-        for c in tree.children(id).iter().rev() {
-            stack.push((*c, n.inner.x, n.inner.y));
+        let children = tree.children(id);
+        if tree.kind(id) == Some(Kind::LazyColumn) {
+            let first = tree
+                .layout_data(id)
+                .and_then(|(_, p)| p.lazy.as_ref())
+                .map_or(0, |l| l.first);
+            let placed = tree
+                .key(id)
+                .and_then(|k| lists.get(k))
+                .map(|e| e.placed.as_slice())
+                .unwrap_or(&[]);
+            for &index in placed.iter().rev() {
+                if let Some(c) = index.checked_sub(first).and_then(|k| children.get(k)) {
+                    stack.push((*c, n.inner.x, n.inner.y));
+                }
+            }
+        } else {
+            for c in children.iter().rev() {
+                stack.push((*c, n.inner.x, n.inner.y));
+            }
         }
     }
     Ok(out)
@@ -377,6 +408,7 @@ mod tests {
             &params(1000, 2000),
             &mut Fixed,
             &mut LayoutState::default(),
+            &mut crate::lazy::Lists::default(),
         )
         .unwrap();
         assert_eq!(&out[..2], &[1000, 2000]);
@@ -405,6 +437,7 @@ mod tests {
             &params(320, 100),
             &mut Fixed,
             &mut LayoutState::default(),
+            &mut crate::lazy::Lists::default(),
         )
         .unwrap();
         let r = rects(&out);
@@ -425,7 +458,14 @@ mod tests {
         .unwrap();
         let mut p = params(300, 100);
         p.screen.rtl = true;
-        let out = layout(&t, &p, &mut Fixed, &mut LayoutState::default()).unwrap();
+        let out = layout(
+            &t,
+            &p,
+            &mut Fixed,
+            &mut LayoutState::default(),
+            &mut crate::lazy::Lists::default(),
+        )
+        .unwrap();
         assert_eq!(rects(&out)[1][2..6], [200, 0, 100, 40]);
     }
 
@@ -446,6 +486,7 @@ mod tests {
             &params(300, 200),
             &mut Fixed,
             &mut LayoutState::default(),
+            &mut crate::lazy::Lists::default(),
         )
         .unwrap();
         let r = rects(&out);
@@ -482,6 +523,7 @@ mod tests {
             &params(300, 200),
             &mut Panic,
             &mut LayoutState::default(),
+            &mut crate::lazy::Lists::default(),
         )
         .unwrap();
         assert_eq!(rects(&out)[0][2..6], [0, 0, 20, 40]);

@@ -33,6 +33,7 @@ public final class Commands {
     public static final int KIND_ROW = 2;
     public static final int KIND_BOX = 3;
     public static final int KIND_VERTICAL_SCROLL = 4;
+    public static final int KIND_LAZY_COLUMN = 5;
     public static final int KIND_TEXT = 10;
     public static final int KIND_BUTTON = 11;
     public static final int KIND_SWITCH = 12;
@@ -179,9 +180,13 @@ public final class Commands {
         private int mask;
         public String text;
         public int style;
-        /** {@code null}: color por defecto del tema. */
+        /** {@code null} (y sin rol): color por defecto del tema. */
         public Integer color;
+        /** Rol de Material 3 del texto ({@code ColorRole}) o -1. */
+        public int colorRole = -1;
         public Integer background;
+        /** Rol de Material 3 del fondo o -1. */
+        public int backgroundRole = -1;
         public float cornerRadius;
         public int maxLines;
         public boolean enabled;
@@ -316,8 +321,19 @@ public final class Commands {
             return bool() ? string() : null;
         }
 
-        Integer optColor() throws FormatException {
-            return bool() ? i32() : null;
+        /** Color: 0 = ninguno, 1 = ARGB, 2 = rol de Material 3. */
+        static void checkPaint(int kind) throws FormatException {
+            if (kind > 2) {
+                throw new FormatException("color");
+            }
+        }
+
+        int role() throws FormatException {
+            int r = u8();
+            if (r > 6) {
+                throw new FormatException("rol de color");
+            }
+            return r;
         }
 
         Props props() throws FormatException {
@@ -328,8 +344,18 @@ public final class Commands {
                 switch (tag) {
                     case Props.TEXT -> p.text = string();
                     case Props.STYLE -> p.style = u8();
-                    case Props.COLOR -> p.color = optColor();
-                    case Props.BACKGROUND -> p.background = optColor();
+                    case Props.COLOR -> {
+                        int k = u8();
+                        p.color = k == 1 ? Integer.valueOf(i32()) : null;
+                        p.colorRole = k == 2 ? role() : -1;
+                        checkPaint(k);
+                    }
+                    case Props.BACKGROUND -> {
+                        int k = u8();
+                        p.background = k == 1 ? Integer.valueOf(i32()) : null;
+                        p.backgroundRole = k == 2 ? role() : -1;
+                        checkPaint(k);
+                    }
                     case Props.CORNER_RADIUS -> p.cornerRadius = Float.intBitsToFloat(i32());
                     case Props.MAX_LINES -> p.maxLines = u16();
                     case Props.ENABLED -> p.enabled = bool();

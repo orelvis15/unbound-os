@@ -14,9 +14,49 @@ pub fn dp(v: f32) -> Dp {
     Dp(v)
 }
 
-/// Color ARGB de 32 bits.
+/// Color de un nodo: un ARGB fijo o un rol del esquema de color de
+/// Material 3, que el anfitrión resuelve con el tema vigente (claro u oscuro),
+/// como `MaterialTheme.colorScheme.primaryContainer` en Compose.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
-pub struct Color(pub u32);
+pub enum Color {
+    Argb(u32),
+    Role(ColorRole),
+}
+
+/// Roles del esquema de color de Material 3 (`ColorScheme`). Los valores son
+/// los de `lightColorScheme()`/`darkColorScheme()` de material3 1.4.0.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+#[repr(u8)]
+pub enum ColorRole {
+    Primary = 0,
+    OnPrimary = 1,
+    PrimaryContainer = 2,
+    OnPrimaryContainer = 3,
+    Surface = 4,
+    OnSurface = 5,
+    OnSurfaceVariant = 6,
+}
+
+impl ColorRole {
+    pub fn from_u8(v: u8) -> Option<ColorRole> {
+        Some(match v {
+            0 => ColorRole::Primary,
+            1 => ColorRole::OnPrimary,
+            2 => ColorRole::PrimaryContainer,
+            3 => ColorRole::OnPrimaryContainer,
+            4 => ColorRole::Surface,
+            5 => ColorRole::OnSurface,
+            6 => ColorRole::OnSurfaceVariant,
+            _ => return None,
+        })
+    }
+}
+
+impl From<ColorRole> for Color {
+    fn from(r: ColorRole) -> Color {
+        Color::Role(r)
+    }
+}
 
 /// Clase de nodo. Los contenedores los coloca Rust; las hojas las mide el
 /// anfitrión (en Android, la vista nativa correspondiente).
@@ -28,6 +68,9 @@ pub enum Kind {
     Box = 3,
     /// Contenedor con desplazamiento vertical.
     VerticalScroll = 4,
+    /// Lista perezosa vertical (`LazyColumn`): solo se componen los elementos
+    /// visibles y los que pide la medida.
+    LazyColumn = 5,
     Text = 10,
     Button = 11,
     Switch = 12,
@@ -40,7 +83,7 @@ impl Kind {
     pub fn is_container(self) -> bool {
         matches!(
             self,
-            Kind::Column | Kind::Row | Kind::Box | Kind::VerticalScroll
+            Kind::Column | Kind::Row | Kind::Box | Kind::VerticalScroll | Kind::LazyColumn
         )
     }
 
@@ -50,6 +93,7 @@ impl Kind {
             2 => Kind::Row,
             3 => Kind::Box,
             4 => Kind::VerticalScroll,
+            5 => Kind::LazyColumn,
             10 => Kind::Text,
             11 => Kind::Button,
             12 => Kind::Switch,
@@ -70,6 +114,12 @@ pub enum TextStyle {
     Label = 2,
     Title = 3,
     Headline = 4,
+    /// `bodyMedium`: 14/20 sp.
+    BodyMedium = 5,
+    /// `labelSmall`: 11/16 sp, peso 500.
+    LabelSmall = 6,
+    /// `titleMedium`: 16/24 sp, peso 500.
+    TitleMedium = 7,
 }
 
 impl TextStyle {
@@ -80,6 +130,9 @@ impl TextStyle {
             2 => TextStyle::Label,
             3 => TextStyle::Title,
             4 => TextStyle::Headline,
+            5 => TextStyle::BodyMedium,
+            6 => TextStyle::LabelSmall,
+            7 => TextStyle::TitleMedium,
             _ => return None,
         })
     }
@@ -224,6 +277,22 @@ impl Modifier {
         self.with(Mod::Size(Dp(w), Dp(h)))
     }
 
+    /// `sizeIn(minWidth, maxWidth, minHeight, maxHeight)`.
+    pub fn size_in(
+        self,
+        min_width: Option<f32>,
+        max_width: Option<f32>,
+        min_height: Option<f32>,
+        max_height: Option<f32>,
+    ) -> Modifier {
+        self.with(Mod::SizeIn {
+            min_width: min_width.map(Dp),
+            max_width: max_width.map(Dp),
+            min_height: min_height.map(Dp),
+            max_height: max_height.map(Dp),
+        })
+    }
+
     pub fn height_in(self, min: Option<f32>, max: Option<f32>) -> Modifier {
         self.with(Mod::SizeIn {
             min_width: None,
@@ -305,6 +374,21 @@ pub struct ContainerParams {
     pub vertical: Vertical,
     /// Contenido de `Box`.
     pub content_alignment: Alignment,
+    /// Datos de `LazyColumn`.
+    pub lazy: Option<LazyParams>,
+}
+
+/// Datos de una lista perezosa que necesita la medida.
+#[derive(Clone, Debug, PartialEq)]
+pub struct LazyParams {
+    /// Clave de cada elemento, en orden. Las da la app (estables y únicas),
+    /// como `items(key = …)`; la medida las consulta también para elementos
+    /// sin componer, para conservar la posición por clave.
+    pub keys: std::rc::Rc<[u64]>,
+    /// Índice del primer hijo compuesto: el hijo `k` es el elemento `first + k`.
+    pub first: usize,
+    /// `contentPadding` (inicio, arriba, fin, abajo).
+    pub content_padding: [Dp; 4],
 }
 
 /// Propiedades visuales y semánticas de un nodo (lo que ve el dibujante).

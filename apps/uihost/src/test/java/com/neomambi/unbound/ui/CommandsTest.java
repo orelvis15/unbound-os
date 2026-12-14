@@ -111,6 +111,10 @@ public class CommandsTest {
         Commands.Props column = r.props.get(0);
         assertTrue(column.has(Commands.Props.BACKGROUND));
         assertEquals(Integer.valueOf(0xff102030), column.background);
+        assertEquals(-1, column.backgroundRole);
+        // ColorRole::OnPrimaryContainer = 3.
+        assertNull(column.color);
+        assertEquals(3, column.colorRole);
         assertEquals(8.5f, column.cornerRadius, 0f);
         assertTrue(column.selectableGroup);
         assertFalse(column.has(Commands.Props.TEXT));
