@@ -41,7 +41,10 @@ mod units;
 pub use alignment::{Alignment, Horizontal, Vertical};
 pub use arrangement::Arrangement;
 pub use constraints::{Constraints, ConstraintsError};
-pub use engine::{LayoutResult, Layouter, LeafMeasure, MAX_DEPTH, Measured, NodeLayout, layout};
+pub use engine::{
+    Intrinsic, LayoutResult, Layouter, LeafMeasure, MAX_DEPTH, Measured, NodeLayout, intrinsic,
+    layout,
+};
 pub use error::LayoutError;
 pub use modifier::{BaselineLine, ChildAlignment, FillDirection, IntrinsicSize, LayoutModifier};
 pub use tree::{LayoutTree, Node, NodeId, NodeKind};

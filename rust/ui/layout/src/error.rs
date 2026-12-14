@@ -25,9 +25,8 @@ pub enum LayoutError {
     LeafWithChildren { key: u64 },
     /// Disposición de otro eje (p. ej. `Arrangement::Start` en una `Column`).
     InvalidArrangement { key: u64 },
-    /// Modificador que Compose rechaza al crearlo (peso <= 0, relleno
-    /// negativo, relación de aspecto <= 0) o que no existe en el ámbito del
-    /// padre (p. ej. `weight` en un hijo de `Box`).
+    /// Modificador que Compose rechaza al crearlo (peso <= 0 o NaN, relleno
+    /// negativo, relación de aspecto <= 0 o NaN).
     InvalidModifier { key: u64, reason: &'static str },
     /// Precondición de `Constraints(...)` incumplida (máximo < mínimo o mínimo
     /// negativo).
