@@ -93,6 +93,24 @@ VARIANTS = {
             "UnboundUi",
         ),
     },
+    "peers": {
+        # A: referencia oficial (LazyColumn de Compose + Material 3).
+        "compose": Variant(
+            "compose",
+            "com.neomambi.unbound.ref.peers",
+            "com.neomambi.unbound.ref.peers/.MainActivity",
+            REPO / "tests/reference/peers-compose/build/outputs/apk/release/peers-compose-release.apk",
+            "UnboundRef",
+        ),
+        # B: rust/apps/peers sobre unbound-ui (lista perezosa), sin Java propio.
+        "rust": Variant(
+            "rust",
+            "com.neomambi.unbound.peersui",
+            "com.neomambi.unbound.peersui/com.neomambi.unbound.ui.UnboundActivity",
+            REPO / "apps/ui-peers/build/outputs/apk/release/ui-peers-release.apk",
+            "UnboundUi",
+        ),
+    },
 }
 
 
@@ -155,17 +173,21 @@ class Device:
         return [json.loads(line) for line in m.group(1).splitlines() if line.strip()]
 
     READER = "com.neomambi.unbound.uireader/.ReaderService"
+    EXPLORER = "com.neomambi.unbound.uireader/.ExplorerService"
     READER_APK = REPO / "tests/reference/uireader/build/outputs/apk/debug/uireader-debug.apk"
 
     @contextlib.contextmanager
-    def screen_reader(self):
+    def screen_reader(self, explore: bool = False):
         """Un lector de pantalla activo (el servicio de pruebas del driver), como
-        TalkBack encendido. Restaura la configuración anterior al salir."""
+        TalkBack encendido. Con `explore`, además con exploración táctil, que
+        hace falta para el foco de accesibilidad (y convierte los toques en
+        exploración: pulsar con `a11y_click`). Restaura la configuración
+        anterior al salir."""
         if "com.neomambi.unbound.uireader" not in self.sh("pm list packages com.neomambi.unbound.uireader", check=False):
             self.install(self.READER_APK)
         prev = self.sh("settings get secure enabled_accessibility_services", check=False).strip()
         prev_on = self.sh("settings get secure accessibility_enabled", check=False).strip()
-        self.sh(f"settings put secure enabled_accessibility_services {self.READER}")
+        self.sh(f"settings put secure enabled_accessibility_services {self.EXPLORER if explore else self.READER}")
         self.sh("settings put secure accessibility_enabled 1")
         time.sleep(2.0)
         try:
@@ -218,6 +240,25 @@ class Device:
 
     def tap(self, x: int, y: int) -> None:
         self.sh(f"input tap {x} {y}")
+
+    def drag_without_fling(self, x: int, ys: list[int]) -> None:
+        """Arrastre lento con eventos sueltos (`input motionevent`): entre uno y
+        otro pasan más de 40 ms, así que el medidor de velocidad de Compose
+        (Lsq2VelocityTracker) se reinicia y al soltar no hay lanzamiento. Lo
+        desplazado es exactamente lo arrastrado menos la pendiente táctil."""
+        self.sh(f"input motionevent DOWN {x} {ys[0]}")
+        for y in ys[1:]:
+            time.sleep(0.15)
+            self.sh(f"input motionevent MOVE {x} {y}")
+        time.sleep(0.15)
+        self.sh(f"input motionevent UP {x} {ys[-1]}")
+
+    def swipe(self, x: int, y0: int, y1: int, ms: int) -> None:
+        self.sh(f"input swipe {x} {y0} {x} {y1} {ms}")
+
+    def touch_slop_px(self) -> int:
+        """ViewConfiguration.getScaledTouchSlop(): 8 dp redondeado."""
+        return int(8 * self.density() + 0.5)
 
     def rotate(self, quarter_turns: int) -> None:
         self.sh("settings put system accelerometer_rotation 0")

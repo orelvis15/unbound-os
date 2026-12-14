@@ -39,6 +39,23 @@ from device import REPO, VARIANTS, Device, Variant  # noqa: E402
 from semantics import tagged  # noqa: E402
 
 
+
+def apk_bytes_for_abi(apk, abi: str) -> int:
+    """Lo que ocupa el APK en un teléfono de `abi`: sin las bibliotecas
+    nativas de las otras arquitecturas (lo que entregan los APK divididos
+    por ABI). Las `.so` van sin comprimir, así que se resta su tamaño en el
+    ZIP más la cabecera local y la del directorio central de cada una."""
+    import zipfile
+    total = apk.stat().st_size
+    with zipfile.ZipFile(apk) as z:
+        for info in z.infolist():
+            parts = info.filename.split("/")
+            if len(parts) == 3 and parts[0] == "lib" and parts[1] != abi:
+                name = len(info.filename.encode())
+                total -= info.compress_size + 30 + name + len(info.extra)
+                total -= 46 + name + len(info.extra) + len(info.comment)
+    return total
+
 def cold_start_once(dev: Device, v: Variant) -> int | None:
     dev.sh(f"am force-stop {v.package}")
     time.sleep(0.8)
@@ -139,6 +156,48 @@ def frames(dev: Device, v: Variant, taps: int, targets: list[str]) -> dict[str, 
     return res
 
 
+# Listas que se miden lanzando: (etiqueta de la lista, lanzamientos).
+FLING_TARGET = {"peers": "peers"}
+
+
+def fling_frames(dev: Device, v: Variant, flings: int, target: str) -> dict[str, float]:
+    """Fotogramas y memoria al lanzar la lista repetidamente hacia abajo.
+
+    Cada lanzamiento recorre unas 25 filas nuevas: todas se componen, se
+    colocan y se descartan al salir, que es lo que mide APP-3.
+    """
+    dev.sh(f"am force-stop {v.package}")
+    dev.sh(f"am start -W -n {v.activity}")
+    time.sleep(2.0)
+    s = tagged(dev.dump(), dev.density())
+    den = dev.density()
+    x, y, w, h = s[target]["box_dp"]
+    cx = round((x + w / 2) * den)
+    y0 = round((y + h) * den) - 300
+    dev.sh(f"dumpsys gfxinfo {v.package} reset")
+    for _ in range(flings):
+        dev.swipe(cx, y0, y0 - 1000, 120)
+        time.sleep(2.5)
+    out = dev.sh(f"dumpsys gfxinfo {v.package}")
+    res: dict[str, float] = {}
+    for key, pat in {
+        "scroll_frames_total": r"Total frames rendered: (\d+)",
+        "scroll_frames_janky": r"Janky frames: (\d+)",
+        "scroll_frame_p50_ms": r"50th percentile: (\d+)ms",
+        "scroll_frame_p90_ms": r"90th percentile: (\d+)ms",
+        "scroll_frame_p95_ms": r"95th percentile: (\d+)ms",
+        "scroll_frame_p99_ms": r"99th percentile: (\d+)ms",
+    }.items():
+        m = re.search(pat, out)
+        res[key] = float(m.group(1)) if m else float("nan")
+    mem = dev.sh(f"dumpsys meminfo {v.package}")
+    m = re.search(MEM_KEYS["pss_total_kb"], mem)
+    if m:
+        res["pss_after_scroll_kb"] = float(next(g for g in m.groups() if g))
+    dev.sh(f"am force-stop {v.package}")
+    return res
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--serial", default="emulator-5570")
@@ -146,6 +205,7 @@ def main() -> int:
     ap.add_argument("--variants", default="compose,rust")
     ap.add_argument("--runs", type=int, default=10)
     ap.add_argument("--taps", type=int, default=30)
+    ap.add_argument("--flings", type=int, default=20)
     ap.add_argument("--no-install", action="store_true")
     ap.add_argument("--out", type=Path, default=REPO / "tests/perf/results")
     ap.add_argument("--wait-idle", type=int, default=0, metavar="S",
@@ -172,10 +232,12 @@ def main() -> int:
     if a.wait_idle:
         wait_idle(0.5, a.wait_idle)
     load_start = host_load()
+    abi = dev.sh("getprop ro.product.cpu.abi").strip()
     for name, v in zip(names, vs):
         if not a.no_install:
             dev.install(v.apk)
         add(name, "apk_bytes", v.apk.stat().st_size, "B")
+        add(name, "apk_bytes_device_abi", apk_bytes_for_abi(v.apk, abi), "B")
     for mode in ("verify", "speed"):
         for v in vs:
             dev.sh(f"cmd package compile -m {mode} -f {v.package}")
@@ -192,6 +254,11 @@ def main() -> int:
             for k, val in fr.items():
                 add(name, k, val, "ms" if k.endswith("_ms") else "")
             print(f"== {name}: fotogramas: {fr}")
+        if a.app in FLING_TARGET:
+            fr = fling_frames(dev, v, a.flings, FLING_TARGET[a.app])
+            for k, val in fr.items():
+                add(name, k, val, "ms" if k.endswith("_ms") else ("kB" if k.endswith("_kb") else ""))
+            print(f"== {name}: desplazamiento: {fr}")
     load_end = host_load()
 
     a.out.mkdir(parents=True, exist_ok=True)

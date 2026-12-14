@@ -23,6 +23,7 @@ rootProject.name = "unbound-reference"
 include(":counter-compose")
 include(":status-compose")
 include(":appearance-compose")
+include(":peers-compose")
 // Agente de pruebas por accesibilidad (UiAutomation), solo laboratorio.
 include(":uidriver")
 include(":uireader")

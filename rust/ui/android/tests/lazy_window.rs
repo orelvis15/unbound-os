@@ -282,3 +282,50 @@ fn measures_the_list_only_when_compose_would() {
     layout(&mut w);
     assert_eq!(measures(&mut w), after_scroll + 2);
 }
+
+/// Como un lanzamiento en el anfitrión: un desplazamiento y una colocación
+/// por fotograma, con los descartes leídos más tarde (entre fotogramas o
+/// dentro del bucle de la siguiente colocación).
+#[test]
+fn a_fling_keeps_rows_on_screen() {
+    let mut w = window(None);
+    layout(&mut w);
+    let node = list_node(&w);
+    let mut deltas = vec![];
+    let mut v = 9000.0_f32;
+    while v > 50.0 {
+        deltas.push(v / 60.0);
+        v *= 0.93;
+    }
+    for (i, d) in deltas.iter().enumerate() {
+        w.scroll(node, *d);
+        let mut out = w.layout([1000, 1000, 1000, 1000], &mut Rows);
+        let mut rounds = 0;
+        while out == [-1] {
+            let _ = w.take();
+            out = w.layout([1000, 1000, 1000, 1000], &mut Rows);
+            rounds += 1;
+            assert!(rounds <= unbound_ui_android::window::MAX_LAZY_ROUNDS);
+        }
+        let r = rows(&w, &out);
+        assert!(
+            r.len() >= 10,
+            "fotograma {i}: {} filas tras {d} px",
+            r.len()
+        );
+        // Cada fila colocada tiene su tamaño, no solo su posición.
+        let tree = w.runtime().tree();
+        for e in out[2..].chunks(8) {
+            let id = NodeId {
+                index: e[0] as u32,
+                generation: e[1] as u32,
+            };
+            if tree.props(id).is_some_and(|p| !p.text.is_empty()) {
+                assert_eq!([e[4], e[5]], [200, 100], "fotograma {i}");
+            }
+        }
+        if i % 3 == 0 {
+            let _ = w.take();
+        }
+    }
+}

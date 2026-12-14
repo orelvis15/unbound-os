@@ -81,13 +81,14 @@ referencia, en pruebas automáticas y en el emulador:
 
 | Fase | Estado |
 |---|---|
-| 1. Control del túnel en Rust | **Paridad en la JVM**: 103 pruebas, cada clase contra Java y contra Rust, más diferenciales con semilla (200.000 eventos del controlador, 40.000 configuraciones, 15.945 paquetes alterados). Conectado al servicio con `-Punbound.nativeCore=true`. **Ensayos con captura en el emulador: PASS** en API 35 (0 fugas en 6.025 paquetes) y en Android 8 con 2 GB y perfil ligero (0 fugas en 1.233 paquetes), bloqueo y Tor hasta READY_TOR, con el registro «lógica de control rust». Falta hacerlo el predeterminado |
-| 1. Protocolo de malla en Rust | **Paridad en la JVM**: 77 pruebas, escenarios en las dos implementaciones, redes mixtas Java↔Rust, migración del almacén en los dos sentidos y 10 semillas × 300 operaciones. Conectado a la app con `-Punbound.nativeMesh=true`. **MESH-01 en tres emuladores: PASS** con la red entera en Rust y en las dos redes mixtas (B en Java entre A y C en Rust, y al revés): entrega guardando y reenviando en B, sobre conservado tras reiniciar B, una sola entrega y 0 tramas A–C. Falta hacerlo el predeterminado |
+| 1. Control del túnel en Rust | **Paridad en la JVM**: 103 pruebas, cada clase contra Java y contra Rust, más diferenciales con semilla (200.000 eventos del controlador, 40.000 configuraciones, 15.945 paquetes alterados). **Predeterminado** en el servicio; la lógica de Java queda con `-Punbound.nativeCore=false`. **Ensayos con captura en el emulador: PASS** en API 35 (0 fugas en 6.025 paquetes) y en Android 8 con 2 GB y perfil ligero (0 fugas en 1.233 paquetes), bloqueo y Tor hasta READY_TOR, con el registro «lógica de control rust» |
+| 1. Protocolo de malla en Rust | **Paridad en la JVM**: 77 pruebas, escenarios en las dos implementaciones, redes mixtas Java↔Rust, migración del almacén en los dos sentidos y 10 semillas × 300 operaciones. **Predeterminado** en la app; el protocolo de Java queda con `-Punbound.nativeMesh=false`. **MESH-01 en tres emuladores: PASS** con la red entera en Rust y en las dos redes mixtas (B en Java entre A y C en Rust, y al revés): entrega guardando y reenviando en B, sobre conservado tras reiniciar B, una sola entrega y 0 tramas A–C |
 | 2. `unbound-ui-layout` contra Compose | **Hecho** (ver abajo) |
 | 2. `unbound-ui` y adaptador Android | **Hecho** con el dibujante de vistas |
 | 3. UI-1 (contador) | **Hecho en el emulador** |
 | 3. APP-1 (estado en solo lectura) | **Hecho en el emulador** |
 | 3. APP-2 (preferencias de aspecto) | **Hecho en el emulador** |
+| 3. APP-3 (lista de 10 000 pares) | **Hecho en el emulador** (ver abajo) |
 | 4. Dibujante propio | Pendiente |
 | 5. Servicios de sistema | Pendiente |
 
@@ -109,8 +110,11 @@ completa en `rust/ui/layout/NOTICE`).
 - Coste en release (1080×2400 a 2,625): unos 190 ns por nodo; 1.000 nodos en
   0,2 ms de mediana.
 - Regenerar el corpus: `rust/ui/layout/oracle/regenerate.sh` (unos 4 min).
-- Falta: listas perezosas, `FlowRow`/`FlowColumn`, rejillas, recolocación
-  incremental y caché de intrínsecos.
+- Listas perezosas: `LazyListState` y la medida de `LazyList` de
+  `foundation` 1.13 (`lazy.rs`), con su oráculo propio
+  (`oracle/corpus/lazy.py`, `LazyOracle.kt`).
+- Falta: `FlowRow`/`FlowColumn`, rejillas, recolocación incremental y caché
+  de intrínsecos.
 
 ### Núcleo `unbound-ui` y anfitrión Android
 
@@ -128,6 +132,23 @@ completa en `rust/ui/layout/NOTICE`).
   `CollectionItemInfo` con el algoritmo de `CollectionInfo.kt` de Compose.
 - Fuentes de la plataforma abiertas solo con la actividad iniciada, como
   `repeatOnLifecycle(STARTED)`.
+- Listas perezosas (`Ui::lazy_column`, como `LazyColumn` con `key`): la app
+  solo compone las filas de la ventana que pide la medida. Si a la medida le
+  faltan filas, el anfitrión las compone y repite (la subcomposición de
+  `LazyLayout`, como mucho 8 vueltas); tras colocar, se descartan las que
+  salieron de la vista. La posición se guarda por clave, índice y
+  desplazamiento (`LazyListState.Saver`), así que sobrevive a la rotación y a
+  la muerte del proceso, y una fila insertada encima no mueve lo que se ve.
+- Gestos de desplazamiento portados de Compose 1.13 y comprobados bit a bit
+  contra androidx: pendiente táctil y arrastre de `DragGestureNode`, medidor
+  de velocidad `Lsq2VelocityTracker` (`VelocityTracker1D`), curva de
+  lanzamiento `SplineBasedFloatDecayAnimationSpec` con `FlingCalculator`, y el
+  bucle de `DefaultFlingBehavior` (un `scrollBy` por fotograma; se para si
+  quedan más de 0,5 px sin consumir). Accesibilidad: `ACTION_SCROLL_FORWARD`
+  y `BACKWARD` desplazan una página como `performActionHelper`, con
+  `CollectionInfo` de la lista. Valores de referencia en
+  `apps/uihost/src/test/resources/*-golden.txt`, generados con
+  `tests/reference/tools/scroll-golden.sh`.
 - El anfitrión (`apps/uihost`) mide cada hoja como `AndroidViewHolder` de
   Compose, coloca con `unbound-ui-layout`, aplica los márgenes de sistema como
   `safeDrawingPadding`, publica las etiquetas de prueba como
@@ -146,6 +167,7 @@ Variantes: **A** referencia oficial en Jetpack Compose + Material 3
 | UI-1 (`tests/ui/e2e.py`): tocar, activar por accesibilidad, rotar, recomponer sin cambios sin dibujar, matar el proceso y restaurar, reiniciar | **40/40**, 0 diferencias de comportamiento A/B; geometría idéntica en títulos y valor, botones a ≤ 0,4 dp |
 | APP-1 (`tests/ui/e2e_status.py`) contra el túnel real | **34/34**: mismos textos que A' campo a campo; semántica y anchos de texto iguales a A; tras `SIGKILL` del túnel, pérdida registrada y reconexión con época nueva; con el servicio inhabilitado queda «Sin verificar» sin cifras; rotación, muerte del proceso y vuelta desde segundo plano; con un lector de pantalla activo, A, A' y B anuncian la misma secuencia («Sin verificar», «Bloqueado») |
 | APP-2 (`tests/ui/e2e.py --app appearance`): tema, tamaño e idioma; toque físico y activación por accesibilidad; árabe de derecha a izquierda; rotación, muerte del proceso y cierre forzado | Comprobaciones de cada variante en verde, **0 diferencias A/B** de comportamiento y **0 de geometría** (> 2 dp) en las siete instantáneas, también en árabe con texto «Muy grande» |
+| APP-3 (`tests/ui/e2e.py --app peers`): lista de 10 000 pares; arrastre lento, accesibilidad adelante y atrás, mensaje y par nuevo insertados arriba, fila leída al tocarla, rotación, muerte del proceso, lanzamientos y cierre forzado | **34/34 en cada variante, 0 diferencias A/B de comportamiento.** El arrastre desplaza exactamente lo arrastrado menos la pendiente táctil (979 px), una página de accesibilidad son los 2.033 px visibles, y la primera fila y su desplazamiento coinciden al píxel tras rotar y tras matar el proceso. Con el foco de accesibilidad en una fila (lector con exploración táctil), un mensaje que la inserta otra por encima no le quita el foco (R-01). Lanzamientos con `input swipe`: medianas de 4.771 px (A) y 4.728 px (B), un 0,9 % de diferencia, dentro de la variación del propio A |
 | Textos de estado | 228 casos generados por `TunnelStatus.java` e idénticos en Rust (`rust/apps/settings/tests/golden/status-text.tsv`) |
 | Formato `unbound.tunnel.status` | Bytes del codificador Java decodificados en Rust campo a campo (`status-payload-v1.hex`) |
 
@@ -169,6 +191,11 @@ Cada uno tiene ahora una prueba que lo detecta.
 | Con fuente grande, los botones medían 8 dp más que en Compose (51,4 frente a 48 dp a 1,3; 61,7 frente a 53,3 a 2,0) | anfitrión | El fondo del botón dejaba un margen fijo de 4 dp arriba y abajo. Ahora es como `minimumInteractiveComponentSize`: el contenedor mide lo que pide el contenido (al menos 40 dp) y queda centrado en un área táctil de al menos 48 dp, con el relleno de `ButtonDefaults.ContentPadding` (8 dp vertical) |
 | Con fuente grande, el texto con espaciado entre letras quedaba 3 dp más estrecho (`bodyLarge` a 2,0) | anfitrión | Compose divide `letterSpacing.toPx()` entre el tamaño del texto, y `toPx()` pasa por la misma escala no lineal: a 2,0 son 1 dp entre 28 dp, no 0,5 entre 16 |
 | La prueba de pantalla medía las APK que hubiera en el emulador | prueba | `e2e_display.py` instala antes las APK que compara |
+| La lista de pares arrancaba vacía | APP-3 | `PeerList` derivaba `Default` (lista sin pares); ahora es la lista inicial de 10 000, con prueba |
+| El mismo evento táctil podía llegar dos veces al detector de arrastre si ningún hijo tomaba el toque | anfitrión | Android lo pasa por `onInterceptTouchEvent` y luego por `onTouchEvent`; se descarta el repetido |
+| Tras desplazar, las filas quedaban colocadas con tamaño 0 y la lista se veía vacía | motor de colocación | El desplazamiento de `LazyListState` puede mover lo ya medido sin volver a medirlo (como Compose), pero aquí cada subárbol se mide en la pasada que lo coloca: ahora se miden de nuevo las filas visibles, que es reutilizar sus `Placeable`. Prueba con un lanzamiento simulado fotograma a fotograma |
+| Un lote de descartes de la lista podía aplicarse después de otro posterior y reordenarla con hijos ajenos | anfitrión | El lote se lee de Rust después de la pasada, no antes de encolarlo: todos se aplican en el orden en que se produjeron |
+| El foco de accesibilidad no se podía poner en ninguna variante | banco de pruebas | Las vistas y Compose solo lo aceptan con la exploración táctil activa; el lector de pruebas tiene un segundo servicio que la pide, como TalkBack |
 
 ### Mediciones (emulador API 35 arm64, Mac cargado)
 
@@ -183,16 +210,35 @@ Informes en `tests/perf/results/`.
 | Contador | Rust (B) | **15.117 kB** | 1.024 kB | 912 kB | 89,5 ms |
 | Estado | Java (A') | 19.184 kB | 1.528 kB | 1.536 kB | 149 ms |
 | Estado | Rust (B) | **16.315 kB** | 1.064 kB | 996 kB | 102 ms |
+| Pares (10 000) | Compose (A) | 23.487 kB | 3.004 kB | 6.364 kB | 117,5 ms |
+| Pares (10 000) | Rust (B) | **16.988 kB** | 1.464 kB | 1.148 kB | 91,5 ms |
+
+Desplazamiento de la lista de pares (`--flings`: 20 lanzamientos, `dumpsys
+gfxinfo`): Compose 1.710 fotogramas, 30 lentos, p50/p90/p99 de
+17/17/20 ms y 28.134 kB de PSS después; Rust 1.692 fotogramas, 27 lentos,
+17/17/20 ms y **20.034 kB**. APK para un teléfono arm64 (`apk_bytes_device_abi`,
+sin las bibliotecas de otras arquitecturas): 893 KB en Rust frente a 943 KB
+en Compose.
 
 APK (release, arm64): contador Rust 775 KB frente a 838 KB en Compose;
 estado Rust 800 KB frente a 670 KB en Java (la biblioteca nativa pesa unos
 740 KB y es casi toda común a las apps; en la ROM irá una sola vez).
 
+Diferencia conocida en APP-3, solo de geometría: cuando una fila queda medio
+oculta bajo la cabecera, Compose publica para accesibilidad la fila con sus
+límites sin recortar por la lista y le resta esa zona a lo que hay debajo
+(`getAllUncoveredSemanticsNodesToIntObjectMap`). Por eso los botones de la
+cabecera salen hasta 16 dp más bajos y la fila cortada solo anuncia los
+textos de su parte inferior. Las vistas publican la fila recortada por la
+lista y la cabecera entera. Las filas completas anuncian lo mismo en las dos
+variantes; la prueba compara solo esas y mide la posición desde el borde
+inferior de la primera fila.
+
 ### Cobertura de los casos R (Parte II §26)
 
 | Caso | Estado |
 |---|---|
-| R-01 claves duplicadas, movimientos, ID retirado | PASS en pruebas del núcleo (rechazo atómico, evento a nodo retirado descartado); el foco estable en el dispositivo queda para cuando haya listas con foco |
+| R-01 claves duplicadas, movimientos, ID retirado | PASS en pruebas del núcleo (rechazo atómico, evento a nodo retirado descartado) y en el emulador (APP-3: el foco de accesibilidad sigue en su fila al insertar otra encima, en A y en B) |
 | R-02 mil actualizaciones | PASS (`rust/ui/core/tests/stress.rs`): estado final idéntico a componer desde cero, arena acotada; ~59 µs por actualización de una lista de ~150 filas en release |
 | R-03 muerte del servicio | PASS en el emulador (APP-1) y en pruebas del reductor (evento atrasado tras un reintento fallido) |
 | R-04 cambio de perfil | NOT_RUN: aún no hay datos por perfil en Rust |

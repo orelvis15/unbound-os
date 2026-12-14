@@ -88,12 +88,15 @@ def tagged(nodes: list[dict], density: float) -> dict[str, dict]:
             "checked": n.get("checked", False),
             "coll": n.get("coll"),
             "item": n.get("item"),
+            "scrollForward": n.get("scrollForward", False),
+            "scrollBackward": n.get("scrollBackward", False),
             "box_dp": [round(l / density, 1), round(t / density, 1), round((r - l) / density, 1), round((b - t) / density, 1)],
         }
     return out
 
 
-BEHAVIOUR_KEYS = ("text", "desc", "enabled", "heading", "live", "actionClick", "role", "checkable", "checked", "coll", "item")
+BEHAVIOUR_KEYS = ("text", "desc", "enabled", "heading", "live", "actionClick", "role", "checkable", "checked", "coll",
+                  "item", "scrollForward", "scrollBackward")
 
 
 def compare(a: dict[str, dict], b: dict[str, dict], tolerance_dp: float = 2.0) -> tuple[list[str], list[str]]:
@@ -104,8 +107,8 @@ def compare(a: dict[str, dict], b: dict[str, dict], tolerance_dp: float = 2.0) -
             behaviour.append(f"{tag}: solo en {'A' if tag in a else 'B'}")
             continue
         for k in BEHAVIOUR_KEYS:
-            if a[tag][k] != b[tag][k]:
-                behaviour.append(f"{tag}.{k}: A={a[tag][k]!r} B={b[tag][k]!r}")
+            if a[tag].get(k) != b[tag].get(k):
+                behaviour.append(f"{tag}.{k}: A={a[tag].get(k)!r} B={b[tag].get(k)!r}")
         da = [abs(x - y) for x, y in zip(a[tag]["box_dp"], b[tag]["box_dp"])]
         if max(da) > tolerance_dp:
             geometry.append(f"{tag}: A={a[tag]['box_dp']} B={b[tag]['box_dp']} (dp: x, y, ancho, alto)")

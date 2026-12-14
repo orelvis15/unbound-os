@@ -2,13 +2,13 @@
  "app": "appearance",
  "serial": "emulator-5570",
  "density": 2.625,
- "when": "2026-12-14T00:22:23",
+ "when": "2026-12-14T02:03:15",
  "checks": {
   "compose": [
    {
     "name": "arranca",
     "ok": true,
-    "detail": "TotalTime=75 ms"
+    "detail": "TotalTime=68 ms"
    },
    {
     "name": "una opción por grupo",
@@ -140,7 +140,7 @@
    {
     "name": "arranca",
     "ok": true,
-    "detail": "TotalTime=95 ms"
+    "detail": "TotalTime=99 ms"
    },
    {
     "name": "una opción por grupo",
@@ -284,6 +284,8 @@
      "checked": false,
      "coll": null,
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       75.8,
@@ -303,6 +305,8 @@
      "checked": false,
      "coll": "3x1 mode 0",
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       164.6,
@@ -322,6 +326,8 @@
      "checked": true,
      "coll": null,
      "item": "0,0 selected",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       164.6,
@@ -341,6 +347,8 @@
      "checked": false,
      "coll": null,
      "item": "1,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       220.6,
@@ -360,6 +368,8 @@
      "checked": false,
      "coll": null,
      "item": "2,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       276.6,
@@ -379,6 +389,8 @@
      "checked": false,
      "coll": "3x1 mode 0",
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       389.3,
@@ -398,6 +410,8 @@
      "checked": true,
      "coll": null,
      "item": "0,0 selected",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       389.3,
@@ -417,6 +431,8 @@
      "checked": false,
      "coll": null,
      "item": "1,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       445.3,
@@ -436,6 +452,8 @@
      "checked": false,
      "coll": null,
      "item": "2,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       501.3,
@@ -455,6 +473,8 @@
      "checked": false,
      "coll": "3x1 mode 0",
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       614.1,
@@ -474,6 +494,8 @@
      "checked": false,
      "coll": null,
      "item": "0,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       614.1,
@@ -493,6 +515,8 @@
      "checked": true,
      "coll": null,
      "item": "1,0 selected",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       670.1,
@@ -512,6 +536,8 @@
      "checked": false,
      "coll": null,
      "item": "2,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       726.1,
@@ -531,6 +557,8 @@
      "checked": false,
      "coll": null,
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       838.9,
@@ -552,6 +580,8 @@
      "checked": false,
      "coll": null,
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       75.8,
@@ -571,6 +601,8 @@
      "checked": false,
      "coll": "3x1 mode 0",
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       171.8,
@@ -590,6 +622,8 @@
      "checked": false,
      "coll": null,
      "item": "0,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       171.8,
@@ -609,6 +643,8 @@
      "checked": false,
      "coll": null,
      "item": "1,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       227.8,
@@ -628,6 +664,8 @@
      "checked": true,
      "coll": null,
      "item": "2,0 selected",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       283.8,
@@ -647,6 +685,8 @@
      "checked": false,
      "coll": "3x1 mode 0",
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       400.4,
@@ -666,6 +706,8 @@
      "checked": false,
      "coll": null,
      "item": "0,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       400.4,
@@ -685,6 +727,8 @@
      "checked": false,
      "coll": null,
      "item": "1,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       456.4,
@@ -704,6 +748,8 @@
      "checked": true,
      "coll": null,
      "item": "2,0 selected",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       512.4,
@@ -723,6 +769,8 @@
      "checked": false,
      "coll": "3x1 mode 0",
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       629.0,
@@ -742,6 +790,8 @@
      "checked": false,
      "coll": null,
      "item": "0,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       629.0,
@@ -761,6 +811,8 @@
      "checked": true,
      "coll": null,
      "item": "1,0 selected",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       685.0,
@@ -780,6 +832,8 @@
      "checked": false,
      "coll": null,
      "item": "2,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       741.0,
@@ -799,6 +853,8 @@
      "checked": false,
      "coll": null,
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       857.5,
@@ -820,6 +876,8 @@
      "checked": false,
      "coll": null,
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       328.0,
       75.8,
@@ -839,6 +897,8 @@
      "checked": false,
      "coll": "3x1 mode 0",
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       191.6,
@@ -858,6 +918,8 @@
      "checked": false,
      "coll": null,
      "item": "0,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       191.6,
@@ -877,6 +939,8 @@
      "checked": false,
      "coll": null,
      "item": "1,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       247.6,
@@ -896,6 +960,8 @@
      "checked": true,
      "coll": null,
      "item": "2,0 selected",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       303.6,
@@ -915,6 +981,8 @@
      "checked": false,
      "coll": "3x1 mode 0",
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       430.1,
@@ -934,6 +1002,8 @@
      "checked": false,
      "coll": null,
      "item": "0,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       430.1,
@@ -953,6 +1023,8 @@
      "checked": false,
      "coll": null,
      "item": "1,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       486.1,
@@ -972,6 +1044,8 @@
      "checked": true,
      "coll": null,
      "item": "2,0 selected",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       542.1,
@@ -991,6 +1065,8 @@
      "checked": false,
      "coll": "3x1 mode 0",
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       668.6,
@@ -1010,6 +1086,8 @@
      "checked": false,
      "coll": null,
      "item": "0,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       668.6,
@@ -1029,6 +1107,8 @@
      "checked": false,
      "coll": null,
      "item": "1,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       724.6,
@@ -1048,6 +1128,8 @@
      "checked": true,
      "coll": null,
      "item": "2,0 selected",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       780.6,
@@ -1069,6 +1151,8 @@
      "checked": false,
      "coll": null,
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       830.9,
       52.2,
@@ -1088,6 +1172,8 @@
      "checked": false,
      "coll": "3x1 mode 0",
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       75.8,
       168.0,
@@ -1107,6 +1193,8 @@
      "checked": false,
      "coll": null,
      "item": "0,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       75.8,
       168.0,
@@ -1126,6 +1214,8 @@
      "checked": false,
      "coll": null,
      "item": "1,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       75.8,
       224.0,
@@ -1145,6 +1235,8 @@
      "checked": true,
      "coll": null,
      "item": "2,0 selected",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       75.8,
       280.0,
@@ -1166,6 +1258,8 @@
      "checked": false,
      "coll": null,
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       328.0,
       75.8,
@@ -1185,6 +1279,8 @@
      "checked": false,
      "coll": "3x1 mode 0",
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       191.6,
@@ -1204,6 +1300,8 @@
      "checked": false,
      "coll": null,
      "item": "0,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       191.6,
@@ -1223,6 +1321,8 @@
      "checked": false,
      "coll": null,
      "item": "1,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       247.6,
@@ -1242,6 +1342,8 @@
      "checked": true,
      "coll": null,
      "item": "2,0 selected",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       303.6,
@@ -1261,6 +1363,8 @@
      "checked": false,
      "coll": "3x1 mode 0",
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       430.1,
@@ -1280,6 +1384,8 @@
      "checked": false,
      "coll": null,
      "item": "0,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       430.1,
@@ -1299,6 +1405,8 @@
      "checked": false,
      "coll": null,
      "item": "1,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       486.1,
@@ -1318,6 +1426,8 @@
      "checked": true,
      "coll": null,
      "item": "2,0 selected",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       542.1,
@@ -1337,6 +1447,8 @@
      "checked": false,
      "coll": "3x1 mode 0",
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       668.6,
@@ -1356,6 +1468,8 @@
      "checked": false,
      "coll": null,
      "item": "0,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       668.6,
@@ -1375,6 +1489,8 @@
      "checked": false,
      "coll": null,
      "item": "1,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       724.6,
@@ -1394,6 +1510,8 @@
      "checked": true,
      "coll": null,
      "item": "2,0 selected",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       780.6,
@@ -1415,6 +1533,8 @@
      "checked": false,
      "coll": null,
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       328.0,
       75.8,
@@ -1434,6 +1554,8 @@
      "checked": false,
      "coll": "3x1 mode 0",
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       191.6,
@@ -1453,6 +1575,8 @@
      "checked": false,
      "coll": null,
      "item": "0,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       191.6,
@@ -1472,6 +1596,8 @@
      "checked": false,
      "coll": null,
      "item": "1,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       247.6,
@@ -1491,6 +1617,8 @@
      "checked": true,
      "coll": null,
      "item": "2,0 selected",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       303.6,
@@ -1510,6 +1638,8 @@
      "checked": false,
      "coll": "3x1 mode 0",
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       430.1,
@@ -1529,6 +1659,8 @@
      "checked": false,
      "coll": null,
      "item": "0,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       430.1,
@@ -1548,6 +1680,8 @@
      "checked": false,
      "coll": null,
      "item": "1,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       486.1,
@@ -1567,6 +1701,8 @@
      "checked": true,
      "coll": null,
      "item": "2,0 selected",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       542.1,
@@ -1586,6 +1722,8 @@
      "checked": false,
      "coll": "3x1 mode 0",
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       668.6,
@@ -1605,6 +1743,8 @@
      "checked": false,
      "coll": null,
      "item": "0,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       668.6,
@@ -1624,6 +1764,8 @@
      "checked": false,
      "coll": null,
      "item": "1,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       724.6,
@@ -1643,6 +1785,8 @@
      "checked": true,
      "coll": null,
      "item": "2,0 selected",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       780.6,
@@ -1664,6 +1808,8 @@
      "checked": false,
      "coll": null,
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       328.0,
       75.8,
@@ -1683,6 +1829,8 @@
      "checked": false,
      "coll": "3x1 mode 0",
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       191.6,
@@ -1702,6 +1850,8 @@
      "checked": false,
      "coll": null,
      "item": "0,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       191.6,
@@ -1721,6 +1871,8 @@
      "checked": false,
      "coll": null,
      "item": "1,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       247.6,
@@ -1740,6 +1892,8 @@
      "checked": true,
      "coll": null,
      "item": "2,0 selected",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       303.6,
@@ -1759,6 +1913,8 @@
      "checked": false,
      "coll": "3x1 mode 0",
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       430.1,
@@ -1778,6 +1934,8 @@
      "checked": false,
      "coll": null,
      "item": "0,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       430.1,
@@ -1797,6 +1955,8 @@
      "checked": false,
      "coll": null,
      "item": "1,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       486.1,
@@ -1816,6 +1976,8 @@
      "checked": true,
      "coll": null,
      "item": "2,0 selected",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       542.1,
@@ -1835,6 +1997,8 @@
      "checked": false,
      "coll": "3x1 mode 0",
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       668.6,
@@ -1854,6 +2018,8 @@
      "checked": false,
      "coll": null,
      "item": "0,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       668.6,
@@ -1873,6 +2039,8 @@
      "checked": false,
      "coll": null,
      "item": "1,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       724.6,
@@ -1892,6 +2060,8 @@
      "checked": true,
      "coll": null,
      "item": "2,0 selected",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       780.6,
@@ -1936,6 +2106,8 @@
      "checked": false,
      "coll": null,
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       75.8,
@@ -1955,6 +2127,8 @@
      "checked": false,
      "coll": "3x1 mode 0",
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       164.6,
@@ -1974,6 +2148,8 @@
      "checked": true,
      "coll": null,
      "item": "0,0 selected",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       164.6,
@@ -1993,6 +2169,8 @@
      "checked": false,
      "coll": null,
      "item": "1,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       220.6,
@@ -2012,6 +2190,8 @@
      "checked": false,
      "coll": null,
      "item": "2,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       276.6,
@@ -2031,6 +2211,8 @@
      "checked": false,
      "coll": "3x1 mode 0",
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       389.3,
@@ -2050,6 +2232,8 @@
      "checked": true,
      "coll": null,
      "item": "0,0 selected",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       389.3,
@@ -2069,6 +2253,8 @@
      "checked": false,
      "coll": null,
      "item": "1,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       445.3,
@@ -2088,6 +2274,8 @@
      "checked": false,
      "coll": null,
      "item": "2,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       501.3,
@@ -2107,6 +2295,8 @@
      "checked": false,
      "coll": "3x1 mode 0",
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       614.1,
@@ -2126,6 +2316,8 @@
      "checked": false,
      "coll": null,
      "item": "0,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       614.1,
@@ -2145,6 +2337,8 @@
      "checked": true,
      "coll": null,
      "item": "1,0 selected",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       670.1,
@@ -2164,6 +2358,8 @@
      "checked": false,
      "coll": null,
      "item": "2,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       726.1,
@@ -2183,6 +2379,8 @@
      "checked": false,
      "coll": null,
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       838.9,
@@ -2204,6 +2402,8 @@
      "checked": false,
      "coll": null,
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       75.8,
@@ -2223,6 +2423,8 @@
      "checked": false,
      "coll": "3x1 mode 0",
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       171.8,
@@ -2242,6 +2444,8 @@
      "checked": false,
      "coll": null,
      "item": "0,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       171.8,
@@ -2261,6 +2465,8 @@
      "checked": false,
      "coll": null,
      "item": "1,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       227.8,
@@ -2280,6 +2486,8 @@
      "checked": true,
      "coll": null,
      "item": "2,0 selected",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       283.8,
@@ -2299,6 +2507,8 @@
      "checked": false,
      "coll": "3x1 mode 0",
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       400.4,
@@ -2318,6 +2528,8 @@
      "checked": false,
      "coll": null,
      "item": "0,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       400.4,
@@ -2337,6 +2549,8 @@
      "checked": false,
      "coll": null,
      "item": "1,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       456.4,
@@ -2356,6 +2570,8 @@
      "checked": true,
      "coll": null,
      "item": "2,0 selected",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       512.4,
@@ -2375,6 +2591,8 @@
      "checked": false,
      "coll": "3x1 mode 0",
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       629.0,
@@ -2394,6 +2612,8 @@
      "checked": false,
      "coll": null,
      "item": "0,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       629.0,
@@ -2413,6 +2633,8 @@
      "checked": true,
      "coll": null,
      "item": "1,0 selected",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       685.0,
@@ -2432,6 +2654,8 @@
      "checked": false,
      "coll": null,
      "item": "2,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       741.0,
@@ -2451,6 +2675,8 @@
      "checked": false,
      "coll": null,
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       857.5,
@@ -2472,6 +2698,8 @@
      "checked": false,
      "coll": null,
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       326.9,
       75.8,
@@ -2491,6 +2719,8 @@
      "checked": false,
      "coll": "3x1 mode 0",
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       191.6,
@@ -2510,6 +2740,8 @@
      "checked": false,
      "coll": null,
      "item": "0,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       191.6,
@@ -2529,6 +2761,8 @@
      "checked": false,
      "coll": null,
      "item": "1,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       247.6,
@@ -2548,6 +2782,8 @@
      "checked": true,
      "coll": null,
      "item": "2,0 selected",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       303.6,
@@ -2567,6 +2803,8 @@
      "checked": false,
      "coll": "3x1 mode 0",
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       430.1,
@@ -2586,6 +2824,8 @@
      "checked": false,
      "coll": null,
      "item": "0,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       430.1,
@@ -2605,6 +2845,8 @@
      "checked": false,
      "coll": null,
      "item": "1,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       486.1,
@@ -2624,6 +2866,8 @@
      "checked": true,
      "coll": null,
      "item": "2,0 selected",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       542.1,
@@ -2643,6 +2887,8 @@
      "checked": false,
      "coll": "3x1 mode 0",
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       668.6,
@@ -2662,6 +2908,8 @@
      "checked": false,
      "coll": null,
      "item": "0,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       668.6,
@@ -2681,6 +2929,8 @@
      "checked": false,
      "coll": null,
      "item": "1,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       724.6,
@@ -2700,6 +2950,8 @@
      "checked": true,
      "coll": null,
      "item": "2,0 selected",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       780.6,
@@ -2721,6 +2973,8 @@
      "checked": false,
      "coll": null,
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       829.7,
       52.2,
@@ -2740,6 +2994,8 @@
      "checked": false,
      "coll": "3x1 mode 0",
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       75.8,
       168.0,
@@ -2759,6 +3015,8 @@
      "checked": false,
      "coll": null,
      "item": "0,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       75.8,
       168.0,
@@ -2778,6 +3036,8 @@
      "checked": false,
      "coll": null,
      "item": "1,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       75.8,
       224.0,
@@ -2797,6 +3057,8 @@
      "checked": true,
      "coll": null,
      "item": "2,0 selected",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       75.8,
       280.0,
@@ -2818,6 +3080,8 @@
      "checked": false,
      "coll": null,
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       326.9,
       75.8,
@@ -2837,6 +3101,8 @@
      "checked": false,
      "coll": "3x1 mode 0",
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       191.6,
@@ -2856,6 +3122,8 @@
      "checked": false,
      "coll": null,
      "item": "0,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       191.6,
@@ -2875,6 +3143,8 @@
      "checked": false,
      "coll": null,
      "item": "1,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       247.6,
@@ -2894,6 +3164,8 @@
      "checked": true,
      "coll": null,
      "item": "2,0 selected",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       303.6,
@@ -2913,6 +3185,8 @@
      "checked": false,
      "coll": "3x1 mode 0",
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       430.1,
@@ -2932,6 +3206,8 @@
      "checked": false,
      "coll": null,
      "item": "0,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       430.1,
@@ -2951,6 +3227,8 @@
      "checked": false,
      "coll": null,
      "item": "1,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       486.1,
@@ -2970,6 +3248,8 @@
      "checked": true,
      "coll": null,
      "item": "2,0 selected",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       542.1,
@@ -2989,6 +3269,8 @@
      "checked": false,
      "coll": "3x1 mode 0",
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       668.6,
@@ -3008,6 +3290,8 @@
      "checked": false,
      "coll": null,
      "item": "0,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       668.6,
@@ -3027,6 +3311,8 @@
      "checked": false,
      "coll": null,
      "item": "1,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       724.6,
@@ -3046,6 +3332,8 @@
      "checked": true,
      "coll": null,
      "item": "2,0 selected",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       780.6,
@@ -3067,6 +3355,8 @@
      "checked": false,
      "coll": null,
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       326.9,
       75.8,
@@ -3086,6 +3376,8 @@
      "checked": false,
      "coll": "3x1 mode 0",
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       191.6,
@@ -3105,6 +3397,8 @@
      "checked": false,
      "coll": null,
      "item": "0,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       191.6,
@@ -3124,6 +3418,8 @@
      "checked": false,
      "coll": null,
      "item": "1,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       247.6,
@@ -3143,6 +3439,8 @@
      "checked": true,
      "coll": null,
      "item": "2,0 selected",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       303.6,
@@ -3162,6 +3460,8 @@
      "checked": false,
      "coll": "3x1 mode 0",
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       430.1,
@@ -3181,6 +3481,8 @@
      "checked": false,
      "coll": null,
      "item": "0,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       430.1,
@@ -3200,6 +3502,8 @@
      "checked": false,
      "coll": null,
      "item": "1,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       486.1,
@@ -3219,6 +3523,8 @@
      "checked": true,
      "coll": null,
      "item": "2,0 selected",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       542.1,
@@ -3238,6 +3544,8 @@
      "checked": false,
      "coll": "3x1 mode 0",
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       668.6,
@@ -3257,6 +3565,8 @@
      "checked": false,
      "coll": null,
      "item": "0,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       668.6,
@@ -3276,6 +3586,8 @@
      "checked": false,
      "coll": null,
      "item": "1,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       724.6,
@@ -3295,6 +3607,8 @@
      "checked": true,
      "coll": null,
      "item": "2,0 selected",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       780.6,
@@ -3316,6 +3630,8 @@
      "checked": false,
      "coll": null,
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       326.9,
       75.8,
@@ -3335,6 +3651,8 @@
      "checked": false,
      "coll": "3x1 mode 0",
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       191.6,
@@ -3354,6 +3672,8 @@
      "checked": false,
      "coll": null,
      "item": "0,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       191.6,
@@ -3373,6 +3693,8 @@
      "checked": false,
      "coll": null,
      "item": "1,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       247.6,
@@ -3392,6 +3714,8 @@
      "checked": true,
      "coll": null,
      "item": "2,0 selected",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       303.6,
@@ -3411,6 +3735,8 @@
      "checked": false,
      "coll": "3x1 mode 0",
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       430.1,
@@ -3430,6 +3756,8 @@
      "checked": false,
      "coll": null,
      "item": "0,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       430.1,
@@ -3449,6 +3777,8 @@
      "checked": false,
      "coll": null,
      "item": "1,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       486.1,
@@ -3468,6 +3798,8 @@
      "checked": true,
      "coll": null,
      "item": "2,0 selected",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       542.1,
@@ -3487,6 +3819,8 @@
      "checked": false,
      "coll": "3x1 mode 0",
      "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       668.6,
@@ -3506,6 +3840,8 @@
      "checked": false,
      "coll": null,
      "item": "0,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       668.6,
@@ -3525,6 +3861,8 @@
      "checked": false,
      "coll": null,
      "item": "1,0",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       724.6,
@@ -3544,6 +3882,8 @@
      "checked": true,
      "coll": null,
      "item": "2,0 selected",
+     "scrollForward": false,
+     "scrollBackward": false,
      "box_dp": [
       24.0,
       780.6,
@@ -3574,6 +3914,14 @@
     }
    }
   }
+ },
+ "extra": {
+  "compose": {},
+  "rust": {}
+ },
+ "measures": {
+  "compose": {},
+  "rust": {}
  },
  "ab": {
   "inicio": {

@@ -18,6 +18,8 @@ el uso con personas expuestas.
 | Fuzzing del clasificador de paquetes | 60 s, 10,5 M entradas, sin fallos | `cargo +nightly fuzz run classify` |
 | Tor real desde el host (`tor_live`) | arranque 30 s; todos los sockets por `protect()`; con `protect=false` no arranca | `cargo test -- --ignored tor_live` |
 | Detector de fugas | 8/8 | `python3 -I tests/lab/test_leakcheck.py` |
+| Interfaz en Rust (Parte II): núcleo `unbound-ui`, motor de colocación contra Compose (3.183 casos del oráculo, 177 pruebas portadas de androidx), puente JNI, apps UI-1 y APP-1 a APP-3 (lista de 10 000 pares) | todas pasan; ver `docs/RUST-NATIVO.md` | `cd rust && cargo test -p unbound-ui -p unbound-ui-layout -p unbound-ui-android -p unbound-app-counter -p unbound-app-settings -p unbound-app-appearance -p unbound-app-peers` |
+| Anfitrión Java de la interfaz, textos de estado y formato de estado compartidos con Rust | todas pasan | `cd apps && ./gradlew :uihost:testDebugUnitTest :common:testDebugUnitTest :ui-settings:testDebugUnitTest` |
 
 ## 2. Emulador (Android 15, `google_apis` arm64, Android Emulator 37.2, Mac Apple Silicon)
 
@@ -34,6 +36,8 @@ propietario del dispositivo y VPN permanente con bloqueo, igual que la ROM la im
 | VPN WireGuard contra servidor de laboratorio (Docker): paquete firmado importado, `CONNECTING → VERIFYING → READY_VPN`, sonda | **PASS**, 0 fugas; 356 paquetes solo a `10.0.2.2:51820/udp`; 13 ICMP «puerto inalcanzable» del núcleo sobre ese flujo, clasificados aparte | `out/sessions/VPN-*` |
 | MESH-01 A → B → C (simulador de enlaces, nunca A–C) | **PASS**: `RELAY_ACCEPTED` en A, B conserva el sobre tras reiniciar, C recibe una sola vez, `DELIVERED` en A por el recibo vía B, 0 tramas A–C | `out/mesh/<fecha>/` |
 | UnboundMesh de distribución sin `INTERNET` | verificado (`aapt2 dump permissions`) | |
+| NET-05 puentes obfs4 tras el arreglo de la muestra de guardas de Arti (§ puentes): puentes reales, puentes inalcanzables y de nuevo reales en el mismo dispositivo | **PASS** las tres: reales 2.762 paquetes, `READY_TOR`, 0 fugas; inalcanzables (192.0.2.11–14) 656 paquetes, solo SYN a esos cuatro puentes, `BLOCKED bootstrap-timeout`, 0 fugas; reales otra vez 3.045 paquetes, `READY_TOR`, 0 fugas (antes del arreglo Arti seguía usando la muestra vieja) | capturas del ensayo de puentes en `tests/lab/out/` |
+| Pantalla de estado (Java y Rust) ante la muerte del servicio de túnel | **PASS**: «Sin verificar» y reconexión con época nueva; ningún aviso atrasado devuelve «Protegido» (`tests/ui/e2e_status.py`) | `tests/ui/results/e2e-status-*` |
 
 Las evidencias (`tests/lab/out/`) no se suben al repositorio: contienen capturas.
 
@@ -66,7 +70,7 @@ OS validación de red propia o desactivada, DNS privado desactivado y hora sin N
 |---|---|
 | Productos GSI (`unbound_gsi_arm64`, `_lite`, `unbound_gsi_arm_lite`) y Pixel vía el parche de `build/make` | Escritos; el parche aplica limpio sobre 17-qpr2 y `apply.sh` es idempotente. Sin compilar ni arrancar. La GSI de 32 bits es experimental (`hardened_malloc` solo admite 64 bits). |
 | Motor `armeabi-v7a` | Compilado (ELF32 ARM, 8 símbolos JNI); **no ejecutado**: Apple Silicon no ejecuta ARM de 32 bits, hace falta un teléfono. |
-| Compilación de la ROM (`m`), Cuttlefish, imagen del emulador | **No ejecutada.** Requiere host Linux x86_64 (COMPILACION.md). El parche de `Vpn.java` aplica limpio sobre GrapheneOS 17-qpr2 (`git apply --check`); `Android.bp`/makefiles no se han pasado por Soong. |
+| Compilación de la ROM (`m`), Cuttlefish, imagen del emulador | **En curso** en WSL2 (Ubuntu 24.04, portátil i5-1235U, 16 GB): fuentes sincronizadas, parches aplicados, `unbound_sdk_phone64_arm64-cur-userdebug` compilando. Una actualización de Windows reinició el equipo a mitad; se borraron las salidas a medio escribir y se relanzó. Aún no arrancada. El parche de `Vpn.java` aplica limpio sobre GrapheneOS 17-qpr2 (`git apply --check`); `Android.bp`/makefiles no se han pasado por Soong. |
 | SELinux propio (`products/sepolicy`) | Escrito, desactivado por defecto, sin validar. |
 | OTA, firma de distribución, claves propias | Sin hacer (§7). |
 | NET-02 a NET-08 por separado (muerte del proceso, cambio de red, cambio de modo sin hueco, generaciones en dispositivo) | Cubiertos por pruebas unitarias y del motor; falta ejecutarlos como ensayos capturados en el emulador. |

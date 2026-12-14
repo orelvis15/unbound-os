@@ -31,16 +31,20 @@ class Run:
         self.dev, self.v, self.density = dev, v, density
         self.checks: list[tuple[str, bool, str]] = []
         self.snapshots: dict[str, dict] = {}
+        # Instantáneas que no se comparan entre variantes (p. ej. tras un
+        # lanzamiento, cuya distancia depende del ritmo de los eventos).
+        self.extra: dict[str, dict] = {}
+        self.measures: dict[str, list[float]] = {}
 
     def check(self, name: str, ok: bool, detail: str = "") -> None:
         self.checks.append((name, bool(ok), detail))
         mark = "ok   " if ok else "FALLA"
         print(f"  [{self.v.name}] {mark} {name} {detail}")
 
-    def snap(self, step: str) -> dict:
+    def snap(self, step: str, compare: bool = True) -> dict:
         nodes = self.dev.dump()
         s = tagged(nodes, self.density)
-        self.snapshots[step] = s
+        (self.snapshots if compare else self.extra)[step] = s
         return s
 
     def center(self, s: dict, tag: str) -> tuple[int, int]:
@@ -248,7 +252,204 @@ def appearance_script(r: Run) -> None:
                                          "checked": False, "coll": None, "item": None, "box_dp": [0, 0, 0, 0]}}
 
 
-SCRIPTS = {"counter": counter_script, "appearance": appearance_script}
+# APP-3: filas de 72 dp (PeerRow de la referencia).
+ROW_DP = 72
+
+
+def peer_rows(s: dict) -> list[str]:
+    """Filas visibles de la lista, de arriba abajo."""
+    rows = [(n["box_dp"][1], t) for t, n in s.items() if t.startswith("peer-")]
+    return [t for _, t in sorted(rows)]
+
+
+def list_position(r: Run, s: dict) -> tuple[str, int]:
+    """Primera fila visible y cuánto de ella queda por encima de la lista (px).
+
+    Sale del borde inferior de la primera fila, el único que ninguna variante
+    recorta: las vistas recortan la caja por arriba con la lista
+    (getBoundsOnScreen) y Compose no (los límites de una fila de LazyColumn no
+    se recortan con el clip de la lista; solo con lo que la tapa).
+    """
+    rows = peer_rows(s)
+    if not rows or "peers" not in s:
+        return ("", -1)
+    top = s["peers"]["box_dp"][1]
+    _, y, _, h = s[rows[0]]["box_dp"]
+    return rows[0], round((ROW_DP - (y + h - top)) * r.density)
+
+
+def only_whole_rows(s: dict) -> dict:
+    """Quita de la comparación las filas cortadas por los bordes de la lista.
+
+    Compose calcula qué parte de cada nodo se ve restando lo que tienen
+    encima (getAllUncoveredSemanticsNodesToIntObjectMap) con los límites sin
+    recortar de las filas: una fila medio oculta bajo la cabecera publica solo
+    los textos de su parte inferior y recorta las cajas de la cabecera. Las
+    vistas publican la fila entera recortada por la lista. Lo que TalkBack lee
+    al enfocar una fila completa es igual; las filas cortadas se miden aparte.
+    """
+    lst = s.get("peers")
+    if not lst:
+        return s
+    top, bottom = lst["box_dp"][1], lst["box_dp"][1] + lst["box_dp"][3]
+    for t in [t for t in s if t.startswith("peer-")]:
+        _, y, _, h = s[t]["box_dp"]
+        if y < top - 0.05 or y + h > bottom + 0.05 or h < ROW_DP - 0.05:
+            del s[t]
+    lst["text"] = None
+    return s
+
+
+def peers_script(r: Run) -> None:
+    """APP-3: lista perezosa de 10 000 pares (Parte II §26)."""
+    d, v = r.dev, r.v
+    d.sh(f"pm clear {v.package}")
+    d.rotate(0)
+    row_px = round(ROW_DP * r.density)
+    slop = d.touch_slop_px()
+
+    last_pos: dict[str, tuple[str, int]] = {}
+
+    def snap(step: str) -> dict:
+        raw = r.snap(step)
+        last_pos[step] = list_position(r, raw)
+        r.extra[f"{step}-filas"] = {"rows": {"text": " ".join(peer_rows(raw))}}
+        return only_whole_rows(raw)
+
+    st = d.start(v)
+    r.check("arranca", st.get("Status") == "ok", f"TotalTime={st.get('TotalTime')} ms")
+    d.wait_idle(1.5)
+    s = snap("inicio")
+    lst = s.get("peers", {})
+    r.check("lista anunciada como colección de 10 000", (lst.get("coll") or "").startswith("10000x1"), str(lst.get("coll")))
+    r.check("al principio solo se puede avanzar", lst.get("scrollForward") and not lst.get("scrollBackward"))
+    r.check("empieza arriba", last_pos["inicio"] == ("peer-0", 0), str(last_pos["inicio"]))
+    r.check("fila leída como un todo", s.get("peer-0", {}).get("text") == "AA Ana Acosta ¿Nos vemos mañana? 00:00 1",
+            repr(s.get("peer-0", {}).get("text")))
+    published = r.extra["inicio-filas"]["rows"]["text"].split()
+    r.check("solo se publican las filas que se ven", 10 <= len(published) <= 12, str(len(published)))
+    lx, ly, lw, lh = lst["box_dp"]
+    x = round((lx + lw / 2) * r.density)
+    viewport = round(lh * r.density)
+
+    def expect(name: str, step: str, scrolled: int, order: list[int] | None = None) -> dict:
+        s = snap(step)
+        idx, off = divmod(scrolled, row_px)
+        ids = order or list(range(10000))
+        want = (f"peer-{ids[idx]}", off)
+        got = last_pos[step]
+        r.check(name, got == want, f"{got} esperado {want}")
+        return s
+
+    # Arrastre lento: se desplaza lo arrastrado menos la pendiente, sin lanzamiento.
+    y0 = round((ly + lh) * r.density) - 300
+    d.drag_without_fling(x, [y0, y0 - 300, y0 - 600, y0 - 900, y0 - 1000])
+    time.sleep(1.0)
+    pos = 1000 - slop
+    s = expect("arrastre: lo arrastrado menos la pendiente táctil", "arrastre", pos)
+    r.check("tras arrastrar se puede retroceder", s["peers"].get("scrollBackward"))
+
+    # Accesibilidad (TalkBack): una página adelante y atrás.
+    r.check("ACTION_SCROLL_FORWARD", d.a11y_action("peers", "scrollForward"))
+    time.sleep(1.5)
+    expect("adelante: una página (el alto visible)", "a11y-adelante", pos + viewport)
+    r.check("ACTION_SCROLL_BACKWARD", d.a11y_action("peers", "scrollBackward"))
+    time.sleep(1.5)
+    expect("atrás: una página", "a11y-atrás", pos)
+    r.check("ACTION_SCROLL_BACKWARD hasta el principio", d.a11y_action("peers", "scrollBackward"))
+    time.sleep(1.5)
+    s = expect("atrás se detiene en el principio", "a11y-principio", 0)
+    r.check("en el principio no se ofrece retroceder", not s["peers"].get("scrollBackward"))
+
+    # Llega un mensaje: el par sube al principio, pero la lista sigue anclada
+    # a la clave de la primera fila visible (LazyListState).
+    before = peer_rows(s)
+    # R-01: con un lector de pantalla, el foco de accesibilidad sigue en la
+    # misma fila (la misma clave) aunque se inserte otra encima.
+    with d.screen_reader(explore=True):
+        r.check("foco de accesibilidad en una fila", d.a11y_action("peer-2", "focus"))
+        time.sleep(0.8)
+        r.check("ACTION_CLICK en «Mensaje»", d.a11y_click("arrive"))
+        time.sleep(1.2)
+        focused = [n.get("res") for n in d.dump() if n.get("a11yFocused")]
+        r.check("R-01: el foco sigue en su fila tras insertar encima", focused == ["peer-2"], str(focused))
+        d.a11y_action("peer-2", "clearFocus")
+    s = snap("mensaje")
+    r.check("insertar arriba no mueve lo que se ve", peer_rows(s) == before, str(peer_rows(s)[:3]))
+    r.check("la fila nueva queda encima, fuera de la vista", "peer-5003" not in s and s["peers"].get("scrollBackward"))
+
+    d.tap(*r.center(s, "peer-5"))
+    time.sleep(1.0)
+    s = snap("leído")
+    r.check("tocar una fila marca el par como leído", s.get("peer-5", {}).get("text") == "FA Fidel Acosta Ya llegué 03:05",
+            repr(s.get("peer-5", {}).get("text")))
+
+    r.check("ACTION_SCROLL_BACKWARD descubre la fila nueva", d.a11y_action("peers", "scrollBackward"))
+    time.sleep(1.5)
+    order = [5003] + [i for i in range(10000) if i != 5003]
+    s = expect("la fila nueva está arriba", "nueva-arriba", 0, order)
+
+    d.tap(*r.center(s, "add"))
+    time.sleep(1.0)
+    s = snap("nuevo")
+    r.check("un par nuevo arriba tampoco mueve la vista", last_pos["nuevo"] == ("peer-5003", 0) and "peer-10000" not in s,
+            str(last_pos["nuevo"]))
+    order = [10000] + order
+
+    d.drag_without_fling(x, [y0, y0 - 300, y0 - 600, y0 - 900, y0 - 1000])
+    time.sleep(1.0)
+    pos = row_px + 1000 - slop
+    expect("segundo arrastre", "arrastre-2", pos, order)
+
+    # Rotación y muerte del proceso: la lista vuelve a la misma fila.
+    d.rotate(1)
+    time.sleep(2.5)
+    expect("horizontal: misma primera fila", "horizontal", pos, order)
+    d.rotate(0)
+    time.sleep(2.5)
+    expect("vertical: misma primera fila", "vertical", pos, order)
+    d.sh("input keyevent KEYCODE_HOME")
+    time.sleep(1.5)
+    r.check("proceso muerto en segundo plano", d.kill_background(v.package))
+    d.start(v)
+    d.wait_idle(1.5)
+    s = expect("tras la muerte del proceso: misma primera fila", "recuperado", pos, order)
+    r.check("el par leído sigue leído", s.get("peer-5", {}).get("text") == "FA Fidel Acosta Ya llegué 03:05",
+            repr(s.get("peer-5", {}).get("text")))
+    for _ in range(3):
+        d.a11y_action("peers", "scrollBackward")
+        time.sleep(1.2)
+    s = snap("recuperado-arriba")
+    r.check("las inserciones sobreviven", last_pos["recuperado-arriba"] == ("peer-10000", 0), str(last_pos["recuperado-arriba"]))
+    # name(id) de la referencia: los pares nuevos se numeran desde 1.
+    r.check("el par nuevo se llama «Par nuevo 1»", s.get("peer-10000", {}).get("text") == "PN Par nuevo 1 ¿Qué tal todo? 22:40",
+            repr(s.get("peer-10000", {}).get("text")))
+
+    # Lanzamientos: la distancia se mide y se compara entre variantes.
+    flings = []
+    for _ in range(3):
+        a0 = r.snap("antes-lanzamiento", compare=False)
+        p0 = list_position(r, a0)
+        d.swipe(x, y0, y0 - 1000, 120)
+        time.sleep(4.0)
+        a1 = r.snap("tras-lanzamiento", compare=False)
+        p1 = list_position(r, a1)
+        i0, i1 = order.index(int(p0[0][5:])), order.index(int(p1[0][5:]))
+        flings.append((i1 * row_px + p1[1]) - (i0 * row_px + p0[1]))
+    r.measures["fling_px"] = flings
+    r.check("lanzamiento: sigue tras soltar el dedo", all(f > 1000 for f in flings), str(flings))
+
+    # Cierre forzado: ninguna de las dos guarda la lista en disco.
+    d.sh(f"am force-stop {v.package}")
+    time.sleep(0.5)
+    d.start(v)
+    d.wait_idle(1.5)
+    s = snap("reabierto")
+    r.check("reabierta desde cero", last_pos["reabierto"] == ("peer-0", 0) and not s["peers"].get("scrollBackward"),
+            str(last_pos["reabierto"]))
+
+
+SCRIPTS = {"counter": counter_script, "appearance": appearance_script, "peers": peers_script}
 
 
 def main() -> int:
@@ -287,6 +488,8 @@ def main() -> int:
         "when": dt.datetime.now().isoformat(timespec="seconds"),
         "checks": {n: [{"name": c[0], "ok": c[1], "detail": c[2]} for c in r.checks] for n, r in runs.items()},
         "snapshots": {n: r.snapshots for n, r in runs.items()},
+        "extra": {n: r.extra for n, r in runs.items()},
+        "measures": {n: r.measures for n, r in runs.items()},
     }
     if "compose" in runs and "rust" in runs:
         diffs = {}
@@ -297,6 +500,14 @@ def main() -> int:
                 for b in beh:
                     failures.append(("A/B", (f"{step}: {b}", False, "")))
         report["ab"] = diffs
+        fa, fb = runs["compose"].measures.get("fling_px"), runs["rust"].measures.get("fling_px")
+        if fa and fb:
+            ma, mb = sorted(fa)[len(fa) // 2], sorted(fb)[len(fb) // 2]
+            rel = abs(mb - ma) / ma
+            print(f"== lanzamiento: A {fa} px, B {fb} px; medianas {ma} / {mb} ({rel:.1%})")
+            report["fling"] = {"compose": fa, "rust": fb, "relative": rel}
+            if rel > 0.15:
+                failures.append(("A/B", (f"lanzamiento: B recorre {rel:.1%} distinto de A", False, "")))
         print("== A/B")
         for step, dd in diffs.items():
             for b in dd["behaviour"]:

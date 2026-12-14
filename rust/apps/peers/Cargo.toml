@@ -1,0 +1,14 @@
+[package]
+name = "unbound-app-peers"
+description = "APP-3: lista de pares y conversaciones (10 000 filas sintéticas)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+unbound-ui = { path = "../../ui/core" }
+unbound-ui-android = { path = "../../ui/android" }

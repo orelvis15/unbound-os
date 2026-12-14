@@ -319,6 +319,20 @@ impl<M: Clone + 'static> lay::LazyLists for Pass<'_, M> {
             e.consumed += s.consumed;
             e.measures += 1;
             e.pending = 0.0;
+            // Si el estado solo movió lo ya medido (el atajo de Compose sin
+            // volver a medir), los subárboles se miden igual en esta pasada
+            // para colocarlos: es reutilizar sus `Placeable`. Un elemento que
+            // cambió de tamaño entre medias habría pedido medir la lista.
+            if !replay(e, &p, &mut src)? {
+                let l = e
+                    .state
+                    .measure(count, &p, &mut src)
+                    .map_err(|x| list_error(key, x))?;
+                if let Some(r) = l.missing.clone() {
+                    return Ok(lay::LazyOutcome::Missing(r));
+                }
+                e.measures += 1;
+            }
         } else if !e.measured
             || e.requested
             || !same_inputs

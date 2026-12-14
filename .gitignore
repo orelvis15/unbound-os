@@ -52,3 +52,6 @@ apps/mesh/src/main/jniLibs/
 net/policy/fuzz/target/
 net/policy/fuzz/corpus/
 net/policy/fuzz/artifacts/
+
+# Python
+__pycache__/

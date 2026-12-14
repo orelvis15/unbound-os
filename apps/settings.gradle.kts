@@ -26,6 +26,7 @@ include(":uihost")
 include(":ui-counter")
 include(":ui-settings")
 include(":ui-appearance")
+include(":ui-peers")
 // Aplicaciones del sistema.
 include(":tunnel")
 include(":settings")

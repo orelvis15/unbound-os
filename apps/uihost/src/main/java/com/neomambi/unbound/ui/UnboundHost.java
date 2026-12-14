@@ -334,16 +334,26 @@ public final class UnboundHost implements Commands.Sink {
             l.setInfo(NativeUi.listInfo(handle, l.nodeId));
         }
         r.measureChildrenExactly();
-        // La colocación pudo descartar elementos que salieron de la vista:
-        // ese lote se aplica después de esta pasada.
-        if (!lazyLists.isEmpty()) {
-            byte[] trimmed = NativeUi.take(handle);
-            if (trimmed != null) {
-                r.post(() -> run(trimmed));
-            }
+        // La colocación pudo descartar elementos que salieron de la vista. Ese
+        // lote se lee después de esta pasada y no ahora: así todos los lotes
+        // se aplican en el orden en que los produjo Rust (uno atrasado
+        // reordenaría la lista con hijos que ya no son los suyos).
+        if (!lazyLists.isEmpty() && !lazyTakePosted) {
+            lazyTakePosted = true;
+            r.post(takeLazy);
         }
         return pack(View.resolveSize(out[0] + ph, widthSpec), View.resolveSize(out[1] + pv, heightSpec));
     }
+
+    private boolean lazyTakePosted;
+
+    /** Aplica lo pendiente tras una colocación (descartes de las listas). */
+    private final Runnable takeLazy = () -> {
+        lazyTakePosted = false;
+        if (handle != 0 && !measuring) {
+            run(NativeUi.take(handle));
+        }
+    };
 
     /** Marca para medir y colocar de nuevo al padre de {@code v} y a sus antecesores. */
     private void forceLayoutUp(View v) {
