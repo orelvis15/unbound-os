@@ -1,0 +1,27 @@
+# Espacio de trabajo de Unbound OS en Rust fuera del motor de red (Parte II,
+# docs/RUST-NATIVO.md). El motor de red sigue en net/.
+#
+# - mesh: protocolo de malla (sustituye a apps/meshcore, Java).
+# - ui/layout: medida y colocación con la semántica de Compose foundation-layout.
+# - ui/core: unbound-ui, árbol declarativo, estado, reconciliación y semántica.
+# - ui/android: frontera JNI con el adaptador Java fijo (apps/uihost).
+# - apps/*: aplicaciones escritas en Rust (bibliotecas cdylib por app).
+[workspace]
+resolver = "3"
+members = ["mesh", "ui/layout", "ui/core", "ui/android", "apps/counter", "apps/settings"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+publish = false
+
+[profile.release]
+# Igual que net/: tamaño antes que velocidad; el .so viaja en cada APK.
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+# La frontera JNI atrapa pánicos con catch_unwind.
+panic = "unwind"
+debug = false
+strip = "symbols"

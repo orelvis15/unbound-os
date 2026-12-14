@@ -1,0 +1,12 @@
+[package]
+name = "unbound-app-settings"
+description = "APP-1: pantalla de estado de Unbound en solo lectura"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]

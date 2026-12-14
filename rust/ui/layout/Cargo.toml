@@ -1,0 +1,10 @@
+[package]
+name = "unbound-ui-layout"
+description = "Medida y colocación con la semántica de Jetpack Compose foundation-layout"
+license = "Apache-2.0"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]

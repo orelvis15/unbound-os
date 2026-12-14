@@ -1,0 +1,12 @@
+[package]
+name = "unbound-app-counter"
+description = "UI-1: contador con ventana real, accesible y que sobrevive a la rotación"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]

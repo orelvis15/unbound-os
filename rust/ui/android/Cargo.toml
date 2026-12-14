@@ -1,0 +1,9 @@
+[package]
+name = "unbound-ui-android"
+description = "Frontera JNI entre unbound-ui y el adaptador Android fijo (apps/uihost)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
