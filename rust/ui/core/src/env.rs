@@ -21,6 +21,8 @@ pub struct Env {
     pub system_dark: bool,
     /// Escala de fuente del sistema (`Configuration.fontScale`).
     pub system_font_scale: f32,
+    /// Nivel de API de Android (`Build.VERSION.SDK_INT`); 0 si no se sabe.
+    pub sdk_int: u32,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]

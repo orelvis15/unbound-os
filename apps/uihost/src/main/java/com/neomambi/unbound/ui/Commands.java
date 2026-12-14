@@ -214,6 +214,7 @@ public final class Commands {
         public static final int IMAGE = 20;
         public static final int LONG_CLICKABLE = 21;
         public static final int LONG_CLICK_LABEL = 22;
+        public static final int MONOSPACE = 23;
 
         /** {@code ButtonStyle}: {@code Button} relleno. */
         public static final int BUTTON_FILLED = 0;
@@ -261,6 +262,8 @@ public final class Commands {
         public boolean longClickable;
         /** Nombre de la acción de pulsación larga ({@code onLongClickLabel}). */
         public String longClickLabel;
+        /** Fuente monoespaciada ({@code FontFamily.Monospace}). */
+        public boolean monospace;
 
         public boolean has(int tag) {
             return (mask & (1 << tag)) != 0;
@@ -482,6 +485,7 @@ public final class Commands {
                     case Props.IMAGE -> p.image = optString();
                     case Props.LONG_CLICKABLE -> p.longClickable = bool();
                     case Props.LONG_CLICK_LABEL -> p.longClickLabel = optString();
+                    case Props.MONOSPACE -> p.monospace = bool();
                     case Props.KEYBOARD -> {
                         p.keyboard = i32();
                         if ((p.keyboard >>> 11) != 0 || Keyboard.type(p.keyboard) < 1 || Keyboard.type(p.keyboard) > 9) {

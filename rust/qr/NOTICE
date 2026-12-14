@@ -1,0 +1,33 @@
+unbound-qr
+Copyright 2026 The Unbound OS Authors
+
+Este crate es un port a Rust del codificador QR de ZXing ("Zebra Crossing"),
+distribuido bajo la licencia Apache 2.0:
+
+  Copyright 2007-2024 ZXing authors
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+
+Versión de referencia: com.google.zxing:core:3.5.4 (Maven Central).
+
+Archivos de origen portados (core/src/main/java/com/google/zxing/):
+
+  qrcode/encoder/Encoder.java, BlockPair.java, MatrixUtil.java,
+  MaskUtil.java, ByteMatrix.java, QRCode.java
+  qrcode/QRCodeWriter.java (zona de silencio)
+  qrcode/decoder/Version.java, Mode.java, ErrorCorrectionLevel.java
+  common/BitArray.java
+  common/reedsolomon/GenericGF.java, GenericGFPoly.java,
+  ReedSolomonEncoder.java
+
+Cada archivo de src/ indica en su cabecera de qué archivos de ZXing procede.

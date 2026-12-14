@@ -19,6 +19,12 @@ final class BuiltinActions {
      * {@code LocalSoftwareKeyboardController.hide()} en Compose.
      */
     static final String CLEAR_FOCUS = "unbound.focus.clear";
+    /**
+     * Texto del portapapeles ({@code getPrimaryClip().getItemAt(0).getText()}):
+     * responde {@code 1 utf8} si hay texto y {@code 0} si no. Android 10 o
+     * posterior solo lo da a la app que tiene el foco.
+     */
+    static final String CLIPBOARD_READ = "unbound.clipboard.read";
 
     private BuiltinActions() {}
 
@@ -59,10 +65,33 @@ final class BuiltinActions {
             }
             reply.ok(new byte[0]);
         });
+        all.put(CLIPBOARD_READ, (activity, args, reply) -> {
+            ClipboardManager cm = activity.getSystemService(ClipboardManager.class);
+            if (args.length != 0 || cm == null) {
+                reply.unavailable();
+                return;
+            }
+            ClipData clip = cm.hasPrimaryClip() ? cm.getPrimaryClip() : null;
+            CharSequence t = clip != null && clip.getItemCount() > 0 ? clip.getItemAt(0).getText() : null;
+            reply.ok(clipboardText(t));
+        });
         all.put(Documents.OPEN, Documents.openAction());
+        all.put(Permissions.REQUEST, Permissions.requestAction());
         // Las de la app pueden sustituir a las genéricas.
         all.putAll(app);
         return all;
+    }
+
+    /** Respuesta de {@link #CLIPBOARD_READ}: {@code 1 utf8} o {@code 0}. */
+    static byte[] clipboardText(CharSequence t) {
+        if (t == null) {
+            return new byte[] {0};
+        }
+        byte[] b = t.toString().getBytes(StandardCharsets.UTF_8);
+        byte[] out = new byte[1 + b.length];
+        out[0] = 1;
+        System.arraycopy(b, 0, out, 1, b.length);
+        return out;
     }
 
     /**

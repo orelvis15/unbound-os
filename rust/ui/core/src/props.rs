@@ -613,6 +613,8 @@ pub struct Props {
     /// Nombre de la acción de pulsación larga para accesibilidad
     /// (`onLongClickLabel`).
     pub long_click_label: Option<String>,
+    /// Texto con fuente monoespaciada (`fontFamily = FontFamily.Monospace`).
+    pub monospace: bool,
 }
 
 impl Default for Props {
@@ -640,6 +642,7 @@ impl Default for Props {
             image: None,
             long_clickable: false,
             long_click_label: None,
+            monospace: false,
         }
     }
 }
@@ -669,6 +672,7 @@ pub enum Prop {
     Image(Option<String>),
     LongClickable(bool),
     LongClickLabel(Option<String>),
+    Monospace(bool),
 }
 
 impl Props {
@@ -745,6 +749,9 @@ impl Props {
         }
         if self.long_click_label != old.long_click_label {
             out.push(Prop::LongClickLabel(self.long_click_label.clone()));
+        }
+        if self.monospace != old.monospace {
+            out.push(Prop::Monospace(self.monospace));
         }
         out
     }

@@ -926,6 +926,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "unbound-qr"
+version = "0.1.0"
+
+[[package]]
 name = "unbound-ui"
 version = "0.1.0"
 

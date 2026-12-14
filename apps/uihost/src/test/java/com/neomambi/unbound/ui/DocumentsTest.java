@@ -18,6 +18,15 @@ public class DocumentsTest {
         assertEquals(-1, Documents.decodeOpen(new byte[] {1, -1, -1, -1, -1}));
     }
 
+    /** Mismos bytes que {@code open_document_of} en rust/ui/core. */
+    @Test
+    public void openMayNameAMimeType() {
+        byte[] args = {1, 0, 0, 0, 2, 'i', 'm', 'a', 'g', 'e', '/', '*'};
+        assertEquals(32 << 20, Documents.decodeOpen(args));
+        assertEquals("image/*", Documents.decodeType(args));
+        assertEquals("*/*", Documents.decodeType(new byte[] {1, 0, 0, 1, 0}));
+    }
+
     @Test
     public void readsUpToTheLimitAndNoMore() throws IOException {
         byte[] data = new byte[20000];

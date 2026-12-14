@@ -28,6 +28,9 @@ impl<M> DialogButton<M> {
     }
 }
 
+/// Contenido propio del hueco `text` de un [`AlertDialog`].
+type Slot<M> = Box<dyn FnOnce(&mut Ui<M>)>;
+
 /// `AlertDialog(onDismissRequest, confirmButton, dismissButton, title, text)`.
 pub struct AlertDialog<M> {
     on_dismiss: M,
@@ -35,6 +38,7 @@ pub struct AlertDialog<M> {
     dismiss: Option<DialogButton<M>>,
     title: Option<String>,
     text: Option<String>,
+    content: Option<Slot<M>>,
     title_tag: Option<String>,
     text_tag: Option<String>,
 }
@@ -48,6 +52,7 @@ impl<M> AlertDialog<M> {
             dismiss: None,
             title: None,
             text: None,
+            content: None,
             title_tag: None,
             text_tag: None,
         }
@@ -74,6 +79,16 @@ impl<M> AlertDialog<M> {
         self.text = Some(t.into());
         self
     }
+
+    /// Contenido propio en el hueco `text` (`text = { Column { … } }` de
+    /// Compose), en lugar de [`AlertDialog::text`]: misma caja, con
+    /// `weight(1, fill = false)` y 24 dp por debajo. Como aquí no hay
+    /// `LocalContentColor` ni `LocalTextStyle`, cada texto del contenido debe
+    /// llevar su estilo (`bodyMedium`) y su color (`onSurfaceVariant`).
+    pub fn content(mut self, f: impl FnOnce(&mut Ui<M>) + 'static) -> Self {
+        self.content = Some(Box::new(f));
+        self
+    }
 }
 
 // AlertDialog.kt (material3 1.4.0).
@@ -98,6 +113,7 @@ impl<M: Clone + 'static> Ui<M> {
             dismiss,
             title,
             text,
+            content,
             title_tag,
             text_tag,
         } = d;
@@ -121,7 +137,14 @@ impl<M: Clone + 'static> Ui<M> {
                                     .align_h(Horizontal::Start),
                             );
                         }
-                        if let Some(t) = text {
+                        if let Some(f) = content {
+                            ui.boxed("text", f).modifier(
+                                Modifier::new()
+                                    .weight_no_fill(1.0)
+                                    .padding_each(0.0, 0.0, 0.0, TEXT_PADDING_BOTTOM)
+                                    .align_h(Horizontal::Start),
+                            );
+                        } else if let Some(t) = text {
                             ui.boxed("text", |ui| {
                                 let n = ui
                                     .text("text", t)

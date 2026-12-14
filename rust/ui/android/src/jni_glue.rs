@@ -126,8 +126,9 @@ fn read_bytes(env: &Env<'_>, a: &JByteArray<'_>) -> Option<Vec<u8>> {
     }
 }
 
-/// Entorno del dispositivo que codifica `UnboundHost.envBytes()`:
-/// `1 oscuro:u8 carpeta:cadena idioma:cadena`, cadenas `n:u32 utf8[n]`.
+/// Entorno del dispositivo que codifica `UnboundHost.deviceBytes()`:
+/// `1 oscuro:u8 carpeta:cadena idioma:cadena [api:u32]`, cadenas `n:u32
+/// utf8[n]`. El nivel de API va al final: sin él queda en 0.
 pub fn decode_env(b: &[u8], font_scale: f32) -> unbound_ui::Env {
     fn string(b: &[u8], i: &mut usize) -> Option<String> {
         let n = u32::from_le_bytes(b.get(*i..*i + 4)?.try_into().ok()?) as usize;
@@ -150,6 +151,9 @@ pub fn decode_env(b: &[u8], font_scale: f32) -> unbound_ui::Env {
         e.files_dir = (!dir.is_empty()).then(|| dir.into());
         if let Some(locale) = string(b, &mut i) {
             e.locale = locale;
+            if let Some(api) = b.get(i..i + 4) {
+                e.sdk_int = u32::from_le_bytes(api.try_into().expect("4 bytes"));
+            }
         }
     }
     e
@@ -640,6 +644,10 @@ mod env_tests {
         );
         assert_eq!(e.locale, "es-ES");
         assert_eq!(e.system_font_scale, 1.3);
+        assert_eq!(e.sdk_int, 0, "sin nivel de API");
+        let mut with_api = b.clone();
+        with_api.extend_from_slice(&35u32.to_le_bytes());
+        assert_eq!(decode_env(&with_api, 1.0).sdk_int, 35);
         let e = decode_env(&[9, 9, 9], 1.0);
         assert_eq!(e.files_dir, None);
         assert!(!e.system_dark);

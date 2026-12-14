@@ -56,6 +56,8 @@ public final class UnboundHost implements Commands.Sink {
         float cornerRadius;
         String text = "";
         int style = Theme.BODY;
+        /** Fuente monoespaciada ({@code FontFamily.Monospace}). */
+        boolean monospace;
         /** Color de texto explícito de la app ({@code null}: el del tema). */
         Integer color;
         /** Rol de Material 3 del texto ({@link Theme#role}) o -1. */
@@ -147,9 +149,13 @@ public final class UnboundHost implements Commands.Sink {
         java.util.HashMap<String, PlatformSource> all = new java.util.HashMap<>(sources);
         all.put(NewIntents.SOURCE, newIntents);
         all.put(Documents.SOURCE, Documents.INSTANCE);
+        all.put(Permissions.SOURCE, Permissions.INSTANCE);
+        all.put(Formats.SOURCE, new Formats());
         this.sources = all;
         this.actions = BuiltinActions.with(actions);
-        this.images = new ImageLoader(activity, imageSources);
+        java.util.HashMap<String, ImageSource> schemes = new java.util.HashMap<>(imageSources);
+        schemes.putIfAbsent(MonoImage.SCHEME, new MonoImage());
+        this.images = new ImageLoader(activity, schemes);
         this.theme = new Theme(activity);
         root = new NodeLayout(activity, this, true);
         Node r = new Node(0L, Commands.KIND_BOX, root, root);
@@ -171,7 +177,7 @@ public final class UnboundHost implements Commands.Sink {
     }
 
     /**
-     * Entorno para la app: {@code 1 oscuro:u8 carpeta:cadena idioma:cadena}
+     * Entorno para la app: {@code 1 oscuro:u8 carpeta:cadena idioma:cadena api:u32}
      * (lo decodifica {@code decode_env} en rust/ui/android).
      */
     byte[] deviceBytes() {
@@ -180,6 +186,9 @@ public final class UnboundHost implements Commands.Sink {
         o.write(Theme.systemDark(activity) ? 1 : 0);
         writeString(o, activity.getFilesDir().getAbsolutePath());
         writeString(o, activity.getResources().getConfiguration().getLocales().get(0).toLanguageTag());
+        for (int i = 0; i < 4; i++) {
+            o.write((android.os.Build.VERSION.SDK_INT >>> (8 * i)) & 0xff);
+        }
         return o.toByteArray();
     }
 
@@ -639,7 +648,7 @@ public final class UnboundHost implements Commands.Sink {
             // Sin setText: perdería la composición del teclado.
             tf.applyTheme(theme);
         } else if (n.view instanceof TextView tv) {
-            theme.text(tv, n.style);
+            theme.text(tv, n.style, n.monospace);
             tv.setText(theme.styled(tv, n.text, n.style));
             if (n.kind == Commands.KIND_BUTTON) {
                 styleButton(n);
@@ -1197,9 +1206,14 @@ public final class UnboundHost implements Commands.Sink {
             n.text = p.text;
             restyle = true;
         }
-        if (p.has(Commands.Props.STYLE) && tv != null) {
-            n.style = p.style;
-            theme.text(tv, p.style);
+        if (p.has(Commands.Props.MONOSPACE)) {
+            n.monospace = p.monospace;
+        }
+        if ((p.has(Commands.Props.STYLE) || p.has(Commands.Props.MONOSPACE)) && tv != null) {
+            if (p.has(Commands.Props.STYLE)) {
+                n.style = p.style;
+            }
+            theme.text(tv, n.style, n.monospace);
             restyle = true;
         }
         if (restyle && tv != null) {

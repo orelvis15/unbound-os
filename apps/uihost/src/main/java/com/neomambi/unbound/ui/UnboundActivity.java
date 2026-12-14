@@ -73,6 +73,13 @@ public class UnboundActivity extends Activity {
         }
     }
 
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        if (!Permissions.onRequestPermissionsResult(this, requestCode, permissions, grantResults)) {
+            super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        }
+    }
+
     /** Antes de Android 13: «atrás» va a la app mientras lo atienda. */
     @Override
     @SuppressWarnings("deprecation")

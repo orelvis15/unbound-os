@@ -6,6 +6,10 @@
 pub const TOAST: &str = "unbound.toast";
 /// `ClipboardManager.setPrimaryClip(ClipData.newPlainText(etiqueta, texto))`.
 pub const CLIPBOARD_COPY: &str = "unbound.clipboard.copy";
+/// Texto del portapapeles (`getPrimaryClip().getItemAt(0).getText()`), sin
+/// argumentos. Responde lo que decodifica [`clipboard_text`]. Android 10 o
+/// posterior solo lo da a la app que tiene el foco.
+pub const CLIPBOARD_READ: &str = "unbound.clipboard.read";
 /// Quita el foco y oculta el teclado (`clearFocus()` y
 /// `keyboardController.hide()` en Compose). Sin argumentos.
 pub const CLEAR_FOCUS: &str = "unbound.focus.clear";
@@ -28,6 +32,14 @@ pub fn clipboard_copy(label: &str, text: &str) -> Vec<u8> {
         v.extend_from_slice(s.as_bytes());
     }
     v
+}
+
+/// Respuesta de [`CLIPBOARD_READ`]: `1 utf8` con texto, `0` sin él.
+pub fn clipboard_text(b: &[u8]) -> Option<String> {
+    match b.split_first()? {
+        (1, t) => std::str::from_utf8(t).ok().map(str::to_string),
+        _ => None,
+    }
 }
 
 /// Fuente que ofrece todo anfitrión: cada `onNewIntent` de la actividad
@@ -85,6 +97,14 @@ pub fn open_document(limit: u32) -> Vec<u8> {
     v
 }
 
+/// Argumentos de [`OPEN_DOCUMENT`] para un tipo MIME (`image/*`, por
+/// ejemplo): `1 límite:u32 tipo:utf8`.
+pub fn open_document_of(limit: u32, mime: &str) -> Vec<u8> {
+    let mut v = open_document(limit);
+    v.extend_from_slice(mime.as_bytes());
+    v
+}
+
 /// Resultado de [`OPEN_DOCUMENT`] (`Documents.java`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Document {
@@ -110,9 +130,213 @@ impl Document {
     }
 }
 
+/// Pide permisos de ejecución, como
+/// `rememberLauncherForActivityResult(RequestMultiplePermissions())`.
+/// Argumentos de [`request_permissions`]. Responde `Ok([1, 0])` si ya estaban
+/// todos concedidos (sin abrir nada) y `Ok([1, 1])` si se preguntó al
+/// sistema; ver [`PermissionRequest::decode`]. El resultado de una pregunta
+/// llega por [`PERMISSION_RESULT`] aunque la actividad se recree o el
+/// proceso muera.
+pub const REQUEST_PERMISSIONS: &str = "unbound.permission.request";
+
+/// Fuente con el resultado de cada pregunta de [`REQUEST_PERMISSIONS`]
+/// (`onRequestPermissionsResult`); lo decodifica [`PermissionResult::decode`].
+pub const PERMISSION_RESULT: &str = "unbound.permission.result";
+
+/// Argumentos de [`REQUEST_PERMISSIONS`]: `1 n:u16 (largo:u16 utf8)*`.
+pub fn request_permissions(names: &[&str]) -> Vec<u8> {
+    let mut v = vec![1];
+    v.extend_from_slice(&(names.len() as u16).to_le_bytes());
+    for n in names {
+        v.extend_from_slice(&(n.len() as u16).to_le_bytes());
+        v.extend_from_slice(n.as_bytes());
+    }
+    v
+}
+
+/// Respuesta de [`REQUEST_PERMISSIONS`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PermissionRequest {
+    /// Todos concedidos: no se preguntó y no llegará resultado.
+    AlreadyGranted,
+    /// Se preguntó al sistema: el resultado llegará por [`PERMISSION_RESULT`].
+    Asked,
+}
+
+impl PermissionRequest {
+    pub fn decode(b: &[u8]) -> Option<PermissionRequest> {
+        match b {
+            [1, 0] => Some(PermissionRequest::AlreadyGranted),
+            [1, 1] => Some(PermissionRequest::Asked),
+            _ => None,
+        }
+    }
+}
+
+/// Resultado de una pregunta: cada permiso y si quedó concedido. Vacío si el
+/// sistema la interrumpió (por ejemplo, porque ya había otra en curso).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PermissionResult(pub Vec<(String, bool)>);
+
+impl PermissionResult {
+    /// `1 n:u16 (concedido:u8 largo:u16 utf8)*`.
+    pub fn decode(b: &[u8]) -> Option<PermissionResult> {
+        let (&[1, a, c], mut rest) = b.split_first_chunk::<3>()? else {
+            return None;
+        };
+        let n = u16::from_le_bytes([a, c]) as usize;
+        let mut out = Vec::with_capacity(n);
+        for _ in 0..n {
+            let (&[g, x, y], r) = rest.split_first_chunk::<3>()?;
+            let len = u16::from_le_bytes([x, y]) as usize;
+            if g > 1 || r.len() < len {
+                return None;
+            }
+            out.push((std::str::from_utf8(&r[..len]).ok()?.to_string(), g == 1));
+            rest = &r[len..];
+        }
+        rest.is_empty().then_some(PermissionResult(out))
+    }
+}
+
+/// Fuente de textos que hace Android según el idioma y los ajustes
+/// (`Formats.java`). Argumentos de [`formats`]; emite un texto por petición,
+/// en el mismo orden ([`decode_formats`]), al suscribirse y cada vez que
+/// cambian la hora, la zona, el idioma o el formato de 12 o 24 horas.
+pub const FORMAT: &str = "unbound.format";
+
+/// Qué texto pedir a [`FORMAT`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Format {
+    /// Hora del día de un instante en milisegundos
+    /// (`DateFormat.getTimeFormat(context)`).
+    Time(i64),
+    /// Tamaño en bytes (`Formatter.formatShortFileSize(context, bytes)`).
+    ShortFileSize(i64),
+}
+
+/// Argumentos de [`FORMAT`]: `1 n:u16 (tipo:u8 valor:i64)*`.
+pub fn formats(requests: &[Format]) -> Vec<u8> {
+    let mut v = Vec::with_capacity(3 + 9 * requests.len());
+    v.push(1);
+    v.extend_from_slice(&(requests.len() as u16).to_le_bytes());
+    for r in requests {
+        let (kind, value) = match *r {
+            Format::Time(t) => (1u8, t),
+            Format::ShortFileSize(b) => (2u8, b),
+        };
+        v.push(kind);
+        v.extend_from_slice(&value.to_le_bytes());
+    }
+    v
+}
+
+/// Datos de [`FORMAT`]: `1 n:u16 (largo:u16 utf8)*`.
+pub fn decode_formats(b: &[u8]) -> Option<Vec<String>> {
+    let (&[1, a, c], mut rest) = b.split_first_chunk::<3>()? else {
+        return None;
+    };
+    let n = u16::from_le_bytes([a, c]) as usize;
+    let mut out = Vec::with_capacity(n);
+    for _ in 0..n {
+        let (&[x, y], r) = rest.split_first_chunk::<2>()?;
+        let len = u16::from_le_bytes([x, y]) as usize;
+        out.push(std::str::from_utf8(r.get(..len)?).ok()?.to_string());
+        rest = &r[len..];
+    }
+    rest.is_empty().then_some(out)
+}
+
+/// Clave de [`crate::Ui::image`] para una imagen de un bit por punto que
+/// compone la app (`MonoImage.java`): `mono:ANCHOxALTO:hex`, por filas, ocho
+/// puntos por byte desde el bit alto, `true` oscuro. Se dibuja con todos los
+/// puntos del mismo número entero de píxeles, centrada, como
+/// `QRCodeWriter.renderResult` de ZXing.
+pub fn mono_image(width: usize, height: usize, dark: impl Fn(usize, usize) -> bool) -> String {
+    use std::fmt::Write;
+    let total = width * height;
+    let mut bytes = vec![0u8; total.div_ceil(8)];
+    for y in 0..height {
+        for x in 0..width {
+            if dark(x, y) {
+                let i = y * width + x;
+                bytes[i / 8] |= 0x80 >> (i % 8);
+            }
+        }
+    }
+    let mut s = String::with_capacity(16 + 2 * bytes.len());
+    let _ = write!(s, "mono:{width}x{height}:");
+    for b in bytes {
+        let _ = write!(s, "{b:02x}");
+    }
+    s
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Mismos bytes que `PermissionsTest.java`.
+    #[test]
+    fn permission_layout_matches_permissions_java() {
+        assert_eq!(
+            request_permissions(&["a.B", "c"]),
+            b"\x01\x02\x00\x03\x00a.B\x01\x00c"
+        );
+        assert_eq!(
+            PermissionRequest::decode(&[1, 0]),
+            Some(PermissionRequest::AlreadyGranted)
+        );
+        assert_eq!(
+            PermissionRequest::decode(&[1, 1]),
+            Some(PermissionRequest::Asked)
+        );
+        assert_eq!(PermissionRequest::decode(&[1, 2]), None);
+        assert_eq!(
+            PermissionResult::decode(b"\x01\x02\x00\x01\x03\x00a.B\x00\x01\x00c"),
+            Some(PermissionResult(vec![
+                ("a.B".to_string(), true),
+                ("c".to_string(), false)
+            ]))
+        );
+        assert_eq!(
+            PermissionResult::decode(&[1, 0, 0]),
+            Some(PermissionResult(Vec::new()))
+        );
+        assert_eq!(PermissionResult::decode(&[1, 1, 0, 1, 5, 0, b'a']), None);
+        assert_eq!(PermissionResult::decode(&[1, 0, 0, 9]), None);
+        assert_eq!(PermissionResult::decode(&[1, 1, 0, 2, 0, 0]), None);
+    }
+
+    /// Mismos bytes que `FormatsTest.java`.
+    #[test]
+    fn format_layout_matches_formats_java() {
+        let a = formats(&[Format::Time(1), Format::ShortFileSize(-2)]);
+        assert_eq!(a.len(), 3 + 18);
+        assert_eq!(&a[..4], [1, 2, 0, 1]);
+        assert_eq!(&a[4..12], 1i64.to_le_bytes());
+        assert_eq!(a[12], 2);
+        assert_eq!(&a[13..], (-2i64).to_le_bytes());
+        assert_eq!(
+            decode_formats(b"\x01\x02\x00\x04\x0013:05\x05\x002,1\xc2\xa0kB"),
+            None,
+            "el segundo largo no cuadra"
+        );
+        assert_eq!(
+            decode_formats(b"\x01\x02\x00\x05\x0013:05\x05\x00\xc3\xb1 kB"),
+            Some(vec!["13:05".to_string(), "ñ kB".to_string()])
+        );
+        assert_eq!(decode_formats(&[1, 0, 0]), Some(Vec::new()));
+        assert_eq!(decode_formats(&[1, 1, 0, 3, 0, b'a']), None);
+    }
+
+    /// Mismo formato que lee `MonoImageTest.java`.
+    #[test]
+    fn mono_image_packs_rows_without_padding() {
+        // 3×3 con la diagonal oscura: 100 010 001 → 1000 1000 1(000 0000).
+        assert_eq!(mono_image(3, 3, |x, y| x == y), "mono:3x3:8880");
+        assert_eq!(mono_image(8, 1, |x, _| x == 7), "mono:8x1:01");
+    }
 
     /// Mismos bytes que `DocumentsTest.java`.
     #[test]
@@ -148,6 +372,15 @@ mod tests {
         assert_eq!(NewIntent::decode(&[1, 8]), None);
         assert_eq!(NewIntent::decode(&[2, 0]), None);
         assert_eq!(NewIntent::decode(&[1]), None);
+    }
+
+    /// Mismos bytes que `BuiltinActions.clipboardText`.
+    #[test]
+    fn clipboard_text_layout_matches_builtin_actions() {
+        assert_eq!(clipboard_text("\x01ñ".as_bytes()), Some("ñ".to_string()));
+        assert_eq!(clipboard_text(b"\x01"), Some(String::new()));
+        assert_eq!(clipboard_text(&[0]), None);
+        assert_eq!(clipboard_text(&[]), None);
     }
 
     #[test]

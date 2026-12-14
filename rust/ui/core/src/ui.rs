@@ -537,4 +537,12 @@ impl<M> NodeBuilder<'_, M> {
         self.el.props.long_click_label = Some(label.into());
         self
     }
+
+    /// Fuente monoespaciada (`fontFamily = FontFamily.Monospace`), con el
+    /// tamaño y el peso del estilo: para huellas y claves que se comparan
+    /// cifra a cifra.
+    pub fn monospace(self) -> Self {
+        self.el.props.monospace = true;
+        self
+    }
 }

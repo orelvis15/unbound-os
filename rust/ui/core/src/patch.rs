@@ -82,6 +82,7 @@ mod tag {
     pub const IMAGE: u8 = 20;
     pub const LONG_CLICKABLE: u8 = 21;
     pub const LONG_CLICK_LABEL: u8 = 22;
+    pub const MONOSPACE: u8 = 23;
 }
 
 /// Codifica un lote.
@@ -261,6 +262,10 @@ fn put_props(w: &mut Vec<u8>, props: &[Prop]) {
                 w.push(tag::LONG_CLICK_LABEL);
                 put_opt_str(w, s);
             }
+            Prop::Monospace(b) => {
+                w.push(tag::MONOSPACE);
+                w.push(u8::from(*b));
+            }
         }
     }
 }
@@ -421,6 +426,7 @@ impl<'a> Reader<'a> {
                 tag::IMAGE => Prop::Image(self.opt_string()?),
                 tag::LONG_CLICKABLE => Prop::LongClickable(self.bool()?),
                 tag::LONG_CLICK_LABEL => Prop::LongClickLabel(self.opt_string()?),
+                tag::MONOSPACE => Prop::Monospace(self.bool()?),
                 tag::KEYBOARD => {
                     let v = self.u32()?;
                     Prop::Keyboard(
@@ -521,6 +527,7 @@ pub(crate) mod tests {
                         Prop::Color(None),
                         Prop::PaneTitle(Some(crate::props::PaneTitle::Dialog)),
                         Prop::Image(None),
+                        Prop::Monospace(true),
                     ],
                 },
                 Patch::Remove { id: b },

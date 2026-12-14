@@ -19,9 +19,10 @@ import java.util.concurrent.Executors;
  * {@code rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument())}
  * de Compose.
  *
- * <p>La orden {@link #OPEN} ({@code 1 límite:u32}) abre el selector
- * ({@code ACTION_OPEN_DOCUMENT} con {@code CATEGORY_OPENABLE}, de cualquier tipo,
- * como la app Java de ajustes).
+ * <p>La orden {@link #OPEN} ({@code 1 límite:u32 [tipo:utf8]}) abre el selector
+ * ({@code ACTION_OPEN_DOCUMENT} con {@code CATEGORY_OPENABLE}) para el tipo MIME
+ * dado ({@code image/*}, por ejemplo) o, sin tipo, para cualquiera, como la app
+ * Java de ajustes.
  * Responde {@code ok} si se abrió. El resultado no es su respuesta: llega por
  * la fuente {@link #SOURCE} como {@code 1 estado:u8 datos}, con estos estados:
  *
@@ -80,7 +81,7 @@ final class Documents implements PlatformSource {
             }
             Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT)
                     .addCategory(Intent.CATEGORY_OPENABLE)
-                    .setType("*/*");
+                    .setType(decodeType(args));
             synchronized (INSTANCE) {
                 INSTANCE.pendingLimit = limit;
             }
@@ -96,13 +97,20 @@ final class Documents implements PlatformSource {
         };
     }
 
-    /** Límite de {@code 1 límite:u32}, o -1 si los argumentos no cuadran. */
+    /** Límite de {@code 1 límite:u32 [tipo]}, o -1 si los argumentos no cuadran. */
     static int decodeOpen(byte[] args) {
-        if (args.length != 5 || args[0] != 1) {
+        if (args.length < 5 || args[0] != 1) {
             return -1;
         }
         long n = (args[1] & 0xffL) | (args[2] & 0xffL) << 8 | (args[3] & 0xffL) << 16 | (args[4] & 0xffL) << 24;
         return n > Integer.MAX_VALUE - 1 ? -1 : (int) n;
+    }
+
+    /** Tipo MIME tras el límite, o {@code *}{@code /*} si no hay. */
+    static String decodeType(byte[] args) {
+        return args.length > 5
+                ? new String(args, 5, args.length - 5, java.nio.charset.StandardCharsets.UTF_8)
+                : "*/*";
     }
 
     /** {@code onActivityResult}: {@code true} si era de esta orden. */

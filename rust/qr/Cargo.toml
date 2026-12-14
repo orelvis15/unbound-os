@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: Apache-2.0
+[package]
+name = "unbound-qr"
+description = "Codificador QR portado de ZXing 3.5.4: misma matriz, versión y máscara que Encoder.encode"
+license = "Apache-2.0"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+name = "unbound_qr"
+path = "src/lib.rs"
+crate-type = ["rlib"]
+
+[dependencies]

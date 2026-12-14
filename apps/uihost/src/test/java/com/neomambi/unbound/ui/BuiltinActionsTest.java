@@ -22,4 +22,12 @@ public class BuiltinActionsTest {
         assertNull(BuiltinActions.strings(new byte[] {(byte) 0xff, (byte) 0xff, (byte) 0xff, (byte) 0xff}, 1));
         assertNull(BuiltinActions.strings(new byte[] {0, 0, 0}, 1));
     }
+
+    /** Mismos bytes que {@code clipboard_text} en rust/ui/core. */
+    @Test
+    public void clipboardTextIsFlaggedUtf8() {
+        org.junit.Assert.assertArrayEquals(new byte[] {1, (byte) 0xc3, (byte) 0xb1}, BuiltinActions.clipboardText("ñ"));
+        org.junit.Assert.assertArrayEquals(new byte[] {1}, BuiltinActions.clipboardText(""));
+        org.junit.Assert.assertArrayEquals(new byte[] {0}, BuiltinActions.clipboardText(null));
+    }
 }

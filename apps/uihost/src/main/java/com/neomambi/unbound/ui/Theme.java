@@ -139,6 +139,15 @@ final class Theme {
     }
 
     void text(TextView tv, int style) {
+        text(tv, style, false);
+    }
+
+    /**
+     * Como {@link #text(TextView, int)}; con {@code monospace}, la familia
+     * monoespaciada del sistema con el peso del estilo
+     * ({@code FontFamily.Monospace}).
+     */
+    void text(TextView tv, int style, boolean monospace) {
         float[] s = spec(style);
         float size = spToPx(s[0]);
         tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, size);
@@ -149,7 +158,11 @@ final class Theme {
         tv.setLetterSpacing(s[2] == 0f ? 0f : spToPx(s[2]) / size);
         // Compose no añade el relleno de fuente (PlatformTextStyle por defecto).
         tv.setIncludeFontPadding(false);
-        if (Build.VERSION.SDK_INT >= 28) {
+        if (monospace) {
+            tv.setTypeface(Build.VERSION.SDK_INT >= 28
+                    ? Typeface.create(Typeface.MONOSPACE, (int) s[3], false)
+                    : Typeface.MONOSPACE);
+        } else if (Build.VERSION.SDK_INT >= 28) {
             tv.setTypeface(Typeface.create(Typeface.DEFAULT, (int) s[3], false));
         } else {
             tv.setTypeface(s[3] >= 500f ? Typeface.create("sans-serif-medium", Typeface.NORMAL) : Typeface.DEFAULT);

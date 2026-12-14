@@ -173,6 +173,8 @@ public class CommandsTest {
         assertTrue(update.liveRegion);
         assertTrue(update.has(Commands.Props.COLOR));
         assertNull(update.color);
+        assertTrue(update.has(Commands.Props.MONOSPACE));
+        assertTrue(update.monospace);
         assertEquals(Commands.Props.PANE_DIALOG, update.paneTitleKind);
         assertNull(update.paneTitle);
         assertTrue(update.has(Commands.Props.IMAGE));
