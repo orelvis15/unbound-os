@@ -28,9 +28,23 @@ import java.util.Map;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
+import org.junit.runner.RunWith;
+import org.junit.runners.Parameterized;
+import org.junit.runners.Parameterized.Parameter;
+import org.junit.runners.Parameterized.Parameters;
 
 /** Un MeshNode Java recibe tráfico real de un MeshService Kotlin (transcripción de VECTORS.md). */
+@RunWith(Parameterized.class)
 public class NodeInteropTest {
+    @Parameters(name = "{0}")
+    public static List<Object[]> impls() {
+        return Impl.parameters();
+    }
+
+    /** Implementación del nodo que recibe el tráfico: Java o Rust. */
+    @Parameter
+    public Impl impl;
+
     @Rule
     public TemporaryFolder tmp = new TemporaryFolder();
 
@@ -72,7 +86,7 @@ public class NodeInteropTest {
         assertEquals(MessageType.MESSAGE, msg.type);
 
         TestClock clock = new TestClock(msg.timestamp + 1_000);
-        MeshNode carol = new MeshNode(new MeshConfig(), new MemoryStore(), clock, new SeededRandom(5));
+        MeshNodeApi carol = impl.open(new MeshConfig(), new MemoryStore(), clock, new SeededRandom(5));
         List<String> publics = new ArrayList<>();
         carol.addListener(new MeshListener() {
             @Override
@@ -104,7 +118,7 @@ public class NodeInteropTest {
 
         // Fuera de la ventana temporal (−120 s): descartado.
         TestClock late = new TestClock(msg.timestamp + 121_000);
-        MeshNode dave = new MeshNode(new MeshConfig(), new MemoryStore(), late, new SeededRandom(6));
+        MeshNodeApi dave = impl.open(new MeshConfig(), new MemoryStore(), late, new SeededRandom(6));
         List<String> davePublics = new ArrayList<>();
         dave.addListener(new MeshListener() {
             @Override
@@ -122,7 +136,7 @@ public class NodeInteropTest {
         List<byte[]> seeds = new ArrayList<>();
         for (Object o : list(obj(root, "meshservice_transcript"), "frames")) seeds.add(hex(map(o), "wire"));
         // Tramas 0x30 reales de dos nodos Unbound.
-        Sim sim = new Sim(30);
+        Sim sim = new Sim(30, impl);
         Sim.Peer a = sim.add("A");
         Sim.Peer c = sim.add("C");
         Sim.pair(a, c);
@@ -133,7 +147,7 @@ public class NodeInteropTest {
 
         Map<String, Object> alice = map(list(root, "identities").get(0));
         TestClock clock = new TestClock(PacketCodec.decode(seeds.get(0), false).timestamp);
-        MeshNode victim = new MeshNode(new MeshConfig(), new MemoryStore(), clock, new SeededRandom(8));
+        MeshNodeApi victim = impl.open(new MeshConfig(), new MemoryStore(), clock, new SeededRandom(8));
         victim.addContact(str(alice, "contact_url"));
         victim.allowRelay(true, 1 << 20, clock.nowMillis() + Sim.HOUR);
         victim.onLinkUp(new Capture("F"));
@@ -155,14 +169,14 @@ public class NodeInteropTest {
     public void identityContactsAndStatesSurviveRestart() throws Exception {
         Path dir = tmp.newFolder("A").toPath();
         TestClock clock = new TestClock(Sim.START);
-        MeshNode a = new MeshNode(new MeshConfig(), new FileStore(dir), clock, new SeededRandom(1));
-        MeshNode c = new MeshNode(new MeshConfig(), new MemoryStore(), clock, new SeededRandom(2));
+        MeshNodeApi a = impl.open(new MeshConfig(), new FileStore(dir), clock, new SeededRandom(1));
+        MeshNodeApi c = impl.open(new MeshConfig(), new MemoryStore(), clock, new SeededRandom(2));
         assertEquals(MeshNode.ADD_OK, a.addContact(c.getIdentityUrl()));
         String url = a.getIdentityUrl();
         String cid = a.listContacts().get(0).id;
         String id = a.sendLocal(cid, "persistente".getBytes(), Sim.HOUR);
 
-        MeshNode again = new MeshNode(new MeshConfig(), new FileStore(dir), clock, new SeededRandom(3));
+        MeshNodeApi again = impl.open(new MeshConfig(), new FileStore(dir), clock, new SeededRandom(3));
         assertEquals(url, again.getIdentityUrl());
         assertEquals(cid, again.listContacts().get(0).id);
         assertEquals(MessageState.QUEUED, again.getMessageState(id));

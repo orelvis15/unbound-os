@@ -624,6 +624,16 @@ impl MeshNode {
         })
     }
 
+    /// `onFrame(linkId, null)` de meshcore: el `NullPointerException` de la
+    /// decodificación se cuenta como trama errónea. Solo para la fachada JNI.
+    #[doc(hidden)]
+    pub fn handle_null_frame(&self) -> Result<(), NodeError> {
+        self.locked(|st| {
+            st.frame_errors += 1;
+            Ok(())
+        })
+    }
+
     // ------------------------------------------------------------------ cerrojo
 
     fn lock_state(&self) -> MutexGuard<'_, State> {

@@ -20,6 +20,10 @@ pub mod store;
 pub mod transport;
 pub mod util;
 
+#[cfg(feature = "jni")]
+#[allow(unsafe_code)]
+mod jni_api;
+
 pub use error::{Error, Result};
 pub use node::{
     ADD_ALREADY_KNOWN, ADD_INVALID, ADD_KEY_CHANGED, ADD_OK, ADD_SELF, Contact, MeshConfig,

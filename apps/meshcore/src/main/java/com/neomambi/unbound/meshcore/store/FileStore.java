@@ -32,6 +32,11 @@ public final class FileStore implements PersistentStore {
         }
     }
 
+    /** Directorio de los registros (NativeMeshNode abre el mismo con el FileStore de Rust). */
+    public Path directory() {
+        return dir;
+    }
+
     @Override
     public synchronized byte[] read(String key) throws IOException {
         PersistentStore.checkKey(key);
