@@ -52,6 +52,12 @@ public final class MeshActivity extends Activity {
     private TextView status;
     private TextView fingerprint;
     private LinearLayout contacts;
+    /**
+     * Lista de contactos ya mostrada: solo se rehace si cambia. Rehacerla en
+     * cada lectura (cada 2 s) quitaba la fila bajo el dedo y cortaba la
+     * pulsación larga de revocar.
+     */
+    private String shownContacts;
     private Switch relay;
     private TextView queue;
     private Button discovery;
@@ -196,6 +202,10 @@ public final class MeshActivity extends Activity {
     }
 
     private void renderContacts(String json) {
+        if (json != null && json.equals(shownContacts)) {
+            return;
+        }
+        shownContacts = json;
         contacts.removeAllViews();
         JSONArray a;
         try {

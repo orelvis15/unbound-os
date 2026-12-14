@@ -745,6 +745,10 @@ public final class UnboundHost implements Commands.Sink {
                 theme.text(s, Theme.BODY);
                 s.setTextColor(theme.onSurface);
                 s.setMinHeight(theme.dp(48));
+                // La onda del tema es «patterned» y se anima cada vez que la
+                // ventana gana o pierde el foco (al cerrar un diálogo, por
+                // ejemplo): la de toda la fila, estable, como las demás.
+                s.setBackground(theme.rowRipple());
                 view = s;
             }
             case Commands.KIND_TEXT_FIELD -> view = new TextFieldView(activity, theme);

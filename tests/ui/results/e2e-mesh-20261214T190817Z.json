@@ -1,0 +1,1024 @@
+{
+ "checks": [
+  {
+   "check": "compose: abre con la huella",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "compose: copiar tarjeta",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "compose: «Pegar tarjeta» trae la propia tarjeta",
+   "ok": true,
+   "detail": "neomambi://contact?p=9c6f71b47c1bb3f8&f=9c6f71b47c1bb3f8f4db"
+  },
+  {
+   "check": "compose: añadir la propia tarjeta avisa",
+   "ok": true,
+   "detail": "['Es tu propia tarjeta']"
+  },
+  {
+   "check": "compose: el QR en pantalla es la tarjeta",
+   "ok": true,
+   "detail": "'neomambi://contact?p=9c6f71b47c1bb3f8&f=9c6f71b47c1bb3f8f4dba6b6783a074bf72c75cc7bf43e238e9d8f5dbd847524&n=A&np=4a778210e53c232d662266482ab2ac9ffa4fd94a370ab176066fc09ca476a37f&sp=7b0e0e1e19a387622bf6783543535549ee6418091ae34a53dc82995c6c97db8b' ≠ 'neomambi://contact?p=9c6f71b47c1bb3f8&f='"
+  },
+  {
+   "check": "compose: el vecino añade la tarjeta",
+   "ok": true,
+   "detail": "{'add': 0}"
+  },
+  {
+   "check": "compose: «Contacto añadido»",
+   "ok": true,
+   "detail": "['Contacto añadido']"
+  },
+  {
+   "check": "compose: fila del vecino",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "compose: abre la conversación",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "compose: el vecino recibe el mensaje",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "compose: la fila pasa a «Entregado»",
+   "ok": true,
+   "detail": "['Tú: hola desde compose ñandú\\n    Entregado']"
+  },
+  {
+   "check": "compose: llega la respuesta del vecino",
+   "ok": true,
+   "detail": "['Tú: hola desde compose ñandú\\n    Entregado', 'B: respuesta para compose']"
+  },
+  {
+   "check": "compose: demasiado largo avisa",
+   "ok": true,
+   "detail": "['El mensaje es demasiado largo']"
+  },
+  {
+   "check": "compose: el borrador sobrevive a la rotación",
+   "ok": true,
+   "detail": "borrador"
+  },
+  {
+   "check": "compose: atrás vuelve a la pantalla principal",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "compose: otra persona con el mismo nombre pregunta",
+   "ok": true,
+   "detail": "{'title': None, 'text': 'Ese contacto tiene ahora otras claves: compara la huella antes de aceptar\\n\\nYa hay un contacto con ese nombre. ¿Es otra persona?', 'confirm': 'Es otra persona', 'dismiss': 'Cancelar'}"
+  },
+  {
+   "check": "compose: el contacto queda con la identidad cambiada",
+   "ok": true,
+   "detail": "B · IDENTIDAD CAMBIADA: verificar de nuevo"
+  },
+  {
+   "check": "compose: tocarlo pide aceptar las claves nuevas",
+   "ok": true,
+   "detail": "{'title': 'Aceptar claves nuevas', 'text': 'B presenta claves nuevas.\\n\\nHuella nueva:\\n3176 f555 ba4d ca1f f23b c1a5 7e94 50fd\\nbc30 34cf b1ca d870 47cf 47fd 357f dd8d\\n\\nAcéptalas solo si la habéis comparado en persona.', 'confirm': 'Aceptar claves nuevas', 'dismiss': 'Cancelar'}"
+  },
+  {
+   "check": "compose: el interruptor de reenvío sigue al servicio",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "compose: «Visible hasta …»",
+   "ok": true,
+   "detail": "Visible hasta 1:10 PM"
+  },
+  {
+   "check": "compose: la cola queda vacía",
+   "ok": true,
+   "detail": "Cola: 0 propios, 0 de otros, 0 B"
+  },
+  {
+   "check": "compose: revocar quita la fila",
+   "ok": true,
+   "detail": "{'title': None, 'text': '¿Revocar a B? Se cancelan sus sesiones y los mensajes pendientes para esa persona.', 'confirm': 'Revocar contacto', 'dismiss': 'Cancelar'}"
+  },
+  {
+   "check": "compose: añadir desde la imagen del QR",
+   "ok": true,
+   "detail": "['Contacto añadido']"
+  },
+  {
+   "check": "compose: imagen sin QR avisa",
+   "ok": true,
+   "detail": "['No se encontró un QR en la imagen']"
+  },
+  {
+   "check": "compose: el diálogo de pegar sobrevive a la rotación",
+   "ok": true,
+   "detail": "neomambi://contact?p=1"
+  },
+  {
+   "check": "java: abre con la huella",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "java: copiar tarjeta",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "java: «Pegar tarjeta» trae la propia tarjeta",
+   "ok": true,
+   "detail": "neomambi://contact?p=b552f02891b69a7d&f=b552f02891b69a7d2fc4"
+  },
+  {
+   "check": "java: añadir la propia tarjeta avisa",
+   "ok": true,
+   "detail": "['Es tu propia tarjeta']"
+  },
+  {
+   "check": "java: el QR en pantalla es la tarjeta",
+   "ok": true,
+   "detail": "'neomambi://contact?p=b552f02891b69a7d&f=b552f02891b69a7d2fc44351ace9f11848df8ba9fbc3235c8582cd4e9750cbf5&n=A&np=27315a5b14fc677aa36a3b1d263f83e4e69aa06638138493065cd4ec5f4d0613&sp=676ade68d6aad5885b5eb3c6566809c09d22c12e0c7e2dc8453f7c896577fb23' ≠ 'neomambi://contact?p=b552f02891b69a7d&f='"
+  },
+  {
+   "check": "java: el vecino añade la tarjeta",
+   "ok": true,
+   "detail": "{'add': 0}"
+  },
+  {
+   "check": "java: «Contacto añadido»",
+   "ok": true,
+   "detail": "['Contacto añadido']"
+  },
+  {
+   "check": "java: fila del vecino",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "java: abre la conversación",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "java: el vecino recibe el mensaje",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "java: la fila pasa a «Entregado»",
+   "ok": true,
+   "detail": "['Tú: hola desde java ñandú\\n    Entregado']"
+  },
+  {
+   "check": "java: llega la respuesta del vecino",
+   "ok": true,
+   "detail": "['Tú: hola desde java ñandú\\n    Entregado', 'B: respuesta para java']"
+  },
+  {
+   "check": "java: demasiado largo avisa",
+   "ok": true,
+   "detail": "['El mensaje es demasiado largo']"
+  },
+  {
+   "check": "java: atrás vuelve a la pantalla principal",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "java: otra persona con el mismo nombre pregunta",
+   "ok": true,
+   "detail": "{'title': None, 'text': 'Ese contacto tiene ahora otras claves: compara la huella antes de aceptar\\n\\nYa hay un contacto con ese nombre. ¿Es otra persona?', 'confirm': 'Es otra persona', 'dismiss': 'Cancelar'}"
+  },
+  {
+   "check": "java: el contacto queda con la identidad cambiada",
+   "ok": true,
+   "detail": "B · IDENTIDAD CAMBIADA: verificar de nuevo"
+  },
+  {
+   "check": "java: tocarlo pide aceptar las claves nuevas",
+   "ok": true,
+   "detail": "{'title': 'Aceptar claves nuevas', 'text': 'B presenta claves nuevas.\\n\\nHuella nueva:\\n3176 f555 ba4d ca1f f23b c1a5 7e94 50fd\\nbc30 34cf b1ca d870 47cf 47fd 357f dd8d\\n\\nAcéptalas solo si la habéis comparado en persona.', 'confirm': 'Aceptar claves nuevas', 'dismiss': 'Cancelar'}"
+  },
+  {
+   "check": "java: el interruptor de reenvío sigue al servicio",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "java: «Visible hasta …»",
+   "ok": true,
+   "detail": "Visible hasta 1:13 PM"
+  },
+  {
+   "check": "java: la cola queda vacía",
+   "ok": true,
+   "detail": "Cola: 0 propios, 0 de otros, 0 B"
+  },
+  {
+   "check": "java: revocar quita la fila",
+   "ok": true,
+   "detail": "{'title': None, 'text': '¿Revocar a B? Se cancelan sus sesiones y los mensajes pendientes para esa persona.', 'confirm': 'Revocar contacto', 'dismiss': 'Cancelar'}"
+  },
+  {
+   "check": "java: añadir desde la imagen del QR",
+   "ok": true,
+   "detail": "['Contacto añadido']"
+  },
+  {
+   "check": "java: imagen sin QR avisa",
+   "ok": true,
+   "detail": "['No se encontró un QR en la imagen']"
+  },
+  {
+   "check": "rust: abre con la huella",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust: copiar tarjeta",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust: «Pegar tarjeta» trae la propia tarjeta",
+   "ok": true,
+   "detail": "neomambi://contact?p=c6f21a7c838f6054&f=c6f21a7c838f6054becf"
+  },
+  {
+   "check": "rust: añadir la propia tarjeta avisa",
+   "ok": true,
+   "detail": "['Es tu propia tarjeta']"
+  },
+  {
+   "check": "rust: el QR en pantalla es la tarjeta",
+   "ok": true,
+   "detail": "'neomambi://contact?p=c6f21a7c838f6054&f=c6f21a7c838f6054becfe49c6fa0bdc92de117b3c1fe7aa8013cd9e139bafa71&n=A&np=b1c499b041d8e69a7130b532bbcab65b315c44db1d6d32695f5878da9db2eb4f&sp=c8d68a31f0030cadb81fb3052ebb0180a98e2acd6447773fa972e40ebacd250c' ≠ 'neomambi://contact?p=c6f21a7c838f6054&f='"
+  },
+  {
+   "check": "rust: el vecino añade la tarjeta",
+   "ok": true,
+   "detail": "{'add': 0}"
+  },
+  {
+   "check": "rust: «Contacto añadido»",
+   "ok": true,
+   "detail": "['Contacto añadido']"
+  },
+  {
+   "check": "rust: fila del vecino",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust: abre la conversación",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust: el vecino recibe el mensaje",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust: la fila pasa a «Entregado»",
+   "ok": true,
+   "detail": "['Tú: hola desde rust ñandú\\n    Entregado']"
+  },
+  {
+   "check": "rust: llega la respuesta del vecino",
+   "ok": true,
+   "detail": "['Tú: hola desde rust ñandú\\n    Entregado', 'B: respuesta para rust']"
+  },
+  {
+   "check": "rust: demasiado largo avisa",
+   "ok": true,
+   "detail": "['El mensaje es demasiado largo']"
+  },
+  {
+   "check": "rust: el borrador sobrevive a la rotación",
+   "ok": true,
+   "detail": "borrador"
+  },
+  {
+   "check": "rust: atrás vuelve a la pantalla principal",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust: otra persona con el mismo nombre pregunta",
+   "ok": true,
+   "detail": "{'title': None, 'text': 'Ese contacto tiene ahora otras claves: compara la huella antes de aceptar\\n\\nYa hay un contacto con ese nombre. ¿Es otra persona?', 'confirm': 'Es otra persona', 'dismiss': 'Cancelar'}"
+  },
+  {
+   "check": "rust: el contacto queda con la identidad cambiada",
+   "ok": true,
+   "detail": "B · IDENTIDAD CAMBIADA: verificar de nuevo"
+  },
+  {
+   "check": "rust: tocarlo pide aceptar las claves nuevas",
+   "ok": true,
+   "detail": "{'title': 'Aceptar claves nuevas', 'text': 'B presenta claves nuevas.\\n\\nHuella nueva:\\n3176 f555 ba4d ca1f f23b c1a5 7e94 50fd\\nbc30 34cf b1ca d870 47cf 47fd 357f dd8d\\n\\nAcéptalas solo si la habéis comparado en persona.', 'confirm': 'Aceptar claves nuevas', 'dismiss': 'Cancelar'}"
+  },
+  {
+   "check": "rust: el interruptor de reenvío sigue al servicio",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust: «Visible hasta …»",
+   "ok": true,
+   "detail": "Visible hasta 1:16 PM"
+  },
+  {
+   "check": "rust: la cola queda vacía",
+   "ok": true,
+   "detail": "Cola: 0 propios, 0 de otros, 0 B"
+  },
+  {
+   "check": "rust: revocar quita la fila",
+   "ok": true,
+   "detail": "{'title': None, 'text': '¿Revocar a B? Se cancelan sus sesiones y los mensajes pendientes para esa persona.', 'confirm': 'Revocar contacto', 'dismiss': 'Cancelar'}"
+  },
+  {
+   "check": "rust: añadir desde la imagen del QR",
+   "ok": true,
+   "detail": "['Contacto añadido']"
+  },
+  {
+   "check": "rust: imagen sin QR avisa",
+   "ok": true,
+   "detail": "['No se encontró un QR en la imagen']"
+  },
+  {
+   "check": "rust: el diálogo de pegar sobrevive a la rotación",
+   "ok": true,
+   "detail": "neomambi://contact?p=1"
+  },
+  {
+   "check": "rust = compose: textos de la pantalla principal",
+   "ok": true,
+   "detail": "solo rust [] · solo compose []"
+  },
+  {
+   "check": "rust = compose: self_toast",
+   "ok": true,
+   "detail": "['Es tu propia tarjeta'] ≠ ['Es tu propia tarjeta']"
+  },
+  {
+   "check": "rust = compose: add_toast",
+   "ok": true,
+   "detail": "['Contacto añadido'] ≠ ['Contacto añadido']"
+  },
+  {
+   "check": "rust = compose: too_long",
+   "ok": true,
+   "detail": "['El mensaje es demasiado largo'] ≠ ['El mensaje es demasiado largo']"
+  },
+  {
+   "check": "rust = compose: image_toast",
+   "ok": true,
+   "detail": "['Contacto añadido'] ≠ ['Contacto añadido']"
+  },
+  {
+   "check": "rust = compose: no_qr_toast",
+   "ok": true,
+   "detail": "['No se encontró un QR en la imagen'] ≠ ['No se encontró un QR en la imagen']"
+  },
+  {
+   "check": "rust = compose: chat_title",
+   "ok": true,
+   "detail": "True ≠ True"
+  },
+  {
+   "check": "rust = compose: ttl_default",
+   "ok": true,
+   "detail": "'24 horas' ≠ '24 horas'"
+  },
+  {
+   "check": "rust = compose: draft_after_send",
+   "ok": true,
+   "detail": "'' ≠ ''"
+  },
+  {
+   "check": "rust = compose: discovery",
+   "ok": true,
+   "detail": "True ≠ True"
+  },
+  {
+   "check": "rust = compose: relay_on",
+   "ok": true,
+   "detail": "True ≠ True"
+  },
+  {
+   "check": "rust = compose: relay_off",
+   "ok": true,
+   "detail": "True ≠ True"
+  },
+  {
+   "check": "rust = compose: changed_row",
+   "ok": true,
+   "detail": "'B · IDENTIDAD CAMBIADA: verificar de nuevo' ≠ 'B · IDENTIDAD CAMBIADA: verificar de nuevo'"
+  },
+  {
+   "check": "rust = compose: queue_after",
+   "ok": true,
+   "detail": "'Cola: 0 propios, 0 de otros, 0 B' ≠ 'Cola: 0 propios, 0 de otros, 0 B'"
+  },
+  {
+   "check": "rust = compose: sent_row",
+   "ok": true,
+   "detail": "'Tú: hola desde rust ñandú\\n    Entregado' ≠ 'Tú: hola desde compose ñandú\\n    Entregado'"
+  },
+  {
+   "check": "rust = compose: reply_row",
+   "ok": true,
+   "detail": "'B: respuesta para rust' ≠ 'B: respuesta para compose'"
+  },
+  {
+   "check": "rust = compose: fila del contacto",
+   "ok": true,
+   "detail": "'B · no visible' ≠ 'B · no visible'"
+  },
+  {
+   "check": "rust = compose: key_changed.text",
+   "ok": true,
+   "detail": "'Ese contacto tiene ahora otras claves: compara la huella antes de aceptar\\n\\nYa hay un contacto con ese nombre. ¿Es otra persona?' ≠ 'Ese contacto tiene ahora otras claves: compara la huella antes de aceptar\\n\\nYa hay un contacto con ese nombre. ¿Es otra persona?'"
+  },
+  {
+   "check": "rust = compose: key_changed.confirm",
+   "ok": true,
+   "detail": "'Es otra persona' ≠ 'Es otra persona'"
+  },
+  {
+   "check": "rust = compose: key_changed.dismiss",
+   "ok": true,
+   "detail": "'Cancelar' ≠ 'Cancelar'"
+  },
+  {
+   "check": "rust = compose: purge_dialog.text",
+   "ok": true,
+   "detail": "'¿Borrar todos los mensajes pendientes, propios y de otros? No se puede deshacer.' ≠ '¿Borrar todos los mensajes pendientes, propios y de otros? No se puede deshacer.'"
+  },
+  {
+   "check": "rust = compose: purge_dialog.confirm",
+   "ok": true,
+   "detail": "'Sí' ≠ 'Sí'"
+  },
+  {
+   "check": "rust = compose: purge_dialog.dismiss",
+   "ok": true,
+   "detail": "'Cancelar' ≠ 'Cancelar'"
+  },
+  {
+   "check": "rust = compose: identity_dialog.text",
+   "ok": true,
+   "detail": "'B presenta claves nuevas.\\n\\nHuella nueva:\\n3176 f555 ba4d ca1f f23b c1a5 7e94 50fd\\nbc30 34cf b1ca d870 47cf 47fd 357f dd8d\\n\\nAcéptalas solo si la habéis comparado en persona.' ≠ 'B presenta claves nuevas.\\n\\nHuella nueva:\\n3176 f555 ba4d ca1f f23b c1a5 7e94 50fd\\nbc30 34cf b1ca d870 47cf 47fd 357f dd8d\\n\\nAcéptalas solo si la habéis comparado en persona.'"
+  },
+  {
+   "check": "rust = compose: identity_dialog.confirm",
+   "ok": true,
+   "detail": "'Aceptar claves nuevas' ≠ 'Aceptar claves nuevas'"
+  },
+  {
+   "check": "rust = compose: identity_dialog.dismiss",
+   "ok": true,
+   "detail": "'Cancelar' ≠ 'Cancelar'"
+  },
+  {
+   "check": "rust = compose: revoke_dialog.text",
+   "ok": true,
+   "detail": "'¿Revocar a B? Se cancelan sus sesiones y los mensajes pendientes para esa persona.' ≠ '¿Revocar a B? Se cancelan sus sesiones y los mensajes pendientes para esa persona.'"
+  },
+  {
+   "check": "rust = compose: revoke_dialog.confirm",
+   "ok": true,
+   "detail": "'Revocar contacto' ≠ 'Revocar contacto'"
+  },
+  {
+   "check": "rust = compose: revoke_dialog.dismiss",
+   "ok": true,
+   "detail": "'Cancelar' ≠ 'Cancelar'"
+  },
+  {
+   "check": "rust = compose: diálogo del QR (título y botón)",
+   "ok": true,
+   "detail": "{'title': 'Mi tarjeta de contacto', 'text': 'Huella: c6f2 1a7c 838f 6054 becf e49c 6fa0 bdc9\\n2de1 17b3 c1fe 7aa8 013c d9e1 39ba fa71', 'confirm': 'Aceptar'} ≠ {'title': 'Mi tarjeta de contacto', 'text': 'Huella: 9c6f 71b4 7c1b b3f8 f4db a6b6 783a 074b\\nf72c 75cc 7bf4 3e23 8e9d 8f5d bd84 7524', 'confirm': 'Aceptar'}"
+  },
+  {
+   "check": "rust = compose: título de pegar tarjeta",
+   "ok": true,
+   "detail": "'Pegar tarjeta' ≠ 'Pegar tarjeta'"
+  },
+  {
+   "check": "rust = compose: opciones de caducidad",
+   "ok": true,
+   "detail": "['1 hora', '6 horas', '24 horas'] ≠ ['1 hora', '6 horas', '24 horas']"
+  },
+  {
+   "check": "rust = java: textos de la pantalla principal",
+   "ok": true,
+   "detail": "solo rust [] · solo java []"
+  },
+  {
+   "check": "rust = java: self_toast",
+   "ok": true,
+   "detail": "['Es tu propia tarjeta'] ≠ ['Es tu propia tarjeta']"
+  },
+  {
+   "check": "rust = java: add_toast",
+   "ok": true,
+   "detail": "['Contacto añadido'] ≠ ['Contacto añadido']"
+  },
+  {
+   "check": "rust = java: too_long",
+   "ok": true,
+   "detail": "['El mensaje es demasiado largo'] ≠ ['El mensaje es demasiado largo']"
+  },
+  {
+   "check": "rust = java: image_toast",
+   "ok": true,
+   "detail": "['Contacto añadido'] ≠ ['Contacto añadido']"
+  },
+  {
+   "check": "rust = java: no_qr_toast",
+   "ok": true,
+   "detail": "['No se encontró un QR en la imagen'] ≠ ['No se encontró un QR en la imagen']"
+  },
+  {
+   "check": "rust = java: chat_title",
+   "ok": true,
+   "detail": "True ≠ True"
+  },
+  {
+   "check": "rust = java: ttl_default",
+   "ok": true,
+   "detail": "'24 horas' ≠ '24 horas'"
+  },
+  {
+   "check": "rust = java: draft_after_send",
+   "ok": true,
+   "detail": "'' ≠ ''"
+  },
+  {
+   "check": "rust = java: discovery",
+   "ok": true,
+   "detail": "True ≠ True"
+  },
+  {
+   "check": "rust = java: relay_on",
+   "ok": true,
+   "detail": "True ≠ True"
+  },
+  {
+   "check": "rust = java: relay_off",
+   "ok": true,
+   "detail": "True ≠ True"
+  },
+  {
+   "check": "rust = java: changed_row",
+   "ok": true,
+   "detail": "'B · IDENTIDAD CAMBIADA: verificar de nuevo' ≠ 'B · IDENTIDAD CAMBIADA: verificar de nuevo'"
+  },
+  {
+   "check": "rust = java: queue_after",
+   "ok": true,
+   "detail": "'Cola: 0 propios, 0 de otros, 0 B' ≠ 'Cola: 0 propios, 0 de otros, 0 B'"
+  },
+  {
+   "check": "rust = java: sent_row",
+   "ok": true,
+   "detail": "'Tú: hola desde rust ñandú\\n    Entregado' ≠ 'Tú: hola desde java ñandú\\n    Entregado'"
+  },
+  {
+   "check": "rust = java: reply_row",
+   "ok": true,
+   "detail": "'B: respuesta para rust' ≠ 'B: respuesta para java'"
+  },
+  {
+   "check": "rust = java: fila del contacto",
+   "ok": true,
+   "detail": "'B · no visible' ≠ 'B · no visible'"
+  },
+  {
+   "check": "rust = java: key_changed.text",
+   "ok": true,
+   "detail": "'Ese contacto tiene ahora otras claves: compara la huella antes de aceptar\\n\\nYa hay un contacto con ese nombre. ¿Es otra persona?' ≠ 'Ese contacto tiene ahora otras claves: compara la huella antes de aceptar\\n\\nYa hay un contacto con ese nombre. ¿Es otra persona?'"
+  },
+  {
+   "check": "rust = java: key_changed.confirm",
+   "ok": true,
+   "detail": "'Es otra persona' ≠ 'Es otra persona'"
+  },
+  {
+   "check": "rust = java: key_changed.dismiss",
+   "ok": true,
+   "detail": "'Cancelar' ≠ 'Cancelar'"
+  },
+  {
+   "check": "rust = java: purge_dialog.text",
+   "ok": true,
+   "detail": "'¿Borrar todos los mensajes pendientes, propios y de otros? No se puede deshacer.' ≠ '¿Borrar todos los mensajes pendientes, propios y de otros? No se puede deshacer.'"
+  },
+  {
+   "check": "rust = java: purge_dialog.confirm",
+   "ok": true,
+   "detail": "'Sí' ≠ 'Sí'"
+  },
+  {
+   "check": "rust = java: purge_dialog.dismiss",
+   "ok": true,
+   "detail": "'Cancelar' ≠ 'Cancelar'"
+  },
+  {
+   "check": "rust = java: identity_dialog.text",
+   "ok": true,
+   "detail": "'B presenta claves nuevas.\\n\\nHuella nueva:\\n3176 f555 ba4d ca1f f23b c1a5 7e94 50fd\\nbc30 34cf b1ca d870 47cf 47fd 357f dd8d\\n\\nAcéptalas solo si la habéis comparado en persona.' ≠ 'B presenta claves nuevas.\\n\\nHuella nueva:\\n3176 f555 ba4d ca1f f23b c1a5 7e94 50fd\\nbc30 34cf b1ca d870 47cf 47fd 357f dd8d\\n\\nAcéptalas solo si la habéis comparado en persona.'"
+  },
+  {
+   "check": "rust = java: identity_dialog.confirm",
+   "ok": true,
+   "detail": "'Aceptar claves nuevas' ≠ 'Aceptar claves nuevas'"
+  },
+  {
+   "check": "rust = java: identity_dialog.dismiss",
+   "ok": true,
+   "detail": "'Cancelar' ≠ 'Cancelar'"
+  },
+  {
+   "check": "rust = java: revoke_dialog.text",
+   "ok": true,
+   "detail": "'¿Revocar a B? Se cancelan sus sesiones y los mensajes pendientes para esa persona.' ≠ '¿Revocar a B? Se cancelan sus sesiones y los mensajes pendientes para esa persona.'"
+  },
+  {
+   "check": "rust = java: revoke_dialog.confirm",
+   "ok": true,
+   "detail": "'Revocar contacto' ≠ 'Revocar contacto'"
+  },
+  {
+   "check": "rust = java: revoke_dialog.dismiss",
+   "ok": true,
+   "detail": "'Cancelar' ≠ 'Cancelar'"
+  },
+  {
+   "check": "rust = java: diálogo del QR (título y botón)",
+   "ok": true,
+   "detail": "{'title': 'Mi tarjeta de contacto', 'text': 'Huella: c6f2 1a7c 838f 6054 becf e49c 6fa0 bdc9\\n2de1 17b3 c1fe 7aa8 013c d9e1 39ba fa71', 'confirm': 'Aceptar'} ≠ {'title': 'Mi tarjeta de contacto', 'text': 'Huella: b552 f028 91b6 9a7d 2fc4 4351 ace9 f118\\n48df 8ba9 fbc3 235c 8582 cd4e 9750 cbf5', 'confirm': 'Aceptar'}"
+  },
+  {
+   "check": "rust = java: título de pegar tarjeta",
+   "ok": true,
+   "detail": "'Pegar tarjeta' ≠ 'Pegar tarjeta'"
+  },
+  {
+   "check": "rust = java: opciones de caducidad",
+   "ok": true,
+   "detail": "['1 hora', '6 horas', '24 horas'] ≠ ['1 hora', '6 horas', '24 horas']"
+  },
+  {
+   "check": "rust = compose: semántica de la pantalla principal",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust = compose: semántica de la fila de contacto",
+   "ok": true,
+   "detail": "{'actionClick': True, 'actionLongClick': True, 'longClickLabel': 'Revocar contacto', 'role': 'text'} ≠ {'actionClick': True, 'actionLongClick': True, 'longClickLabel': 'Revocar contacto', 'role': 'text'}"
+  },
+  {
+   "check": "rust = compose: diálogo del QR (huella)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust = compose: draft_rotated",
+   "ok": true,
+   "detail": "'borrador' ≠ 'borrador'"
+  },
+  {
+   "check": "rust = compose: paste_rotated",
+   "ok": true,
+   "detail": "'neomambi://contact?p=1' ≠ 'neomambi://contact?p=1'"
+  }
+ ],
+ "records": {
+  "compose": {
+   "first_fingerprint_s": 0.86,
+   "home_texts": [
+    "Los mensajes locales viajan por Bluetooth entre teléfonos cercanos. Están cifrados de extremo a extremo, pero quien esté cerca puede notar que hay un teléfono usando la malla. Si otra persona reenvía tu mensaje, ve que existe un mensaje y su tamaño, no su contenido. «Aceptado por un vecino» no significa entregado.",
+    "Mi tarjeta de contacto",
+    "Huella: 9c6f 71b4 7c1b b3f8 f4db a6b6 783a 074b\nf72c 75cc 7bf4 3e23 8e9d 8f5d bd84 7524",
+    "Mostrar QR",
+    "Copiar tarjeta",
+    "Añadir contacto",
+    "Leer QR de una imagen",
+    "Pegar tarjeta",
+    "Contactos verificados",
+    "Aún no hay contactos. Escanea en persona la tarjeta de la otra persona y compara la huella.",
+    "Ayudar a reenviar mensajes de otros",
+    "Guarda hasta 2.1 MB de mensajes cifrados de otras personas durante 24 h y los entrega cuando se encuentra con su destino. No puedes leerlos. Se desactiva con batería baja.",
+    "Hacerme visible 10 minutos",
+    "Cola: 0 propios, 0 de otros, 0 B",
+    "Borrar cola"
+   ],
+   "fingerprint": "Huella: 9c6f 71b4 7c1b b3f8 f4db a6b6 783a 074b\nf72c 75cc 7bf4 3e23 8e9d 8f5d bd84 7524",
+   "paste_title": "Pegar tarjeta",
+   "self_toast": [
+    "Es tu propia tarjeta"
+   ],
+   "qr_dialog": {
+    "title": "Mi tarjeta de contacto",
+    "text": "Huella: 9c6f 71b4 7c1b b3f8 f4db a6b6 783a 074b\nf72c 75cc 7bf4 3e23 8e9d 8f5d bd84 7524",
+    "confirm": "Aceptar"
+   },
+   "add_toast": [
+    "Contacto añadido"
+   ],
+   "contact_row": "B · no visible",
+   "contact_sem": {
+    "actionClick": true,
+    "actionLongClick": true,
+    "longClickLabel": "Revocar contacto",
+    "role": "text"
+   },
+   "chat_title": true,
+   "ttl_default": "24 horas",
+   "ttl_options": [
+    "1 hora",
+    "6 horas",
+    "24 horas"
+   ],
+   "ttl_chosen": "1 hora",
+   "sent_row": "Tú: hola desde compose ñandú\n    Entregado",
+   "draft_after_send": "",
+   "reply_row": "B: respuesta para compose",
+   "too_long": [
+    "El mensaje es demasiado largo"
+   ],
+   "draft_rotated": "borrador",
+   "key_changed": {
+    "title": null,
+    "text": "Ese contacto tiene ahora otras claves: compara la huella antes de aceptar\n\nYa hay un contacto con ese nombre. ¿Es otra persona?",
+    "confirm": "Es otra persona",
+    "dismiss": "Cancelar"
+   },
+   "changed_row": "B · IDENTIDAD CAMBIADA: verificar de nuevo",
+   "identity_dialog": {
+    "title": "Aceptar claves nuevas",
+    "text": "B presenta claves nuevas.\n\nHuella nueva:\n3176 f555 ba4d ca1f f23b c1a5 7e94 50fd\nbc30 34cf b1ca d870 47cf 47fd 357f dd8d\n\nAcéptalas solo si la habéis comparado en persona.",
+    "confirm": "Aceptar claves nuevas",
+    "dismiss": "Cancelar"
+   },
+   "relay_on": true,
+   "relay_off": true,
+   "discovery": true,
+   "queue_before": "Cola: 0 propios, 0 de otros, 0 B",
+   "purge_dialog": {
+    "title": null,
+    "text": "¿Borrar todos los mensajes pendientes, propios y de otros? No se puede deshacer.",
+    "confirm": "Sí",
+    "dismiss": "Cancelar"
+   },
+   "queue_after": "Cola: 0 propios, 0 de otros, 0 B",
+   "revoke_dialog": {
+    "title": null,
+    "text": "¿Revocar a B? Se cancelan sus sesiones y los mensajes pendientes para esa persona.",
+    "confirm": "Revocar contacto",
+    "dismiss": "Cancelar"
+   },
+   "revoked": true,
+   "image_toast": [
+    "Contacto añadido"
+   ],
+   "no_qr_toast": [
+    "No se encontró un QR en la imagen"
+   ],
+   "paste_rotated": "neomambi://contact?p=1",
+   "cold_start_ms": 147,
+   "pss_kb": {
+    "com.neomambi.unbound.mesh": 29432,
+    "com.neomambi.unbound.ref.mesh": 19745
+   },
+   "gfx_qr": {
+    "frames": "279",
+    "janky": "15",
+    "p50_ms": "17",
+    "p90_ms": "17",
+    "p99_ms": "34"
+   }
+  },
+  "java": {
+   "first_fingerprint_s": 0.93,
+   "home_texts": [
+    "Los mensajes locales viajan por Bluetooth entre teléfonos cercanos. Están cifrados de extremo a extremo, pero quien esté cerca puede notar que hay un teléfono usando la malla. Si otra persona reenvía tu mensaje, ve que existe un mensaje y su tamaño, no su contenido. «Aceptado por un vecino» no significa entregado.",
+    "Mi tarjeta de contacto",
+    "Huella: b552 f028 91b6 9a7d 2fc4 4351 ace9 f118\n48df 8ba9 fbc3 235c 8582 cd4e 9750 cbf5",
+    "Mostrar QR",
+    "Copiar tarjeta",
+    "Añadir contacto",
+    "Leer QR de una imagen",
+    "Pegar tarjeta",
+    "Contactos verificados",
+    "Aún no hay contactos. Escanea en persona la tarjeta de la otra persona y compara la huella.",
+    "Ayudar a reenviar mensajes de otros",
+    "Guarda hasta 2.1 MB de mensajes cifrados de otras personas durante 24 h y los entrega cuando se encuentra con su destino. No puedes leerlos. Se desactiva con batería baja.",
+    "Hacerme visible 10 minutos",
+    "Cola: 0 propios, 0 de otros, 0 B",
+    "Borrar cola",
+    "Mensajes locales"
+   ],
+   "fingerprint": "Huella: b552 f028 91b6 9a7d 2fc4 4351 ace9 f118\n48df 8ba9 fbc3 235c 8582 cd4e 9750 cbf5",
+   "paste_title": "Pegar tarjeta",
+   "self_toast": [
+    "Es tu propia tarjeta"
+   ],
+   "qr_dialog": {
+    "title": "Mi tarjeta de contacto",
+    "text": "Huella: b552 f028 91b6 9a7d 2fc4 4351 ace9 f118\n48df 8ba9 fbc3 235c 8582 cd4e 9750 cbf5",
+    "confirm": "Aceptar"
+   },
+   "add_toast": [
+    "Contacto añadido"
+   ],
+   "contact_row": "B · no visible",
+   "chat_title": true,
+   "ttl_default": "24 horas",
+   "ttl_options": [
+    "1 hora",
+    "6 horas",
+    "24 horas"
+   ],
+   "ttl_chosen": "1 hora",
+   "sent_row": "Tú: hola desde java ñandú\n    Entregado",
+   "draft_after_send": "",
+   "reply_row": "B: respuesta para java",
+   "too_long": [
+    "El mensaje es demasiado largo"
+   ],
+   "key_changed": {
+    "title": null,
+    "text": "Ese contacto tiene ahora otras claves: compara la huella antes de aceptar\n\nYa hay un contacto con ese nombre. ¿Es otra persona?",
+    "confirm": "Es otra persona",
+    "dismiss": "Cancelar"
+   },
+   "changed_row": "B · IDENTIDAD CAMBIADA: verificar de nuevo",
+   "identity_dialog": {
+    "title": "Aceptar claves nuevas",
+    "text": "B presenta claves nuevas.\n\nHuella nueva:\n3176 f555 ba4d ca1f f23b c1a5 7e94 50fd\nbc30 34cf b1ca d870 47cf 47fd 357f dd8d\n\nAcéptalas solo si la habéis comparado en persona.",
+    "confirm": "Aceptar claves nuevas",
+    "dismiss": "Cancelar"
+   },
+   "relay_on": true,
+   "relay_off": true,
+   "discovery": true,
+   "queue_before": "Cola: 0 propios, 0 de otros, 0 B",
+   "purge_dialog": {
+    "title": null,
+    "text": "¿Borrar todos los mensajes pendientes, propios y de otros? No se puede deshacer.",
+    "confirm": "Sí",
+    "dismiss": "Cancelar"
+   },
+   "queue_after": "Cola: 0 propios, 0 de otros, 0 B",
+   "revoke_dialog": {
+    "title": null,
+    "text": "¿Revocar a B? Se cancelan sus sesiones y los mensajes pendientes para esa persona.",
+    "confirm": "Revocar contacto",
+    "dismiss": "Cancelar"
+   },
+   "revoked": true,
+   "image_toast": [
+    "Contacto añadido"
+   ],
+   "no_qr_toast": [
+    "No se encontró un QR en la imagen"
+   ],
+   "cold_start_ms": 354,
+   "pss_kb": {
+    "com.neomambi.unbound.mesh": 45150
+   },
+   "gfx_qr": {
+    "frames": "544",
+    "janky": "38",
+    "p50_ms": "17",
+    "p90_ms": "18",
+    "p99_ms": "38"
+   }
+  },
+  "rust": {
+   "first_fingerprint_s": 1.08,
+   "home_texts": [
+    "Los mensajes locales viajan por Bluetooth entre teléfonos cercanos. Están cifrados de extremo a extremo, pero quien esté cerca puede notar que hay un teléfono usando la malla. Si otra persona reenvía tu mensaje, ve que existe un mensaje y su tamaño, no su contenido. «Aceptado por un vecino» no significa entregado.",
+    "Mi tarjeta de contacto",
+    "Huella: c6f2 1a7c 838f 6054 becf e49c 6fa0 bdc9\n2de1 17b3 c1fe 7aa8 013c d9e1 39ba fa71",
+    "Mostrar QR",
+    "Copiar tarjeta",
+    "Añadir contacto",
+    "Leer QR de una imagen",
+    "Pegar tarjeta",
+    "Contactos verificados",
+    "Aún no hay contactos. Escanea en persona la tarjeta de la otra persona y compara la huella.",
+    "Ayudar a reenviar mensajes de otros",
+    "Guarda hasta 2.1 MB de mensajes cifrados de otras personas durante 24 h y los entrega cuando se encuentra con su destino. No puedes leerlos. Se desactiva con batería baja.",
+    "Hacerme visible 10 minutos",
+    "Cola: 0 propios, 0 de otros, 0 B",
+    "Borrar cola"
+   ],
+   "fingerprint": "Huella: c6f2 1a7c 838f 6054 becf e49c 6fa0 bdc9\n2de1 17b3 c1fe 7aa8 013c d9e1 39ba fa71",
+   "paste_title": "Pegar tarjeta",
+   "self_toast": [
+    "Es tu propia tarjeta"
+   ],
+   "qr_dialog": {
+    "title": "Mi tarjeta de contacto",
+    "text": "Huella: c6f2 1a7c 838f 6054 becf e49c 6fa0 bdc9\n2de1 17b3 c1fe 7aa8 013c d9e1 39ba fa71",
+    "confirm": "Aceptar"
+   },
+   "add_toast": [
+    "Contacto añadido"
+   ],
+   "contact_row": "B · no visible",
+   "contact_sem": {
+    "actionClick": true,
+    "actionLongClick": true,
+    "longClickLabel": "Revocar contacto",
+    "role": "text"
+   },
+   "chat_title": true,
+   "ttl_default": "24 horas",
+   "ttl_options": [
+    "1 hora",
+    "6 horas",
+    "24 horas"
+   ],
+   "ttl_chosen": "1 hora",
+   "sent_row": "Tú: hola desde rust ñandú\n    Entregado",
+   "draft_after_send": "",
+   "reply_row": "B: respuesta para rust",
+   "too_long": [
+    "El mensaje es demasiado largo"
+   ],
+   "draft_rotated": "borrador",
+   "key_changed": {
+    "title": null,
+    "text": "Ese contacto tiene ahora otras claves: compara la huella antes de aceptar\n\nYa hay un contacto con ese nombre. ¿Es otra persona?",
+    "confirm": "Es otra persona",
+    "dismiss": "Cancelar"
+   },
+   "changed_row": "B · IDENTIDAD CAMBIADA: verificar de nuevo",
+   "identity_dialog": {
+    "title": "Aceptar claves nuevas",
+    "text": "B presenta claves nuevas.\n\nHuella nueva:\n3176 f555 ba4d ca1f f23b c1a5 7e94 50fd\nbc30 34cf b1ca d870 47cf 47fd 357f dd8d\n\nAcéptalas solo si la habéis comparado en persona.",
+    "confirm": "Aceptar claves nuevas",
+    "dismiss": "Cancelar"
+   },
+   "relay_on": true,
+   "relay_off": true,
+   "discovery": true,
+   "queue_before": "Cola: 0 propios, 0 de otros, 0 B",
+   "purge_dialog": {
+    "title": null,
+    "text": "¿Borrar todos los mensajes pendientes, propios y de otros? No se puede deshacer.",
+    "confirm": "Sí",
+    "dismiss": "Cancelar"
+   },
+   "queue_after": "Cola: 0 propios, 0 de otros, 0 B",
+   "revoke_dialog": {
+    "title": null,
+    "text": "¿Revocar a B? Se cancelan sus sesiones y los mensajes pendientes para esa persona.",
+    "confirm": "Revocar contacto",
+    "dismiss": "Cancelar"
+   },
+   "revoked": true,
+   "image_toast": [
+    "Contacto añadido"
+   ],
+   "no_qr_toast": [
+    "No se encontró un QR en la imagen"
+   ],
+   "paste_rotated": "neomambi://contact?p=1",
+   "cold_start_ms": 383,
+   "pss_kb": {
+    "com.neomambi.unbound.mesh": 47833
+   },
+   "gfx_qr": {
+    "frames": "303",
+    "janky": "22",
+    "p50_ms": "17",
+    "p90_ms": "18",
+    "p99_ms": "32"
+   }
+  },
+  "geometry_vs_compose": []
+ },
+ "linksim": "{\"phase\": \"none\", \"nodes\": [\"A\"], \"edges\": [], \"links\": {\"A>B\": {\"frames\": 49, \"bytes\": 5516, \"dropped\": 0}, \"B>A\": {\"frames\": 35, \"bytes\": 3430, \"dropped\": 0}}, \"blocked_frames\": 0, \"a_c_frames\": 0, \"history\": [[\"2026-12-14T18:59:06Z\", \"ab\"], [\"2026-12-14T19:02:10Z\", \"none\"], [\"2026-12-14T19:02:11Z\", \"ab\"], [\"2026-12-14T19:04:49Z\", \"none\"], [\"2026-12-14T19:04:49Z\", \"ab\"], [\"2026-12-14T19:08:17Z\", \"none\"]]}\n"
+}

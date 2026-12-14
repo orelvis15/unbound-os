@@ -351,6 +351,7 @@ Cada uno tiene ahora una prueba que lo detecta.
 | Sin recortar los títulos, «␠Espacio» se ordenaba entre los signos | APP-5 y su referencia | `Utilities.trim` de Launcher3 (`IconCache.applyCacheEntry`), portado y con pruebas |
 | Una acción de accesibilidad con texto vacío no llegaba al driver: `-e b64` sin valor se comía el argumento siguiente | banco de pruebas | El texto vacío no se pasa; el driver lo toma por omisión |
 | Al enviar con un vecino al alcance, la conversación Java se cerraba con `NetworkOnMainThreadException`: llama a `sendLocal` en el hilo principal y el nodo entrega la trama en el acto. El adaptador de laboratorio escribía en el socket desde quien enviaba; BLE en cambio encola | adaptador de laboratorio de `apps/mesh` | Las tramas se encolan y se escriben en un hilo propio, en orden, como `BleTransport`. B no lo sufría: su puente llama al servicio fuera del hilo principal |
+| La pulsación larga para revocar un contacto fallaba a veces en la app Java: la pantalla vaciaba y rehacía la lista cada 2 s y, si coincidía, quitaba la fila bajo el dedo | `MeshActivity` de `apps/mesh` | La lista solo se rehace si cambia, como en A y B. La prueba lo daba por bueno porque tomaba como éxito la espera agotada (`poll` devuelve `False`, no `None`); corregido en cinco comprobaciones de `e2e_mesh.py` |
 | Dos toques seguidos en «Continuar» del asistente Java abrían dos peticiones de consentimiento VPN; al rechazarlas avisaba dos veces | `SetupActivity` de `apps/settings` | Un toque mientras el consentimiento está abierto no hace nada, como en A y B |
 | El asistente Java no guarda la opción elegida: si el proceso muere con el consentimiento delante, al volver pide Tor aunque se eligiera otra cosa | `SetupActivity` de `apps/settings` | Sin corregir en A' (se reproduce solo con el diálogo del sistema abierto y el proceso muerto). A y B guardan la elección (`rememberSaveable` y `App::save`); prueba unitaria `the_choice_survives_recreation_and_process_death` |
 | La pantalla Java perdía al rotar la hora hasta la que el teléfono es visible y volvía a «Hacerme visible 10 minutos» | pantalla Java de la malla | La hora límite la guarda el servicio y la leen las tres variantes (`getStatusJson`, AIDL v2) |
@@ -426,15 +427,19 @@ pantalla y servicio comparten proceso, así que se compara la suma:
 
 | | Compose (A) | Java (A') | Rust (B) |
 |---|---:|---:|---:|
-| PSS con la pantalla principal | 19.978 + 29.582 = 49.560 kB | 45.705 kB | 48.032 kB |
-| Arranque en frío de la actividad (`am start -W`, una muestra) | 135 ms | 380 ms | 373 ms |
-| Abrir y cerrar el QR cinco veces: fotogramas / lentos | 278 / 15 | 522 / 41 | 334 / 23 |
-| p50 / p90 / p99 | 17 / 17 / 38 ms | 17 / 19 / 53 ms | 17 / 18 / 32 ms |
+| PSS con la pantalla principal | 19.745 + 29.432 = 49.177 kB | 45.150 kB | 47.833 kB |
+| Arranque en frío de la actividad (`am start -W`, una muestra) | 147 ms | 354 ms | 383 ms |
+| Abrir y cerrar el QR cinco veces: fotogramas / lentos | 279 / 15 | 544 / 38 | 303 / 22 (334 / 25 antes de corregir la onda del interruptor) |
+| p50 / p90 / p99 | 17 / 17 / 34 ms | 17 / 18 / 38 ms | 17 / 18 / 32 ms |
 
 El arranque de A es menor porque su proceso no levanta el servicio: se
-vincula después. Pendiente: B dibuja un 20 % más de fotogramas que A con el
-QR; la imagen se carga fuera del hilo de interfaz y llega un fotograma
-después, mientras que Compose la calcula al componer.
+vincula después. B dibujaba un 20 % más de fotogramas que A con el QR. Por
+ventana (`dumpsys gfxinfo framestats`), al cerrar el diálogo la pantalla
+principal de B redibujaba 8 fotogramas y la de A ninguno: era la onda táctil
+del interruptor de reenvío (un `Switch` con la onda del tema, que se anima
+cuando la ventana recupera el foco). Con la onda estable de las demás vistas
+quedan 2. Al abrirlo, la pantalla principal dibuja 5 fotogramas en B y 1 en
+A; sin explicar todavía.
 
 Diferencia aceptada en APP-4: la tecla Borrar justo después de un emoji de
 familia (👩‍👩‍👧, cinco puntos de código unidos por ZWJ). Compose 1.13

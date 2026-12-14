@@ -317,7 +317,7 @@ class Screen:
         elif cur:
             self.dev.ime("select", start=units, end=units)
             self.dev.ime("delete", before=units)
-        return poll(lambda: (self.dev.ime("state").get("text") or "") == text, 5) is not None
+        return bool(poll(lambda: (self.dev.ime("state").get("text") or "") == text, 5))
 
     def back(self) -> None:
         self.dev.sh("input keyevent KEYCODE_BACK")
@@ -549,7 +549,7 @@ def run_variant(dev: Device, sim: Sim, s: Screen, c: Checks, other_card: str) ->
         if s.field() is not None:
             s.back()
         c.check(f"{name}: atrás vuelve a la pantalla principal",
-                poll(lambda: (s.text("fingerprint") or "").startswith("Huella: "), 8) is not None)
+                bool(poll(lambda: (s.text("fingerprint") or "").startswith("Huella: "), 8)))
 
         # 3b. Otra tarjeta con el mismo nombre y otras claves: el servicio deja
         # al contacto en IDENTIDAD CAMBIADA y tocarlo pide aceptar las claves.
@@ -582,9 +582,9 @@ def run_variant(dev: Device, sim: Sim, s: Screen, c: Checks, other_card: str) ->
         relay = s.scroll_to(lambda ns: s.node("relay", ns))
         if relay is not None:
             s.tap_node(relay)
-            rec["relay_on"] = poll(lambda: (s.node("relay") or {}).get("checked"), 8) is not None
+            rec["relay_on"] = bool(poll(lambda: (s.node("relay") or {}).get("checked"), 8))
             s.tap("relay")
-            rec["relay_off"] = poll(lambda: not (s.node("relay") or {}).get("checked", True), 8) is not None
+            rec["relay_off"] = bool(poll(lambda: not (s.node("relay") or {}).get("checked", True), 8))
         c.check(f"{name}: el interruptor de reenvío sigue al servicio",
                 rec.get("relay_on") and rec.get("relay_off"))
         s.tap("discovery")
@@ -608,7 +608,7 @@ def run_variant(dev: Device, sim: Sim, s: Screen, c: Checks, other_card: str) ->
             poll(s.dialog_open, 5)
             rec["revoke_dialog"] = s.dialog()
             s.press("confirm")
-            rec["revoked"] = poll(lambda: s.contact() is None, 10) is not None
+            rec["revoked"] = bool(poll(lambda: s.contact() is None, 10))
         c.check(f"{name}: revocar quita la fila", rec.get("revoked"), str(rec.get("revoke_dialog")))
         s.to_top()
         rec["image_toast"] = toasts_of(s, pick_file(s, QR_FILE), ms=10000)
