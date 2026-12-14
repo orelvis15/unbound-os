@@ -149,6 +149,32 @@ VARIANTS = {
             "UnboundUi",
         ),
     },
+    "mesh": {
+        # A: referencia oficial (Compose + Material 3) con el mismo AIDL y ZXing.
+        "compose": Variant(
+            "compose",
+            "com.neomambi.unbound.ref.mesh",
+            "com.neomambi.unbound.ref.mesh/.MainActivity",
+            REPO / "tests/reference/mesh-compose/build/outputs/apk/release/mesh-compose-release.apk",
+            "UnboundRef",
+        ),
+        # A': las pantallas Java de apps/mesh (debug: adaptador de laboratorio).
+        "java": Variant(
+            "java",
+            "com.neomambi.unbound.mesh",
+            "com.neomambi.unbound.mesh/.MeshActivity",
+            REPO / "apps/mesh/build/outputs/apk/debug/mesh-debug.apk",
+            "UnboundMesh",
+        ),
+        # B: rust/apps/mesh en la misma app y el mismo proceso que el servicio.
+        "rust": Variant(
+            "rust",
+            "com.neomambi.unbound.mesh",
+            "com.neomambi.unbound.mesh/.ui.MeshUiActivity",
+            REPO / "apps/mesh/build/outputs/apk/debug/mesh-debug.apk",
+            "UnboundMeshUi",
+        ),
+    },
 }
 
 

@@ -47,6 +47,10 @@ referencia, en pruebas automáticas y en el emulador:
 | `rust/apps/settings` | APP-1 (estado en solo lectura) | `apps/settings` (vista de estado) |
 | `rust/apps/launcher` | APP-5 (lanzador opcional): orden y búsqueda portados de Launcher3 (`src/l3`, ver `NOTICE`) | — (el lanzador del sistema sigue siendo Launcher3) |
 | `apps/ui-launcher` | Fuentes y órdenes del lanzador: `LauncherApps` por perfil, iconos y abrir apps (sin lógica) | — |
+| `rust/apps/mesh` | APP-7: pantallas de la malla (contactos, tarjeta y QR, conversación) | `MeshActivity` y `ConversationActivity` de `apps/mesh` |
+| `apps/mesh/.../ui` | Puente de APP-7 con el servicio de malla (`IUnboundMesh` v2, en el mismo proceso) y lectura de QR con ZXing (sin lógica) | — |
+| `rust/qr` | `unbound-qr` (Apache-2.0, port del codificador QR de ZXing 3.5.4, ver `NOTICE`) | `Qr.encode` (ZXing en Java) |
+| `rust/mesh/examples/lab_peer.rs` | Nodo de malla de laboratorio en el anfitrión para las pruebas de extremo a extremo | — |
 
 ## Fases
 
@@ -94,6 +98,7 @@ referencia, en pruebas automáticas y en el emulador:
 | 3. APP-4 (conversación con campo de texto) | **Hecho en el emulador** (ver abajo) |
 | 3. APP-5 (lanzador opcional) | **Hecho en el emulador** (ver abajo); perfiles de trabajo sin probar en el emulador |
 | 3. APP-6 (cambio de modo con confirmación e importación de paquetes firmados) | **Hecho en el emulador** (ver abajo) |
+| 3. APP-7 (pantallas de la malla: contactos, tarjeta y QR, conversación) | **Hecho en el emulador** (ver abajo); Bluetooth real sin probar (el emulador usa el adaptador de laboratorio) |
 | 4. Dibujante propio | Pendiente |
 | 5. Servicios de sistema | Pendiente |
 
@@ -208,6 +213,24 @@ completa en `rust/ui/layout/NOTICE`).
   `CollectionInfo` de la lista. Valores de referencia en
   `apps/uihost/src/test/resources/*-golden.txt`, generados con
   `tests/reference/tools/scroll-golden.sh`.
+- Permisos en tiempo de ejecución (`platform::request_permissions` y la
+  fuente `PERMISSION_RESULT`), como
+  `rememberLauncherForActivityResult(RequestMultiplePermissions())`: si ya
+  están concedidos responde sin preguntar; si no, el sistema pregunta y el
+  resultado llega por la fuente, también tras recrear la actividad.
+- Textos de Android que dependen del sistema (`platform::formats`): la hora
+  con `DateFormat.getTimeFormat` y los tamaños con
+  `Formatter.formatShortFileSize`. Se vuelven a emitir al cambiar la hora, la
+  zona, el idioma o el formato de 12/24 h. La app no muestra una línea hasta
+  tener todos sus textos, así que nunca se ve a medias.
+- Imágenes de un bit (`platform::mono_image`, clave `mono:`) para códigos QR:
+  el anfitrión las dibuja con un número entero de píxeles por módulo y
+  centradas, como `QRCodeWriter.renderResult` de ZXing.
+- Texto monoespaciado (`monospace()`, como `FontFamily.Monospace`), leer el
+  portapapeles (`unbound.clipboard.read`), contenido propio en el diálogo
+  (`AlertDialog::content`, el `text` de Compose con cualquier contenido), el
+  tipo de documento en el selector (`open_document_of`) y el nivel de API en
+  `Env::sdk_int`.
 - El anfitrión (`apps/uihost`) mide cada hoja como `AndroidViewHolder` de
   Compose, coloca con `unbound-ui-layout`, aplica los márgenes de sistema como
   `safeDrawingPadding`, publica las etiquetas de prueba como
@@ -266,6 +289,7 @@ Variantes: **A** referencia oficial en Jetpack Compose + Material 3
 | APP-5 (`tests/ui/e2e_launcher.py`) como lanzador del sistema (rol HOME), con la app de 319 etiquetas difíciles (`tests/reference/launcher-corpus`: mayúsculas internas, siglas, cifras, signos, acentos compuestos y descompuestos, ñ, ß, i turca, sigma final, griego, cirílico, árabe, hebreo, CJK y emoji) y las apps del emulador: lista entera, 67 búsquedas, tecla Buscar, atrás, Inicio, favoritas por accesibilidad y por toque largo, muerte del proceso, desinstalar y reinstalar, rotación, iconos y dos caídas seguidas | **58/58, 0 diferencias A/B de comportamiento y 0 de geometría** (> 2 dp). La lista son exactamente las 349 actividades de `cmd package query-activities … LAUNCHER`, en el **mismo orden que Launcher3** (A usa sus clases sin cambios); **67/67 búsquedas iguales**, como mucho 5 resultados y el texto de «sin resultados» de Launcher3. Buscar abre el primer resultado; atrás con búsqueda la vacía y sin ella no cierra nada; Inicio vacía, quita el foco y el teclado y vuelve arriba; las favoritas sobreviven a la muerte del proceso y una desinstalada se oculta y vuelve al reinstalar, sin reiniciar el lanzador. **Alternativa si falla**: tras dos caídas seguidas Android deja de abrir el lanzador con Inicio (`AppErrors` borra su actividad preferida; el rol no cambia) y muestra «Select a Home app» con los demás. Diferencia esperada: el campo de B anuncia un máximo de 5000 caracteres, el límite de todo `EditText` de una línea (`TextView`, b/145128646), que también tiene el buscador de Launcher3; Compose no limita |
 | APP-6 (`tests/ui/e2e_mode.py`) contra el túnel real: opciones de modo, clave del equipo y botón de ajustes VPN; diálogo de confirmación en su ventana; cerrar con «Cancelar», atrás y un toque fuera; rotación y muerte del proceso con el diálogo abierto; confirmar sin consentimiento (se abre la petición del sistema), con consentimiento, con dos toques seguidos y hacia VPN sin configurar; copiar la clave | **B pasa todas sus comprobaciones**: pantalla y diálogo con la semántica de A y **0 diferencias de geometría** (> 2 dp), ventana del diálogo con los límites de la de Compose, el mismo título de panel y los mismos anuncios del lector; exactamente **un `setMode` por confirmación** (contado en el registro de auditoría del túnel, con el uid de la app) y ninguno al cerrar; los mismos avisos que A'. **84/84** con las tres variantes, también con la pantalla desplazada hasta el final (botón de importar y clave del equipo). El orden del aviso de panel frente a los de la ventana cambia de una ejecución a otra en A y en B, así que se comparan los anuncios sin su orden |
 | APP-6, importar un paquete firmado (`tests/ui/e2e_import.py`) contra el túnel real y el selector del sistema (DocumentsUI): paquete válido, firma alterada, vencido, un texto, 64 KiB justos y 64 KiB + 1; cerrar el selector; rotar, matar el proceso y inhabilitar el túnel con el selector delante | **112/112 con las tres variantes**: botón con la semántica de A y 0 diferencias de geometría (> 2 dp); en cada caso el aviso de A' y exactamente las llamadas `importConfig` esperadas (registro de auditoría del túnel, con el uid y los bytes): una por documento leído, ninguna por encima de 64 KiB ni al cerrar. Tras rotar y tras la muerte del proceso (proceso nuevo comprobado), el documento se importa una vez; sin túnel, «El servicio de túnel no está disponible.» sin llamadas. De volver a la pantalla al aviso: entre 20 y 70 ms de mediana en las tres variantes, sin diferencia estable entre ellas en tres tandas |
+| APP-7 (`tests/ui/e2e_mesh.py`) contra el servicio de malla real y un segundo nodo en el Mac (`lab_peer`, unidos por `mesh_linksim.py`), con identidad nueva en cada variante: textos y semántica de la pantalla principal; copiar y pegar la propia tarjeta; el QR en pantalla leído con ZXing; añadir al vecino pegando su tarjeta; conversación (enviar, «Entregado», respuesta, caducidad, mensaje demasiado largo); otra tarjeta con el mismo nombre y otras claves; aceptar claves nuevas; reenviar, visibilidad y borrar la cola; revocar con pulsación larga; añadir leyendo el QR de una imagen con el selector del sistema y una imagen sin QR; rotación con borrador y con el diálogo abierto | **142/142 con las tres variantes, 0 diferencias de geometría** (> 2 dp) con A en la pantalla principal. El QR de las tres se lee y es exactamente la tarjeta; el vecino recibe el mismo texto y la fila pasa a «Entregado» en las tres; los mismos avisos, diálogos y filas que A' y A. Diferencias conocidas con A', anotadas abajo |
 | Ensayo de red con captura cambiando el modo desde B (`UI=rust tests/lab/trial-protected.sh`): bloqueo, NET-01, Tor hasta `READY_TOR`, sonda por Tor y vuelta al bloqueo | **PASS, 0 fugas en 16.511 paquetes**; cada cambio, un `setMode` aceptado pedido por B; con los puentes inalcanzables de NET-05 aún configurados, 0 fugas en 1.021 paquetes |
 | Textos de estado | 228 casos generados por `TunnelStatus.java` e idénticos en Rust (`rust/apps/settings/tests/golden/status-text.tsv`) |
 | Formato `unbound.tunnel.status` | Bytes del codificador Java decodificados en Rust campo a campo (`status-payload-v1.hex`) |
@@ -317,6 +341,9 @@ Cada uno tiene ahora una prueba que lo detecta.
 | Los iconos adaptativos traen dos capas de 108 dp: con 256 en la caché, el lanzador en Rust llegaba a 106 MB de montón nativo, frente a 62 MB en Compose, que descarta las cargas de filas ya salidas | APP-5 | Cada icono se dibuja una vez en un mapa de bits de 48 dp, como `BaseIconFactory` de Launcher3: 32 MB |
 | Sin recortar los títulos, «␠Espacio» se ordenaba entre los signos | APP-5 y su referencia | `Utilities.trim` de Launcher3 (`IconCache.applyCacheEntry`), portado y con pruebas |
 | Una acción de accesibilidad con texto vacío no llegaba al driver: `-e b64` sin valor se comía el argumento siguiente | banco de pruebas | El texto vacío no se pasa; el driver lo toma por omisión |
+| Al enviar con un vecino al alcance, la conversación Java se cerraba con `NetworkOnMainThreadException`: llama a `sendLocal` en el hilo principal y el nodo entrega la trama en el acto. El adaptador de laboratorio escribía en el socket desde quien enviaba; BLE en cambio encola | adaptador de laboratorio de `apps/mesh` | Las tramas se encolan y se escriben en un hilo propio, en orden, como `BleTransport`. B no lo sufría: su puente llama al servicio fuera del hilo principal |
+| La pantalla Java perdía al rotar la hora hasta la que el teléfono es visible y volvía a «Hacerme visible 10 minutos» | pantalla Java de la malla | La hora límite la guarda el servicio y la leen las tres variantes (`getStatusJson`, AIDL v2) |
+| Cada orden nueva del driver de pruebas reinicia su proceso y cortaba la captura de eventos en curso | banco de pruebas | Las posiciones se calculan antes de capturar; durante la captura solo se toca la pantalla |
 
 ### Mediciones (emulador API 35 arm64, Mac cargado)
 
@@ -382,6 +409,22 @@ cambiar el foco de la ventana (ver defectos). Por fases, contando con
 | Pantalla al cerrar el diálogo | 0 | 8 | 2 |
 | Pantalla quieta durante 10 s | 0 | 0 | 0 |
 
+Pantallas de la malla (APP-7, `e2e_mesh.py`, paso 8, una tanda). En A la
+pantalla es otra app y el servicio vive en el proceso de la malla; en A' y B
+pantalla y servicio comparten proceso, así que se compara la suma:
+
+| | Compose (A) | Java (A') | Rust (B) |
+|---|---:|---:|---:|
+| PSS con la pantalla principal | 19.978 + 29.582 = 49.560 kB | 45.705 kB | 48.032 kB |
+| Arranque en frío de la actividad (`am start -W`, una muestra) | 135 ms | 380 ms | 373 ms |
+| Abrir y cerrar el QR cinco veces: fotogramas / lentos | 278 / 15 | 522 / 41 | 334 / 23 |
+| p50 / p90 / p99 | 17 / 17 / 38 ms | 17 / 19 / 53 ms | 17 / 18 / 32 ms |
+
+El arranque de A es menor porque su proceso no levanta el servicio: se
+vincula después. Pendiente: B dibuja un 20 % más de fotogramas que A con el
+QR; la imagen se carga fuera del hilo de interfaz y llega un fotograma
+después, mientras que Compose la calcula al componer.
+
 Diferencia aceptada en APP-4: la tecla Borrar justo después de un emoji de
 familia (👩‍👩‍👧, cinco puntos de código unidos por ZWJ). Compose 1.13
 (`KeyCommand.DELETE_PREV_CHAR`, `findCodePointOrEmojiStartBefore`) borra el
@@ -392,6 +435,15 @@ campo se queda con «👩‍👩‍». `unbound-ui` borra el grafema entero, com
 borra cada variante (2 y 8) y vuelve al mismo texto en las dos antes de
 seguir. El borrado del teclado por puntos de código
 (`deleteSurroundingTextInCodePoints`) es igual en las dos.
+
+Diferencias conocidas de APP-7 con la app Java (A'), que A y B no tienen:
+la barra de acción con el nombre de la app; los diálogos se pierden al rotar
+(`AlertDialog.Builder` sin estado guardado); la caducidad es un `Spinner`
+desplegable, que en A y B es un diálogo de opción única de Material 3 con las
+mismas tres opciones; mientras conecta con el servicio muestra «Servicio de
+malla no disponible.»; el interruptor de reenvío cambia aunque no haya
+servicio; la huella se puede seleccionar. La conversación Java llama al nodo
+en el hilo principal (también con el almacén); B y A lo hacen en otro hilo.
 
 Diferencia conocida en APP-3, solo de geometría: cuando una fila queda medio
 oculta bajo la cabecera, Compose publica para accesibilidad la fila con sus

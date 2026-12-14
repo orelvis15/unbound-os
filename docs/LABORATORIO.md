@@ -131,6 +131,18 @@ comprueba que el simulador no pasó ninguna trama A–C. Evidencia en `tests/lab
 `adb shell am start -n com.neomambi.unbound.mesh/.LabMeshActivity --es cmd identity` (ver el
 comentario de `LabMeshActivity.java`).
 
+Con un solo emulador, el segundo nodo puede vivir en el Mac:
+`rust/mesh/examples/lab_peer.rs` habla con el simulador igual que el
+adaptador de la app y se maneja con órdenes por la entrada estándar (`url`,
+`add`, `send`, `contacts`…), con eventos JSON en la salida. Lo usa la prueba
+de las pantallas de la malla (`python3 tests/ui/e2e_mesh.py`). Solo
+laboratorio: imprime el texto de los mensajes que recibe.
+
+```bash
+cd rust && cargo build -p unbound-mesh --example lab_peer
+./target/debug/examples/lab_peer --name B --dir /tmp/peer-B   # simulador en 7701
+```
+
 ## 5. Limpieza
 
 ```bash
