@@ -25,6 +25,7 @@ include(":uihost")
 // Apps escritas en Rust sobre unbound-ui (rust/apps/*).
 include(":ui-counter")
 include(":ui-settings")
+include(":ui-appearance")
 // Aplicaciones del sistema.
 include(":tunnel")
 include(":settings")

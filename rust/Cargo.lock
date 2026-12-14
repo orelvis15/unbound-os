@@ -185,6 +185,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "unbound-app-appearance"
+version = "0.1.0"
+dependencies = [
+ "unbound-ui",
+ "unbound-ui-android",
+]
+
+[[package]]
 name = "unbound-app-counter"
 version = "0.1.0"
 dependencies = [
