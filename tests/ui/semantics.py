@@ -21,6 +21,45 @@ def merged_text(nodes: list[dict], i: int) -> str | None:
     return " ".join(texts) if texts else None
 
 
+# Clase de vista → papel que anuncia TalkBack. Compose publica la misma clase
+# para Role.Button/RadioButton/Switch; los contenedores son vistas genéricas.
+ROLES = {
+    "android.widget.Button": "button",
+    "android.widget.RadioButton": "radio",
+    "android.widget.Switch": "switch",
+    "android.widget.CheckBox": "checkbox",
+    "android.widget.TextView": "text",
+    "android.widget.EditText": "edit",
+}
+
+
+def role(cls: str | None) -> str:
+    return ROLES.get(cls or "", "group")
+
+
+CONTROL_ROLES = {"button", "radio", "switch", "checkbox", "edit"}
+
+
+def effective_role(nodes: list[dict], i: int) -> str:
+    """Papel que anuncia TalkBack al leer el nodo combinado.
+
+    Compose (SemanticsNode.emitFakeNodes) pone el papel de un nodo que combina
+    descendientes, como Button o una fila selectable, en un hijo «falso» sin
+    texto; el nodo combinado publica android.view.View. TalkBack lo anuncia
+    igual que un android.widget.Button con su texto.
+    """
+    own = role(nodes[i].get("class"))
+    if own != "group":
+        return own
+    depth = nodes[i]["depth"]
+    for m in nodes[i + 1 :]:
+        if m["depth"] <= depth:
+            break
+        if m["depth"] == depth + 1 and not m.get("text") and role(m.get("class")) in CONTROL_ROLES:
+            return role(m.get("class"))
+    return own
+
+
 def tagged(nodes: list[dict], density: float) -> dict[str, dict]:
     """Nodos con etiqueta de prueba, con lo que percibe una persona y su caja en dp."""
     out = {}
@@ -36,12 +75,17 @@ def tagged(nodes: list[dict], density: float) -> dict[str, dict]:
             "heading": n["heading"],
             "live": n["live"],
             "actionClick": n["actionClick"],
+            "role": effective_role(nodes, i),
+            "checkable": n.get("checkable", False),
+            "checked": n.get("checked", False),
+            "coll": n.get("coll"),
+            "item": n.get("item"),
             "box_dp": [round(l / density, 1), round(t / density, 1), round((r - l) / density, 1), round((b - t) / density, 1)],
         }
     return out
 
 
-BEHAVIOUR_KEYS = ("text", "desc", "enabled", "heading", "live", "actionClick")
+BEHAVIOUR_KEYS = ("text", "desc", "enabled", "heading", "live", "actionClick", "role", "checkable", "checked", "coll", "item")
 
 
 def compare(a: dict[str, dict], b: dict[str, dict], tolerance_dp: float = 2.0) -> tuple[list[str], list[str]]:

@@ -171,6 +171,14 @@ public final class Driver extends Instrumentation {
         field(sb, "visible", n.isVisibleToUser());
         field(sb, "heading", Build.VERSION.SDK_INT >= 28 && n.isHeading());
         field(sb, "live", n.getLiveRegion());
+        AccessibilityNodeInfo.CollectionInfo ci = n.getCollectionInfo();
+        if (ci != null) {
+            field(sb, "coll", ci.getRowCount() + "x" + ci.getColumnCount() + " mode " + ci.getSelectionMode());
+        }
+        AccessibilityNodeInfo.CollectionItemInfo ii = n.getCollectionItemInfo();
+        if (ii != null) {
+            field(sb, "item", ii.getRowIndex() + "," + ii.getColumnIndex() + (ii.isSelected() ? " selected" : ""));
+        }
         boolean click = false;
         for (AccessibilityNodeInfo.AccessibilityAction a : n.getActionList()) {
             if (a.getId() == AccessibilityNodeInfo.ACTION_CLICK) {
