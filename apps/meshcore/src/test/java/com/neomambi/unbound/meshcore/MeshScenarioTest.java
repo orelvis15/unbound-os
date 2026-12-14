@@ -21,26 +21,51 @@ import com.neomambi.unbound.meshcore.testutil.SeededRandom;
 import com.neomambi.unbound.meshcore.transport.Link;
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.AfterClass;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
+import org.junit.rules.TestRule;
+import org.junit.runner.RunWith;
+import org.junit.runners.Parameterized;
+import org.junit.runners.Parameterized.Parameter;
+import org.junit.runners.Parameterized.Parameters;
 
 /**
  * Escenarios de la especificación (§10, §13 MESH-01..05) sobre nodos reales y una
  * red en memoria. A y C son contactos verificados; B es un relé.
  */
+@RunWith(Parameterized.class)
 public class MeshScenarioTest {
     private static final long HOUR = Sim.HOUR;
     private static final long MiB = 1024 * 1024;
 
+    @Parameters(name = "{0}")
+    public static List<Object[]> impls() {
+        return Impl.parameters();
+    }
+
+    /** Implementación de los nodos: cada escenario se ejecuta con Java y con Rust. */
+    @Parameter
+    public Impl impl;
+
     @Rule
     public TemporaryFolder tmp = new TemporaryFolder();
+
+    @Rule
+    public TestRule transcripts = Transcripts.recorder(() -> impl);
+
+    /** Mismas tramas y eventos con las dos implementaciones. */
+    @AfterClass
+    public static void sameTranscriptsInJavaAndRust() {
+        Transcripts.assertSameAcrossImplementations(MeshScenarioTest.class);
+    }
 
     // ------------------------------------------------------------------ MESH-01
 
     @Test
     public void offlineRelayWithRestartingRelayDeliversOnceWithAuthenticatedReceipt() throws Exception {
-        Sim sim = new Sim(1);
+        Sim sim = new Sim(1, impl);
         Sim.Peer a = sim.add("A");
         Sim.Peer b = sim.add("B", new MeshConfig(), new FileStore(tmp.newFolder("B").toPath()));
         Sim.Peer c = sim.add("C");
@@ -81,7 +106,7 @@ public class MeshScenarioTest {
 
     @Test
     public void relayWithoutConsentDeliversNothing() throws Exception {
-        Sim sim = new Sim(2);
+        Sim sim = new Sim(2, impl);
         Sim.Peer a = sim.add("A");
         Sim.Peer b = sim.add("B");
         Sim.Peer c = sim.add("C");
@@ -109,7 +134,7 @@ public class MeshScenarioTest {
 
     @Test
     public void expiredEnvelopesArePurgedAndNeverDelivered() throws Exception {
-        Sim sim = new Sim(3);
+        Sim sim = new Sim(3, impl);
         Sim.Peer a = sim.add("A");
         Sim.Peer b = sim.add("B");
         Sim.Peer c = sim.add("C");
@@ -131,7 +156,7 @@ public class MeshScenarioTest {
     @Test
     public void hopLimitIsEnforced() throws Exception {
         // Control positivo: max_hops=2 llega a distancia 2 (A→R1→C).
-        Sim ok = new Sim(4);
+        Sim ok = new Sim(4, impl);
         Sim.Peer a = ok.add("A", new MeshConfig().maxHops(2), new MemoryStore());
         Sim.Peer r1 = ok.add("R1");
         Sim.Peer c = ok.add("C");
@@ -146,7 +171,7 @@ public class MeshScenarioTest {
         assertEquals(1, c.messages.size());
 
         // Saltos agotados: A→R1→R2→C no llega.
-        Sim far = new Sim(5);
+        Sim far = new Sim(5, impl);
         Sim.Peer a2 = far.add("A", new MeshConfig().maxHops(2), new MemoryStore());
         Sim.Peer s1 = far.add("R1");
         Sim.Peer s2 = far.add("R2");
@@ -170,7 +195,7 @@ public class MeshScenarioTest {
 
     @Test
     public void duplicatesAcrossPathsAndReplaysYieldOneCopy() throws Exception {
-        Sim sim = new Sim(6);
+        Sim sim = new Sim(6, impl);
         sim.net.withLoss(0, 0.3);
         Sim.Peer a = sim.add("A");
         Sim.Peer b1 = sim.add("B1");
@@ -203,7 +228,7 @@ public class MeshScenarioTest {
 
     @Test
     public void tamperedEnvelopesAreDiscardedWithoutBlockingTheAuthenticOne() throws Exception {
-        Sim sim = new Sim(7);
+        Sim sim = new Sim(7, impl);
         Sim.Peer a = sim.add("A");
         Sim.Peer c = sim.add("C");
         Sim.pair(a, c);
@@ -227,7 +252,7 @@ public class MeshScenarioTest {
 
     @Test
     public void structurallyInvalidEnvelopesAreNotStoredByRelays() throws Exception {
-        Sim sim = new Sim(8);
+        Sim sim = new Sim(8, impl);
         Sim.Peer b = sim.add("B");
         b.consent(4 * MiB);
         Raw raw = Raw.attach(b.node, sim);
@@ -255,7 +280,7 @@ public class MeshScenarioTest {
 
     @Test
     public void queueLimitsAreRespected() throws Exception {
-        Sim sim = new Sim(10);
+        Sim sim = new Sim(10, impl);
         Sim.Peer a = sim.add("A", new MeshConfig().profileQueueBytes(100_000), new MemoryStore());
         Sim.Peer b = sim.add("B", new MeshConfig().neighbourQueueBytes(40_000).profileQueueBytes(50_000),
                 new MemoryStore());
@@ -309,7 +334,7 @@ public class MeshScenarioTest {
 
     @Test
     public void lowBatteryStopsRelayingAndResumesWhenCharged() throws Exception {
-        Sim sim = new Sim(11);
+        Sim sim = new Sim(11, impl);
         Sim.Peer a = sim.add("A");
         Sim.Peer b = sim.add("B");
         Sim.Peer c = sim.add("C");
@@ -342,7 +367,7 @@ public class MeshScenarioTest {
 
     @Test
     public void keyChangeWarnsRequiresVerificationAndNeverRevealsContent() throws Exception {
-        Sim sim = new Sim(12);
+        Sim sim = new Sim(12, impl);
         Sim.Peer a = sim.add("A");
         Sim.Peer b = sim.add("B");
         Sim.Peer c = sim.add("C", new MeshConfig().nickname("Carmen"), new MemoryStore());
@@ -389,7 +414,7 @@ public class MeshScenarioTest {
 
     @Test
     public void partialKeyMatchIsAKeyChangeAndSameNameCanBeForcedAsNew() throws Exception {
-        Sim sim = new Sim(13);
+        Sim sim = new Sim(13, impl);
         Sim.Peer a = sim.add("A");
         Sim.Peer c = sim.add("C", new MeshConfig().nickname("Luis"), new MemoryStore());
         Sim.pair(a, c);
@@ -413,7 +438,7 @@ public class MeshScenarioTest {
 
     @Test
     public void revokePeerCancelsAndPurges() throws Exception {
-        Sim sim = new Sim(14);
+        Sim sim = new Sim(14, impl);
         Sim.Peer a = sim.add("A");
         Sim.Peer c = sim.add("C");
         Sim.pair(a, c);
@@ -437,7 +462,7 @@ public class MeshScenarioTest {
 
     @Test
     public void liveDeliveryOverNoiseXxIsExactlyOnce() throws Exception {
-        Sim sim = new Sim(15);
+        Sim sim = new Sim(15, impl);
         Sim.Peer a = sim.add("A");
         Sim.Peer c = sim.add("C");
         Sim.pair(a, c);
@@ -454,7 +479,7 @@ public class MeshScenarioTest {
         assertEquals(0, a.node.queueStats().ownItems);
 
         // Sin extensión 0x30 (como un nodo Neo Mambí) sigue funcionando por Noise.
-        Sim nm = new Sim(16);
+        Sim nm = new Sim(16, impl);
         Sim.Peer x = nm.add("X", new MeshConfig().unboundExtensions(false), new MemoryStore());
         Sim.Peer y = nm.add("Y", new MeshConfig().unboundExtensions(false), new MemoryStore());
         Sim.pair(x, y);
@@ -470,7 +495,7 @@ public class MeshScenarioTest {
 
     @Test
     public void invalidArgumentsAreRefused() throws Exception {
-        Sim sim = new Sim(17);
+        Sim sim = new Sim(17, impl);
         Sim.Peer a = sim.add("A");
         Sim.Peer c = sim.add("C");
         Sim.pair(a, c);
@@ -501,25 +526,27 @@ public class MeshScenarioTest {
     static final class Raw implements Link {
         final String id;
         final List<byte[]> sent = new ArrayList<>();
-        final MeshNode node;
+        final MeshNodeApi node;
         final PeerId hop;
+        private final Sim sim;
 
-        Raw(MeshNode node, String id) {
+        Raw(MeshNodeApi node, String id, Sim sim) {
             this.node = node;
             this.id = id;
             this.hop = new PeerId(new SeededRandom(id.hashCode()).bytes(8));
+            this.sim = sim;
         }
 
-        static Raw attach(MeshNode node, Sim sim) {
-            Raw r = new Raw(node, "raw-" + System.identityHashCode(node));
+        static Raw attach(MeshNodeApi node, Sim sim) {
+            Raw r = new Raw(node, "raw-" + sim.nextLinkNumber(), sim);
             node.onLinkUp(r);
             r.sent.clear();
             return r;
         }
 
         /** Saca del nodo los sobres que ofrece (OFFER → REQUEST → ENVELOPE). */
-        static List<Envelope> pull(MeshNode node, Sim sim) {
-            Raw r = new Raw(node, "pull-" + System.identityHashCode(node));
+        static List<Envelope> pull(MeshNodeApi node, Sim sim) {
+            Raw r = new Raw(node, "pull-" + sim.nextLinkNumber(), sim);
             node.onLinkUp(r);
             List<byte[]> ids = new ArrayList<>();
             for (LinkFrame f : r.frames()) if (f.subtype == LinkFrame.OFFER) for (var o : f.offers) ids.add(o.id);
@@ -577,6 +604,7 @@ public class MeshScenarioTest {
         @Override
         public boolean send(byte[] frame) {
             sent.add(frame.clone());
+            sim.transcript.add(id + " > " + com.neomambi.unbound.meshcore.util.Hex.encode(frame));
             return true;
         }
     }

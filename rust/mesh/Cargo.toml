@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 [package]
 name = "unbound-mesh"
 description = "Protocolo de malla de Unbound OS (compatibilidad Neo Mambí wire v2 y entrega diferida)"
@@ -7,4 +8,38 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 
+[lib]
+# libunbound_mesh.{so,dylib}: System.loadLibrary("unbound_mesh") en NativeMeshNode.java.
+name = "unbound_mesh"
+path = "src/lib.rs"
+crate-type = ["rlib", "cdylib"]
+
+[features]
+default = []
+# Frontera JNI (com.neomambi.unbound.meshcore.NativeMeshNode). El núcleo no la necesita.
+jni = ["dep:jni"]
+# Bucles de referencia para MeshBenchmark (com.neomambi.unbound.meshcore.NativeBench).
+bench = ["jni"]
+
 [dependencies]
+# Primitivas criptográficas de RustCrypto / dalek. Nunca primitivas propias.
+x25519-dalek = { version = "3", default-features = false, features = ["precomputed-tables", "zeroize"] }
+ed25519-dalek = { version = "3", default-features = false, features = ["fast", "zeroize"] }
+curve25519-dalek = { version = "5", default-features = false, features = ["precomputed-tables", "zeroize"] }
+chacha20poly1305 = { version = "0.11", default-features = false, features = ["alloc"] }
+sha2 = { version = "0.11", default-features = false }
+hmac = "0.13"
+hkdf = "0.13"
+zeroize = "1"
+getrandom = "0.4"
+# DEFLATE con la zlib del sistema: la misma que usa java.util.zip en la JVM
+# (/usr/lib/libz en macOS) y en Android (libz.so del sistema).
+flate2 = { version = "1", default-features = false, features = ["zlib"] }
+# Mapas y conjuntos con orden de inserción (LinkedHashMap/LinkedHashSet de Java).
+hashlink = "0.12"
+
+jni = { version = "0.22.4", optional = true }
+
+[dev-dependencies]
+serde_json = "1"
+tempfile = "3"

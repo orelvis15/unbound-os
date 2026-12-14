@@ -42,6 +42,7 @@ Créditos y licencias de terceros en [`NOTICE`](NOTICE). Cada archivo lleva
 | `store` | `PersistentStore`, `FileStore` (temporal + fsync + rename atómico), `MemoryStore` |
 | `transport` | `Link`, `Transport`, `TransportListener`, `LengthPrefixedFraming` (TCP), `InMemoryNetwork` (pruebas) |
 | raíz | `MeshNode`, `MeshConfig`, `MeshListener`, `MessageState`, `Contact`, `Identity`, `MeshException` |
+| raíz (JNI) | `MeshNodeApi` (la API pública de `MeshNode` como interfaz) y `NativeMeshNode`, la misma API implementada en Rust ([`rust/mesh`](../../rust/mesh)) |
 
 ## API para la app Android
 
@@ -129,9 +130,41 @@ recibo diferido.
 | REQUEST_SYNC, FILE_TRANSFER, store-and-forward de freedom-mesh | No implementado (los paquetes se decodifican y se reenvían, pero no se procesan) | decodificación cubierta por vectores |
 | Sobres 0x30 (entrega diferida) | **No interopera**: los nodos Neo Mambí descartan el tipo desconocido y no lo reenvían | `PacketCodec.decode(…, false)` rechaza 0x30 |
 
+## Implementación en Rust (`NativeMeshNode`)
+
+`NativeMeshNode` implementa `MeshNodeApi` con `libunbound_mesh`, el port uno a uno
+de este módulo a Rust ([`rust/mesh`](../../rust/mesh/README.md)). Con el mismo
+reloj y el mismo azar produce las mismas tramas, los mismos ficheros del
+`FileStore`, los mismos eventos y las mismas excepciones que `MeshNode`. Las
+pruebas diferenciales de abajo lo comprueban. El almacén, el reloj, el azar, los
+enlaces y los oyentes siguen siendo objetos Java. Si el almacén es un
+`FileStore`, Rust abre el mismo directorio.
+
+Diferencias deliberadas con `MeshNode`:
+
+- La configuración se copia al construir.
+- `Link.id()` se lee una vez, al subir el enlace.
+- Hay que llamar a `close()` para liberar el nodo nativo.
+
+El jar lleva en `META-INF/proguard/meshcore-native.pro` las reglas de R8 para
+los métodos que Rust llama por nombre. Todavía no se usa en `apps/mesh`.
+
+- La biblioteca se carga con `System.load(<ruta>)` si la propiedad
+  `unbound.mesh.native` indica la ruta, o con `System.loadLibrary("unbound_mesh")`
+  si no.
+- Gradle compila la versión de la JVM anfitriona (`cargo build --release -p
+  unbound-mesh --features jni,bench`) antes de las pruebas y pasa la ruta en
+  esa propiedad. `-PskipMeshNative` lo omite, y entonces las variantes RUST
+  quedan sin ejecutar.
+- Las tres ABI de Android se compilan con `bash rust/scripts/build-android.sh`.
+
 ## Qué está verificado
 
-`./gradlew :meshcore:test` (desde `apps/`): 51 pruebas JUnit 4, todas en verde.
+`./gradlew :meshcore:test` (desde `apps/`): 77 pruebas JUnit 4, todas en verde.
+Además está `MeshBenchmark`, que solo se ejecuta con `-PmeshBench`. Las pruebas
+de escenario se ejecutan con las dos implementaciones (`MeshNode` y
+`NativeMeshNode`) y comparan sus transcripciones: cada trama entregada, cada
+enlace y cada evento, en orden.
 
 - **Noise oficial** (`NoiseVectorsTest`, 4): vectores de cacophony y snow para XX
   y X con efímeras fijas, hash de handshake y mensajes de transporte.
@@ -143,7 +176,7 @@ recibo diferido.
   se detecta, `hops_left` mutable fuera del AD, otro destinatario no abre,
   longitud validada antes de reservar, relleno, destinos rotatorios.
 - **Almacén** (`FileStoreTest`, 3): reemplazo atómico, temporales huérfanos.
-- **Escenarios** (`MeshScenarioTest`, 14; `NodeInteropTest`, 3):
+- **Escenarios** (`MeshScenarioTest`, 14 × 2; `NodeInteropTest`, 3 × 2):
   MESH-01 (A y C nunca coinciden, B reinicia dos veces desde disco, recibo
   autenticado, `RELAY_ACCEPTED` ≠ entrega), sin consentimiento → 0 entregas,
   caducidad, agotamiento de saltos, duplicados por dos caminos y por la red,
@@ -154,6 +187,16 @@ recibo diferido.
 - **Simulación §8** (`ThreeNodeSimulationTest`): A–B solo en fase 1, A apagado,
   B–C solo en fase 2, 5 % de pérdida y 5 % de duplicación de tramas, tres
   semillas (una con reinicio de B): 100/100 entregados una sola vez en cada una.
+  Se ejecuta con Java y con Rust (× 2), con las mismas cifras de tramas perdidas.
+- **Java ↔ Rust**:
+  - `MixedImplementationTest` (4): A Java → B Rust (relé) → C Java y al revés,
+    un relé que cambia de implementación al reiniciar, y Noise XX en vivo entre
+    las dos. Todo byte a byte igual que la red solo Java.
+  - `StoreMigrationTest` (3): un almacén escrito por una implementación se
+    abre con la otra, y las mismas operaciones escriben ficheros idénticos.
+  - `RandomizedDifferentialTest` (1): secuencias de la API al azar con semilla
+    sobre redes Java, Rust y mixtas, con resultados, excepciones y eventos
+    idénticos.
 
 ## Limitaciones y riesgos
 

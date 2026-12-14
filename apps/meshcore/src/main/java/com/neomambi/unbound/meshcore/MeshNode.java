@@ -27,7 +27,6 @@ import com.neomambi.unbound.meshcore.neomambi.ProtocolConstants;
 import com.neomambi.unbound.meshcore.neomambi.RelayRule;
 import com.neomambi.unbound.meshcore.store.PersistentStore;
 import com.neomambi.unbound.meshcore.transport.Link;
-import com.neomambi.unbound.meshcore.transport.TransportListener;
 import com.neomambi.unbound.meshcore.util.Bytes;
 import com.neomambi.unbound.meshcore.util.Clock;
 import com.neomambi.unbound.meshcore.util.Hex;
@@ -52,7 +51,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * los avisos al {@link MeshListener} se emiten después de soltar el bloqueo interno, así
  * un transporte síncrono no puede reentrar en mitad de una operación.
  */
-public final class MeshNode implements TransportListener {
+public final class MeshNode implements MeshNodeApi {
     public static final int ADD_OK = 0;
     public static final int ADD_ALREADY_KNOWN = 1;
     public static final int ADD_INVALID = 2;
@@ -206,24 +205,29 @@ public final class MeshNode implements TransportListener {
 
     // ------------------------------------------------------------------ API pública
 
+    @Override
     public void addListener(MeshListener l) {
         listeners.add(l);
     }
 
+    @Override
     public void removeListener(MeshListener l) {
         listeners.remove(l);
     }
 
+    @Override
     public String peerIdHex() {
         return me.peerId.hex();
     }
 
     /** URL {@code neomambi://contact} propia para mostrar como QR. */
+    @Override
     public String getIdentityUrl() {
         return ContactUrl.of(me.noisePublic(), me.signingPublic(), cfg.nickname).encode();
     }
 
     /** Huella propia (SHA-256 de la clave Noise) para comparar a mano. */
+    @Override
     public String fingerprint() {
         return Hex.encode(PeerId.fingerprint(me.noisePublic()));
     }
@@ -232,10 +236,12 @@ public final class MeshNode implements TransportListener {
      * Encola un mensaje para un contacto verificado y devuelve su ID aleatorio
      * (32 hex). El mensaje se cifra para el destinatario antes de salir de aquí.
      */
+    @Override
     public String sendLocal(String contactId, byte[] body, long ttlMillis) throws MeshException {
         return lockedChecked(() -> doSendLocal(contactId, body, ttlMillis));
     }
 
+    @Override
     public int getMessageState(String messageId) {
         return locked(() -> {
             OutboundRecord r = outbound.get(messageId);
@@ -247,6 +253,7 @@ public final class MeshNode implements TransportListener {
      * Consentimiento explícito de relé (revocable): cuota en bytes y vencimiento. Al
      * desactivarlo se borran los sobres ajenos retenidos.
      */
+    @Override
     public void allowRelay(boolean enabled, long quotaBytes, long expiresAtMillis) {
         locked(() -> {
             policy.enabled = enabled;
@@ -264,6 +271,7 @@ public final class MeshNode implements TransportListener {
     }
 
     /** Nivel de batería inyectado por el servicio (−1 = desconocido). */
+    @Override
     public void setBatteryLevel(int percent, boolean charging) {
         locked(() -> {
             policy.batteryPercent = percent;
@@ -273,6 +281,7 @@ public final class MeshNode implements TransportListener {
     }
 
     /** Revoca un contacto: cancela sesiones y purga sus pendientes. Devuelve false si no existía. */
+    @Override
     public boolean revokePeer(String contactId) {
         return locked(() -> {
             Contact c = contacts.get(contactId);
@@ -291,6 +300,7 @@ public final class MeshNode implements TransportListener {
     }
 
     /** Descubrimiento temporal: solo se emiten ANNOUNCE mientras esté activo. */
+    @Override
     public void setDiscoveryEnabled(boolean enabled, long untilMillis) {
         locked(() -> {
             discoveryEnabled = enabled;
@@ -300,11 +310,13 @@ public final class MeshNode implements TransportListener {
         });
     }
 
+    @Override
     public boolean isDiscoveryActive() {
         return locked(() -> discoveryActive(clock.nowMillis()));
     }
 
     /** Añade un contacto verificado por QR. Devuelve ADD_*. */
+    @Override
     public int addContact(String contactUrl) {
         return locked(() -> doAddContact(contactUrl, false));
     }
@@ -313,6 +325,7 @@ public final class MeshNode implements TransportListener {
      * Igual que {@link #addContact} pero sin la heurística de apodo: para dos personas
      * distintas con el mismo nombre. Una clave coincidente sigue contando como cambio.
      */
+    @Override
     public int addContactAsNew(String contactUrl) {
         return locked(() -> doAddContact(contactUrl, true));
     }
@@ -321,6 +334,7 @@ public final class MeshNode implements TransportListener {
      * Acepta las claves nuevas de un contacto tras la verificación del usuario (la
      * tarjeta se escaneó y la huella se comparó). Solo si hay claves pendientes.
      */
+    @Override
     public boolean confirmIdentityChange(String contactId) {
         return locked(() -> {
             Contact c = contacts.get(contactId);
@@ -333,11 +347,13 @@ public final class MeshNode implements TransportListener {
         });
     }
 
+    @Override
     public List<Contact> listContacts() {
         return locked(() -> new ArrayList<>(contacts.values()));
     }
 
     /** Lista de contactos como array JSON (contrato AIDL). */
+    @Override
     public String listContactsJson() {
         return locked(() -> {
             StringBuilder sb = new StringBuilder("[");
@@ -354,6 +370,7 @@ public final class MeshNode implements TransportListener {
     }
 
     /** Borra la cola completa (propios y ajenos). Los mensajes propios pasan a REJECTED. */
+    @Override
     public void purgeQueue() {
         locked(() -> {
             for (QueueItem q : queue.all()) dropItem(q, MessageState.REJECTED);
@@ -362,6 +379,7 @@ public final class MeshNode implements TransportListener {
     }
 
     /** Mantenimiento periódico (llamar cada 1–5 s): caducidad, anuncios y reofertas. */
+    @Override
     public void tick() {
         locked(() -> {
             long now = clock.nowMillis();
@@ -373,6 +391,7 @@ public final class MeshNode implements TransportListener {
     }
 
     /** Parada ordenada: LEAVE firmado si el descubrimiento estaba activo. */
+    @Override
     public void shutdown() {
         locked(() -> {
             if (discoveryActive(clock.nowMillis())) {
@@ -385,6 +404,7 @@ public final class MeshNode implements TransportListener {
     }
 
     /** Estadísticas para la interfaz y las pruebas. */
+    @Override
     public QueueStats queueStats() {
         return locked(() -> {
             int own = 0;
@@ -396,6 +416,7 @@ public final class MeshNode implements TransportListener {
     }
 
     /** Ocupación de la cola en JSON (contrato AIDL). */
+    @Override
     public String queueStatsJson() {
         QueueStats q = queueStats();
         return "{\"ownItems\":" + q.ownItems + ",\"relayItems\":" + q.relayItems + ",\"totalBytes\":" + q.totalBytes
