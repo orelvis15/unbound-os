@@ -19,12 +19,13 @@ android {
         targetSdk = 37
         versionCode = rootProject.extra["unboundVersionCode"] as Int
         versionName = rootProject.extra["unboundVersionName"] as String
-        // Lógica de control en Rust (libunboundnet) en lugar de Java:
-        // -Punbound.nativeCore=true. Java sigue por defecto hasta validar Rust.
+        // Lógica de control en Rust (libunboundnet), validada con captura en
+        // el emulador (API 35 y Android 8): es la predeterminada. La de Java
+        // sigue disponible con -Punbound.nativeCore=false.
         buildConfigField(
             "boolean",
             "NATIVE_CORE",
-            (project.findProperty("unbound.nativeCore")?.toString() == "true").toString(),
+            (project.findProperty("unbound.nativeCore")?.toString() != "false").toString(),
         )
         if (!abiSplits) {
             ndk {
