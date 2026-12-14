@@ -61,12 +61,20 @@ def effective_role(nodes: list[dict], i: int) -> str:
 
 
 def tagged(nodes: list[dict], density: float) -> dict[str, dict]:
-    """Nodos con etiqueta de prueba, con lo que percibe una persona y su caja en dp."""
+    """Nodos con etiqueta de prueba, con lo que percibe una persona y su caja en dp.
+
+    Solo los visibles: Compose no publica los nodos que quedan fuera de la
+    ventana (getAllUncoveredSemanticsNodesToIntObjectMap) y las vistas sí, con
+    isVisibleToUser() = false; TalkBack recorre los visibles y llega al resto
+    desplazando el contenedor.
+    """
     out = {}
     for res, i in by_res(nodes).items():
         if ":" in res:
             continue
         n = nodes[i]
+        if not n.get("visible", True):
+            continue
         l, t, r, b = n["bounds"]
         out[res] = {
             "text": merged_text(nodes, i),

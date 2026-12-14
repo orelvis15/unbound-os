@@ -32,6 +32,11 @@ final class Theme {
     final float density;
     /** Escala de texto pedida por la app sobre la del sistema. */
     final float textScale;
+    /**
+     * Escala de fuente efectiva, la del sistema por la de la app: la
+     * {@code fontScale} de la densidad de Compose.
+     */
+    final float fontScale;
     final int primary;
     final int onPrimary;
     final int surface;
@@ -46,6 +51,7 @@ final class Theme {
         this.dark = dark;
         this.textScale = textScale > 0f ? textScale : 1f;
         density = ctx.getResources().getDisplayMetrics().density;
+        fontScale = ctx.getResources().getConfiguration().fontScale * this.textScale;
         if (dark) {
             primary = 0xFFD0BCFF;
             onPrimary = 0xFF381E72;
@@ -66,10 +72,12 @@ final class Theme {
         return night == Configuration.UI_MODE_NIGHT_YES;
     }
 
-    /** sp a píxeles con la escala de fuente del sistema y la de la app. */
-    private float sp(TextView tv, float v) {
-        return TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, v, tv.getResources().getDisplayMetrics())
-                * textScale;
+    /**
+     * sp a píxeles como {@code TextUnit.toPx()} de Compose: escala no lineal
+     * ({@link FontScaling}) con la del sistema por la de la app.
+     */
+    float spToPx(float sp) {
+        return FontScaling.spToDp(sp, fontScale) * density;
     }
 
     int dp(float v) {
@@ -94,7 +102,7 @@ final class Theme {
 
     void text(TextView tv, int style) {
         float[] s = spec(style);
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, sp(tv, s[0]));
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, spToPx(s[0]));
         tv.setLetterSpacing(s[2] / s[0]);
         // Compose no añade el relleno de fuente (PlatformTextStyle por defecto).
         tv.setIncludeFontPadding(false);
@@ -105,9 +113,26 @@ final class Theme {
         }
     }
 
-    /** Interlineado del estilo en píxeles (sp con la escala de fuente). */
-    float lineHeightPx(TextView tv, int style) {
-        return sp(tv, spec(style)[1]);
+    /** Interlineado del estilo en píxeles. */
+    float lineHeightPx(int style) {
+        float[] s = spec(style);
+        return lineHeightPx(s[0], s[1]);
+    }
+
+    /**
+     * {@code resolveLineHeightInPx} (SpannableExtensions.android.kt): con la
+     * escala no lineal activa (fontScale &gt; 1,05) el interlineado guarda su
+     * proporción con el tamaño de letra ya escalado; si no, se convierte como
+     * cualquier sp.
+     */
+    float lineHeightPx(float fontSp, float lineSp) {
+        if ((double) fontScale > 1.05d) {
+            float fontPx = spToPx(fontSp);
+            float fontSpBack = FontScaling.dpToSp(fontPx / density, fontScale);
+            float ratio = lineSp / fontSpBack;
+            return ratio * fontPx;
+        }
+        return spToPx(lineSp);
     }
 
     /** Texto con el interlineado de Compose ({@link LineHeightStyleSpan}). */
@@ -116,7 +141,7 @@ final class Theme {
             return text == null ? "" : text;
         }
         android.text.SpannableString s = new android.text.SpannableString(text);
-        s.setSpan(new LineHeightStyleSpan(lineHeightPx(tv, style), 0, text.length()),
+        s.setSpan(new LineHeightStyleSpan(lineHeightPx(style), 0, text.length()),
                 0, text.length(), android.text.Spanned.SPAN_INCLUSIVE_INCLUSIVE);
         return s;
     }

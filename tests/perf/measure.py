@@ -101,19 +101,25 @@ def memory(dev: Device, v: Variant, runs: int) -> dict[str, list[int]]:
 
 
 # Control que se pulsa para medir fotogramas (las pantallas de solo lectura no tienen).
-TAP_TARGET = {"counter": "add"}
+# Objetivos que se pulsan por turno. En APP-2 se alterna el tema: cada toque
+# vuelve a pintar toda la pantalla con otros colores y las posiciones no
+# cambian (el tamaño de texto sí las movería).
+TAP_TARGET = {"counter": ["add"], "appearance": ["theme-dark", "theme-light"]}
 
 
-def frames(dev: Device, v: Variant, taps: int, target: str) -> dict[str, float]:
+def frames(dev: Device, v: Variant, taps: int, targets: list[str]) -> dict[str, float]:
     dev.sh(f"am force-stop {v.package}")
     dev.sh(f"am start -W -n {v.activity}")
     time.sleep(2.0)
     s = tagged(dev.dump(), dev.density())
-    x, y, w, h = s[target]["box_dp"]
     den = dev.density()
-    cx, cy = round((x + w / 2) * den), round((y + h / 2) * den)
+    points = []
+    for target in targets:
+        x, y, w, h = s[target]["box_dp"]
+        points.append((round((x + w / 2) * den), round((y + h / 2) * den)))
     dev.sh(f"dumpsys gfxinfo {v.package} reset")
-    for _ in range(taps):
+    for i in range(taps):
+        cx, cy = points[i % len(points)]
         dev.tap(cx, cy)
         time.sleep(0.25)
     time.sleep(1.0)

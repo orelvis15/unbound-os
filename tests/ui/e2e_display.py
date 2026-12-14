@@ -36,9 +36,13 @@ CONFIGS = [
     ("1.5", "ar-EG"),
 ]
 # Controles que deben poder activarse en cada pantalla.
-ESSENTIAL = {"counter": ["add", "reset"], "status": []}
+ESSENTIAL = {"counter": ["add", "reset"], "status": [], "appearance": ["theme-system", "theme-dark"]}
 # Nodos que deben verse enteros.
-VISIBLE = {"counter": ["title", "count", "add", "reset"], "status": ["app", "state", "cause"]}
+VISIBLE = {"counter": ["title", "count", "add", "reset"], "status": ["app", "state", "cause"],
+           "appearance": ["title", "theme-system"]}
+# Apps con preferencias guardadas: se borran para que manden el sistema y el
+# idioma de la app (en árabe, APP-2 arranca en árabe y de derecha a izquierda).
+FRESH = {"appearance"}
 
 
 def screen_dp(dev: Device) -> tuple[float, float]:
@@ -54,7 +58,7 @@ def screen_dp(dev: Device) -> tuple[float, float]:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--serial", default="emulator-5570")
-    ap.add_argument("--apps", default="counter,status")
+    ap.add_argument("--apps", default="counter,status,appearance")
     a = ap.parse_args()
     dev = Device(a.serial)
     dev.rotate(0)
@@ -67,6 +71,8 @@ def main() -> int:
             for app in a.apps.split(","):
                 vs = {n: VARIANTS[app][n] for n in ("compose", "rust")}
                 for v in vs.values():
+                    if app in FRESH:
+                        dev.sh(f"pm clear {v.package}")
                     dev.sh(f"cmd locale set-app-locales {v.package} --locales {locale or ''}", check=False)
                     dev.sh(f"am force-stop {v.package}")
                 snaps = {}

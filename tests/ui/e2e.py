@@ -134,7 +134,121 @@ def counter_script(r: Run) -> None:
     r.check("Reiniciar vuelve a deshabilitarse", bool(s) and s["reset"]["enabled"] is False)
 
 
-SCRIPTS = {"counter": counter_script}
+TITLES = {"lang-es": "Aspecto", "lang-en": "Appearance", "lang-ar": "المظهر"}
+GROUPS = {"theme-group": "theme-", "size-group": "size-", "lang-group": "lang-"}
+
+
+def chosen(s: dict, prefix: str) -> list[str]:
+    return sorted(t for t, n in s.items() if t.startswith(prefix) and n.get("checked") and not t.endswith("group"))
+
+
+def luminance(rgb: tuple[int, int, int]) -> float:
+    r, g, b = (c / 255 for c in rgb)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def appearance_script(r: Run) -> None:
+    """APP-2: tema, tamaño e idioma sobreviven a rotación y muerte del proceso."""
+    d, v = r.dev, r.v
+    d.sh(f"pm clear {v.package}")
+    d.rotate(0)
+    w_px, _ = d.screen_px()
+    # Margen izquierdo, a media altura: fondo de la ventana (surface).
+    probe = (round(6 * r.density), round(400 * r.density))
+
+    def state(s: dict) -> tuple:
+        return tuple(tuple(chosen(s, p)) for p in GROUPS.values())
+
+    def settled(step: str, want: tuple) -> dict:
+        s = wait_for(lambda: (lambda t: t if state(t) == want else None)(r.snap(step)), timeout=10)
+        return s or r.snapshots[step]
+
+    st = d.start(v)
+    r.check("arranca", st.get("Status") == "ok", f"TotalTime={st.get('TotalTime')} ms")
+    d.wait_idle(1.5)
+    s = r.snap("inicio")
+    langs = chosen(s, "lang-")
+    r.check("una opción por grupo", all(len(chosen(s, p)) == 1 for p in GROUPS.values()), str(state(s)))
+    r.check("valores por defecto", chosen(s, "theme-") == ["theme-system"] and chosen(s, "size-") == ["size-normal"], str(state(s)))
+    r.check("idioma inicial = el del sistema", len(langs) == 1 and s.get("title", {}).get("text") == TITLES.get(langs[0]),
+            f"{langs} {s.get('title', {}).get('text')!r}")
+    for g in GROUPS:
+        r.check(f"{g}: grupo de 3 opciones para TalkBack", (s.get(g) or {}).get("coll", "").startswith("3x1"), str((s.get(g) or {}).get("coll")))
+    r.check("opción elegida anunciada en su posición", s.get("theme-system", {}).get("item") == "0,0 selected",
+            str(s.get("theme-system", {}).get("item")))
+    r.check("opciones como RadioButton", all(s.get(t, {}).get("role") == "radio" for t in ("theme-dark", "size-large", "lang-ar")))
+    light = d.pixel(*probe)
+    title_h = s["title"]["box_dp"][3]
+
+    # Un toque físico y dos activaciones por accesibilidad (como TalkBack).
+    x, y = r.center(s, "theme-dark")
+    d.tap(x, y)
+    time.sleep(0.6)
+    r.check("ACTION_CLICK en «Muy grande»", d.a11y_click("size-larger"))
+    time.sleep(0.6)
+    # La escala se mide con el mismo idioma: otra escritura tiene otra fuente.
+    s = settled("escala", (("theme-dark",), ("size-larger",), tuple(langs)))
+    h1 = s["title"]["box_dp"][3]
+    # Escala 1,3 no lineal (FontScaleConverterFactory): el título de 24 sp pasa
+    # a 26,4 dp y su interlineado conserva la proporción, 32 → 35,2 dp.
+    r.check("texto más grande con la escala no lineal de Android", abs(h1 - title_h * 26.4 / 24) <= 1,
+            f"{title_h} → {h1} dp (esperado {title_h * 26.4 / 24:.1f})")
+    r.check("la opción elegida no se ofrece para pulsar", not s.get("size-larger", {}).get("actionClick", True)
+            and s.get("size-large", {}).get("actionClick", False))
+    r.check("ACTION_CLICK en árabe", d.a11y_click("lang-ar"))
+    want = (("theme-dark",), ("size-larger",), ("lang-ar",))
+    s = settled("cambiado", want)
+    r.check("las tres elecciones marcadas", state(s) == want, str(state(s)))
+    r.check("textos en árabe", s.get("title", {}).get("text") == TITLES["lang-ar"], repr(s.get("title", {}).get("text")))
+    x0, _, w0, h0 = s["title"]["box_dp"]
+    screen_w = w_px / r.density
+    r.check("de derecha a izquierda: el título termina en el margen derecho",
+            abs((x0 + w0) - (screen_w - 24)) <= 2, f"x={x0} ancho={w0} pantalla={screen_w:.1f}")
+    dark = d.pixel(*probe)
+    r.check("tema oscuro aplicado", luminance(dark) < 0.2 < 0.8 < luminance(light), f"claro={light} oscuro={dark}")
+    r.check("elección anunciada en su posición", s.get("theme-dark", {}).get("item") == "2,0 selected",
+            str(s.get("theme-dark", {}).get("item")))
+
+    d.rotate(1)
+    time.sleep(2.5)
+    s = r.snap("horizontal")
+    # En horizontal no cabe todo: cada opción visible conserva su marca.
+    wanted = {t for w in want for t in w}
+    opts = {t: n.get("checked") for t, n in s.items()
+            if any(t.startswith(p) for p in GROUPS.values()) and not t.endswith("group")}
+    r.check("rotación: las opciones visibles conservan su marca",
+            bool(opts) and all(c == (t in wanted) for t, c in opts.items()), str(sorted(opts.items())))
+    d.rotate(0)
+    time.sleep(2.5)
+    s = settled("vertical", want)
+    r.check("rotación conserva las elecciones", state(s) == want, str(state(s)))
+
+    # Muerte en segundo plano: vuelve con el estado guardado de la ventana.
+    d.sh("input keyevent KEYCODE_HOME")
+    time.sleep(1.5)
+    r.check("proceso muerto en segundo plano", d.kill_background(v.package))
+    d.start(v)
+    d.wait_idle(1.5)
+    s = settled("recuperado", want)
+    r.check("elecciones recuperadas tras muerte del proceso", state(s) == want, str(state(s)))
+
+    # Cierre forzado: sin estado de ventana, todo sale del archivo.
+    d.sh(f"am force-stop {v.package}")
+    time.sleep(0.5)
+    d.start(v)
+    d.wait_idle(1.5)
+    s = settled("reabierto", want)
+    r.check("elecciones restauradas desde el archivo", state(s) == want, str(state(s)))
+    r.check("idioma restaurado", s.get("title", {}).get("text") == TITLES["lang-ar"])
+    r.check("escala restaurada", abs(s["title"]["box_dp"][3] - h0) <= 1, f"{h0} → {s['title']['box_dp'][3]} dp")
+    dark2 = d.pixel(*probe)
+    r.check("tema restaurado", luminance(dark2) < 0.2, str(dark2))
+    r.snapshots["colores"] = {"probe": {"text": f"{light} {dark}", "desc": None, "enabled": True, "heading": False,
+                                         "live": 0, "actionClick": False, "role": "group", "checkable": False,
+                                         "checked": False, "coll": None, "item": None, "box_dp": [0, 0, 0, 0]}}
+
+
+SCRIPTS = {"counter": counter_script, "appearance": appearance_script}
 
 
 def main() -> int:
@@ -193,8 +307,10 @@ def main() -> int:
     path = a.out / f"e2e-{a.app}-{dt.datetime.now():%Y%m%d-%H%M%S}.json"
     path.write_text(json.dumps(report, ensure_ascii=False, indent=1))
     total = sum(len(r.checks) for r in runs.values())
+    geometry = sum(len(dd["geometry"]) for dd in report.get("ab", {}).values())
     print(f"== {total - len([f for f in failures if f[0] != 'A/B'])}/{total} comprobaciones; "
-          f"{len([f for f in failures if f[0] == 'A/B'])} diferencias A/B de comportamiento → {path}")
+          f"{len([f for f in failures if f[0] == 'A/B'])} diferencias A/B de comportamiento; "
+          f"{geometry} de geometría (> 2 dp) → {path}")
     return 1 if failures else 0
 
 

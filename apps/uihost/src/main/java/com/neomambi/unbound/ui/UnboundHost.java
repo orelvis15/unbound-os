@@ -670,6 +670,13 @@ public final class UnboundHost implements Commands.Sink {
                     info.setHeading(true);
                 }
                 collectionInfo(n, info);
+                if (n.kind == Commands.KIND_RADIO && n.checked) {
+                    // Como AndroidComposeViewAccessibilityDelegateCompat: una
+                    // opción (RadioButton o Tab) ya elegida no se anuncia como
+                    // pulsable ni ofrece ACTION_CLICK.
+                    info.setClickable(false);
+                    info.removeAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK);
+                }
             }
         });
     }
@@ -685,19 +692,12 @@ public final class UnboundHost implements Commands.Sink {
             java.util.List<Node> items = selectableChildren(n);
             if (!items.isEmpty()) {
                 boolean horizontal = horizontallyStacked(items);
-                int selected = 0;
-                for (Node c : items) {
-                    if (c.checked) {
-                        selected++;
-                    }
-                }
+                // Compose pasa siempre SELECTION_MODE_NONE (obtain(filas, columnas, false, 0)).
                 info.setCollectionInfo(AccessibilityNodeInfo.CollectionInfo.obtain(
                         horizontal ? 1 : items.size(),
                         horizontal ? items.size() : 1,
                         false,
-                        selected <= 1
-                                ? AccessibilityNodeInfo.CollectionInfo.SELECTION_MODE_SINGLE
-                                : AccessibilityNodeInfo.CollectionInfo.SELECTION_MODE_MULTIPLE));
+                        AccessibilityNodeInfo.CollectionInfo.SELECTION_MODE_NONE));
             }
         }
         if (n.kind == Commands.KIND_RADIO) {
