@@ -13,7 +13,7 @@
   {
    "check": "compose: «Pegar tarjeta» trae la propia tarjeta",
    "ok": true,
-   "detail": "neomambi://contact?p=9c6f71b47c1bb3f8&f=9c6f71b47c1bb3f8f4db"
+   "detail": "neomambi://contact?p=31d997ab4611d3f1&f=31d997ab4611d3f1664d"
   },
   {
    "check": "compose: añadir la propia tarjeta avisa",
@@ -23,7 +23,7 @@
   {
    "check": "compose: el QR en pantalla es la tarjeta",
    "ok": true,
-   "detail": "'neomambi://contact?p=9c6f71b47c1bb3f8&f=9c6f71b47c1bb3f8f4dba6b6783a074bf72c75cc7bf43e238e9d8f5dbd847524&n=A&np=4a778210e53c232d662266482ab2ac9ffa4fd94a370ab176066fc09ca476a37f&sp=7b0e0e1e19a387622bf6783543535549ee6418091ae34a53dc82995c6c97db8b' ≠ 'neomambi://contact?p=9c6f71b47c1bb3f8&f='"
+   "detail": "'neomambi://contact?p=31d997ab4611d3f1&f=31d997ab4611d3f1664d171cc116842385557e7e84ce6f8376a5c674573b46d5&n=A&np=94255be198366cfd808da02baee418aa93a6d16c79caf394609f18037a15035d&sp=0853a8ddf59c957ddd43ea0bb29b07e08c13b22ff8ecf2167bd7f7826b43baaa' ≠ 'neomambi://contact?p=31d997ab4611d3f1&f='"
   },
   {
    "check": "compose: el vecino añade la tarjeta",
@@ -88,7 +88,7 @@
   {
    "check": "compose: tocarlo pide aceptar las claves nuevas",
    "ok": true,
-   "detail": "{'title': 'Aceptar claves nuevas', 'text': 'B presenta claves nuevas.\\n\\nHuella nueva:\\n3176 f555 ba4d ca1f f23b c1a5 7e94 50fd\\nbc30 34cf b1ca d870 47cf 47fd 357f dd8d\\n\\nAcéptalas solo si la habéis comparado en persona.', 'confirm': 'Aceptar claves nuevas', 'dismiss': 'Cancelar'}"
+   "detail": "{'title': 'Aceptar claves nuevas', 'text': 'B presenta claves nuevas.\\n\\nHuella nueva:\\n55ea 8f46 48b6 2f42 e392 edd5 12a3 0931\\n907c 9eae fa70 d84b 4b6c d23b f70e 35f4\\n\\nAcéptalas solo si la habéis comparado en persona.', 'confirm': 'Aceptar claves nuevas', 'dismiss': 'Cancelar'}"
   },
   {
    "check": "compose: el interruptor de reenvío sigue al servicio",
@@ -98,7 +98,7 @@
   {
    "check": "compose: «Visible hasta …»",
    "ok": true,
-   "detail": "Visible hasta 1:10 PM"
+   "detail": "Visible hasta 3:01 PM"
   },
   {
    "check": "compose: la cola queda vacía",
@@ -121,6 +121,11 @@
    "detail": "['No se encontró un QR en la imagen']"
   },
   {
+   "check": "compose: la foto girada en JPEG se lee (ya era contacto)",
+   "ok": true,
+   "detail": "['Ya era un contacto']"
+  },
+  {
    "check": "compose: el diálogo de pegar sobrevive a la rotación",
    "ok": true,
    "detail": "neomambi://contact?p=1"
@@ -138,7 +143,7 @@
   {
    "check": "java: «Pegar tarjeta» trae la propia tarjeta",
    "ok": true,
-   "detail": "neomambi://contact?p=b552f02891b69a7d&f=b552f02891b69a7d2fc4"
+   "detail": "neomambi://contact?p=26102b3e72ae84db&f=26102b3e72ae84dbf90e"
   },
   {
    "check": "java: añadir la propia tarjeta avisa",
@@ -148,7 +153,7 @@
   {
    "check": "java: el QR en pantalla es la tarjeta",
    "ok": true,
-   "detail": "'neomambi://contact?p=b552f02891b69a7d&f=b552f02891b69a7d2fc44351ace9f11848df8ba9fbc3235c8582cd4e9750cbf5&n=A&np=27315a5b14fc677aa36a3b1d263f83e4e69aa06638138493065cd4ec5f4d0613&sp=676ade68d6aad5885b5eb3c6566809c09d22c12e0c7e2dc8453f7c896577fb23' ≠ 'neomambi://contact?p=b552f02891b69a7d&f='"
+   "detail": "'neomambi://contact?p=26102b3e72ae84db&f=26102b3e72ae84dbf90e8c12e84dca704acb4f1447e823dc081459d5b6e9b978&n=A&np=6376130817a56d13c10e8890d995f777ffa7cae41a83c25e6e46bf024d87535f&sp=1c2a99cb3ae21f194e12bbd4a3c92df4e25df471d28bab95afb9c54731e2b5e3' ≠ 'neomambi://contact?p=26102b3e72ae84db&f='"
   },
   {
    "check": "java: el vecino añade la tarjeta",
@@ -208,7 +213,7 @@
   {
    "check": "java: tocarlo pide aceptar las claves nuevas",
    "ok": true,
-   "detail": "{'title': 'Aceptar claves nuevas', 'text': 'B presenta claves nuevas.\\n\\nHuella nueva:\\n3176 f555 ba4d ca1f f23b c1a5 7e94 50fd\\nbc30 34cf b1ca d870 47cf 47fd 357f dd8d\\n\\nAcéptalas solo si la habéis comparado en persona.', 'confirm': 'Aceptar claves nuevas', 'dismiss': 'Cancelar'}"
+   "detail": "{'title': 'Aceptar claves nuevas', 'text': 'B presenta claves nuevas.\\n\\nHuella nueva:\\n55ea 8f46 48b6 2f42 e392 edd5 12a3 0931\\n907c 9eae fa70 d84b 4b6c d23b f70e 35f4\\n\\nAcéptalas solo si la habéis comparado en persona.', 'confirm': 'Aceptar claves nuevas', 'dismiss': 'Cancelar'}"
   },
   {
    "check": "java: el interruptor de reenvío sigue al servicio",
@@ -218,7 +223,7 @@
   {
    "check": "java: «Visible hasta …»",
    "ok": true,
-   "detail": "Visible hasta 1:13 PM"
+   "detail": "Visible hasta 3:08 PM"
   },
   {
    "check": "java: la cola queda vacía",
@@ -241,6 +246,11 @@
    "detail": "['No se encontró un QR en la imagen']"
   },
   {
+   "check": "java: la foto girada en JPEG se lee (ya era contacto)",
+   "ok": true,
+   "detail": "['Ya era un contacto']"
+  },
+  {
    "check": "rust: abre con la huella",
    "ok": true,
    "detail": ""
@@ -253,7 +263,7 @@
   {
    "check": "rust: «Pegar tarjeta» trae la propia tarjeta",
    "ok": true,
-   "detail": "neomambi://contact?p=c6f21a7c838f6054&f=c6f21a7c838f6054becf"
+   "detail": "neomambi://contact?p=3aeba183f2a46280&f=3aeba183f2a4628060b9"
   },
   {
    "check": "rust: añadir la propia tarjeta avisa",
@@ -263,7 +273,7 @@
   {
    "check": "rust: el QR en pantalla es la tarjeta",
    "ok": true,
-   "detail": "'neomambi://contact?p=c6f21a7c838f6054&f=c6f21a7c838f6054becfe49c6fa0bdc92de117b3c1fe7aa8013cd9e139bafa71&n=A&np=b1c499b041d8e69a7130b532bbcab65b315c44db1d6d32695f5878da9db2eb4f&sp=c8d68a31f0030cadb81fb3052ebb0180a98e2acd6447773fa972e40ebacd250c' ≠ 'neomambi://contact?p=c6f21a7c838f6054&f='"
+   "detail": "'neomambi://contact?p=3aeba183f2a46280&f=3aeba183f2a4628060b9788e7f88b696187a7c0c913611527d3ebdfcfd839932&n=A&np=be8f954e63d7b71491b68113b62588f290b497ad27b9df4ace3ba035e8e53678&sp=48563c660e9d75bc5a2c1aca2088bcca0a655c97cca47ae08d3f1518a4abe734' ≠ 'neomambi://contact?p=3aeba183f2a46280&f='"
   },
   {
    "check": "rust: el vecino añade la tarjeta",
@@ -328,7 +338,7 @@
   {
    "check": "rust: tocarlo pide aceptar las claves nuevas",
    "ok": true,
-   "detail": "{'title': 'Aceptar claves nuevas', 'text': 'B presenta claves nuevas.\\n\\nHuella nueva:\\n3176 f555 ba4d ca1f f23b c1a5 7e94 50fd\\nbc30 34cf b1ca d870 47cf 47fd 357f dd8d\\n\\nAcéptalas solo si la habéis comparado en persona.', 'confirm': 'Aceptar claves nuevas', 'dismiss': 'Cancelar'}"
+   "detail": "{'title': 'Aceptar claves nuevas', 'text': 'B presenta claves nuevas.\\n\\nHuella nueva:\\n55ea 8f46 48b6 2f42 e392 edd5 12a3 0931\\n907c 9eae fa70 d84b 4b6c d23b f70e 35f4\\n\\nAcéptalas solo si la habéis comparado en persona.', 'confirm': 'Aceptar claves nuevas', 'dismiss': 'Cancelar'}"
   },
   {
    "check": "rust: el interruptor de reenvío sigue al servicio",
@@ -338,7 +348,7 @@
   {
    "check": "rust: «Visible hasta …»",
    "ok": true,
-   "detail": "Visible hasta 1:16 PM"
+   "detail": "Visible hasta 3:13 PM"
   },
   {
    "check": "rust: la cola queda vacía",
@@ -359,6 +369,11 @@
    "check": "rust: imagen sin QR avisa",
    "ok": true,
    "detail": "['No se encontró un QR en la imagen']"
+  },
+  {
+   "check": "rust: la foto girada en JPEG se lee (ya era contacto)",
+   "ok": true,
+   "detail": "['Ya era un contacto']"
   },
   {
    "check": "rust: el diálogo de pegar sobrevive a la rotación",
@@ -394,6 +409,11 @@
    "check": "rust = compose: no_qr_toast",
    "ok": true,
    "detail": "['No se encontró un QR en la imagen'] ≠ ['No se encontró un QR en la imagen']"
+  },
+  {
+   "check": "rust = compose: photo_toast",
+   "ok": true,
+   "detail": "['Ya era un contacto'] ≠ ['Ya era un contacto']"
   },
   {
    "check": "rust = compose: chat_title",
@@ -483,7 +503,7 @@
   {
    "check": "rust = compose: identity_dialog.text",
    "ok": true,
-   "detail": "'B presenta claves nuevas.\\n\\nHuella nueva:\\n3176 f555 ba4d ca1f f23b c1a5 7e94 50fd\\nbc30 34cf b1ca d870 47cf 47fd 357f dd8d\\n\\nAcéptalas solo si la habéis comparado en persona.' ≠ 'B presenta claves nuevas.\\n\\nHuella nueva:\\n3176 f555 ba4d ca1f f23b c1a5 7e94 50fd\\nbc30 34cf b1ca d870 47cf 47fd 357f dd8d\\n\\nAcéptalas solo si la habéis comparado en persona.'"
+   "detail": "'B presenta claves nuevas.\\n\\nHuella nueva:\\n55ea 8f46 48b6 2f42 e392 edd5 12a3 0931\\n907c 9eae fa70 d84b 4b6c d23b f70e 35f4\\n\\nAcéptalas solo si la habéis comparado en persona.' ≠ 'B presenta claves nuevas.\\n\\nHuella nueva:\\n55ea 8f46 48b6 2f42 e392 edd5 12a3 0931\\n907c 9eae fa70 d84b 4b6c d23b f70e 35f4\\n\\nAcéptalas solo si la habéis comparado en persona.'"
   },
   {
    "check": "rust = compose: identity_dialog.confirm",
@@ -513,7 +533,7 @@
   {
    "check": "rust = compose: diálogo del QR (título y botón)",
    "ok": true,
-   "detail": "{'title': 'Mi tarjeta de contacto', 'text': 'Huella: c6f2 1a7c 838f 6054 becf e49c 6fa0 bdc9\\n2de1 17b3 c1fe 7aa8 013c d9e1 39ba fa71', 'confirm': 'Aceptar'} ≠ {'title': 'Mi tarjeta de contacto', 'text': 'Huella: 9c6f 71b4 7c1b b3f8 f4db a6b6 783a 074b\\nf72c 75cc 7bf4 3e23 8e9d 8f5d bd84 7524', 'confirm': 'Aceptar'}"
+   "detail": "{'title': 'Mi tarjeta de contacto', 'text': 'Huella: 3aeb a183 f2a4 6280 60b9 788e 7f88 b696\\n187a 7c0c 9136 1152 7d3e bdfc fd83 9932', 'confirm': 'Aceptar'} ≠ {'title': 'Mi tarjeta de contacto', 'text': 'Huella: 31d9 97ab 4611 d3f1 664d 171c c116 8423\\n8555 7e7e 84ce 6f83 76a5 c674 573b 46d5', 'confirm': 'Aceptar'}"
   },
   {
    "check": "rust = compose: título de pegar tarjeta",
@@ -554,6 +574,11 @@
    "check": "rust = java: no_qr_toast",
    "ok": true,
    "detail": "['No se encontró un QR en la imagen'] ≠ ['No se encontró un QR en la imagen']"
+  },
+  {
+   "check": "rust = java: photo_toast",
+   "ok": true,
+   "detail": "['Ya era un contacto'] ≠ ['Ya era un contacto']"
   },
   {
    "check": "rust = java: chat_title",
@@ -643,7 +668,7 @@
   {
    "check": "rust = java: identity_dialog.text",
    "ok": true,
-   "detail": "'B presenta claves nuevas.\\n\\nHuella nueva:\\n3176 f555 ba4d ca1f f23b c1a5 7e94 50fd\\nbc30 34cf b1ca d870 47cf 47fd 357f dd8d\\n\\nAcéptalas solo si la habéis comparado en persona.' ≠ 'B presenta claves nuevas.\\n\\nHuella nueva:\\n3176 f555 ba4d ca1f f23b c1a5 7e94 50fd\\nbc30 34cf b1ca d870 47cf 47fd 357f dd8d\\n\\nAcéptalas solo si la habéis comparado en persona.'"
+   "detail": "'B presenta claves nuevas.\\n\\nHuella nueva:\\n55ea 8f46 48b6 2f42 e392 edd5 12a3 0931\\n907c 9eae fa70 d84b 4b6c d23b f70e 35f4\\n\\nAcéptalas solo si la habéis comparado en persona.' ≠ 'B presenta claves nuevas.\\n\\nHuella nueva:\\n55ea 8f46 48b6 2f42 e392 edd5 12a3 0931\\n907c 9eae fa70 d84b 4b6c d23b f70e 35f4\\n\\nAcéptalas solo si la habéis comparado en persona.'"
   },
   {
    "check": "rust = java: identity_dialog.confirm",
@@ -673,7 +698,7 @@
   {
    "check": "rust = java: diálogo del QR (título y botón)",
    "ok": true,
-   "detail": "{'title': 'Mi tarjeta de contacto', 'text': 'Huella: c6f2 1a7c 838f 6054 becf e49c 6fa0 bdc9\\n2de1 17b3 c1fe 7aa8 013c d9e1 39ba fa71', 'confirm': 'Aceptar'} ≠ {'title': 'Mi tarjeta de contacto', 'text': 'Huella: b552 f028 91b6 9a7d 2fc4 4351 ace9 f118\\n48df 8ba9 fbc3 235c 8582 cd4e 9750 cbf5', 'confirm': 'Aceptar'}"
+   "detail": "{'title': 'Mi tarjeta de contacto', 'text': 'Huella: 3aeb a183 f2a4 6280 60b9 788e 7f88 b696\\n187a 7c0c 9136 1152 7d3e bdfc fd83 9932', 'confirm': 'Aceptar'} ≠ {'title': 'Mi tarjeta de contacto', 'text': 'Huella: 2610 2b3e 72ae 84db f90e 8c12 e84d ca70\\n4acb 4f14 47e8 23dc 0814 59d5 b6e9 b978', 'confirm': 'Aceptar'}"
   },
   {
    "check": "rust = java: título de pegar tarjeta",
@@ -713,11 +738,11 @@
  ],
  "records": {
   "compose": {
-   "first_fingerprint_s": 0.86,
+   "first_fingerprint_s": 0.72,
    "home_texts": [
     "Los mensajes locales viajan por Bluetooth entre teléfonos cercanos. Están cifrados de extremo a extremo, pero quien esté cerca puede notar que hay un teléfono usando la malla. Si otra persona reenvía tu mensaje, ve que existe un mensaje y su tamaño, no su contenido. «Aceptado por un vecino» no significa entregado.",
     "Mi tarjeta de contacto",
-    "Huella: 9c6f 71b4 7c1b b3f8 f4db a6b6 783a 074b\nf72c 75cc 7bf4 3e23 8e9d 8f5d bd84 7524",
+    "Huella: 31d9 97ab 4611 d3f1 664d 171c c116 8423\n8555 7e7e 84ce 6f83 76a5 c674 573b 46d5",
     "Mostrar QR",
     "Copiar tarjeta",
     "Añadir contacto",
@@ -731,14 +756,14 @@
     "Cola: 0 propios, 0 de otros, 0 B",
     "Borrar cola"
    ],
-   "fingerprint": "Huella: 9c6f 71b4 7c1b b3f8 f4db a6b6 783a 074b\nf72c 75cc 7bf4 3e23 8e9d 8f5d bd84 7524",
+   "fingerprint": "Huella: 31d9 97ab 4611 d3f1 664d 171c c116 8423\n8555 7e7e 84ce 6f83 76a5 c674 573b 46d5",
    "paste_title": "Pegar tarjeta",
    "self_toast": [
     "Es tu propia tarjeta"
    ],
    "qr_dialog": {
     "title": "Mi tarjeta de contacto",
-    "text": "Huella: 9c6f 71b4 7c1b b3f8 f4db a6b6 783a 074b\nf72c 75cc 7bf4 3e23 8e9d 8f5d bd84 7524",
+    "text": "Huella: 31d9 97ab 4611 d3f1 664d 171c c116 8423\n8555 7e7e 84ce 6f83 76a5 c674 573b 46d5",
     "confirm": "Aceptar"
    },
    "add_toast": [
@@ -775,7 +800,7 @@
    "changed_row": "B · IDENTIDAD CAMBIADA: verificar de nuevo",
    "identity_dialog": {
     "title": "Aceptar claves nuevas",
-    "text": "B presenta claves nuevas.\n\nHuella nueva:\n3176 f555 ba4d ca1f f23b c1a5 7e94 50fd\nbc30 34cf b1ca d870 47cf 47fd 357f dd8d\n\nAcéptalas solo si la habéis comparado en persona.",
+    "text": "B presenta claves nuevas.\n\nHuella nueva:\n55ea 8f46 48b6 2f42 e392 edd5 12a3 0931\n907c 9eae fa70 d84b 4b6c d23b f70e 35f4\n\nAcéptalas solo si la habéis comparado en persona.",
     "confirm": "Aceptar claves nuevas",
     "dismiss": "Cancelar"
    },
@@ -803,26 +828,29 @@
    "no_qr_toast": [
     "No se encontró un QR en la imagen"
    ],
+   "photo_toast": [
+    "Ya era un contacto"
+   ],
    "paste_rotated": "neomambi://contact?p=1",
-   "cold_start_ms": 147,
+   "cold_start_ms": 199,
    "pss_kb": {
-    "com.neomambi.unbound.mesh": 29432,
-    "com.neomambi.unbound.ref.mesh": 19745
+    "com.neomambi.unbound.mesh": 29752,
+    "com.neomambi.unbound.ref.mesh": 20657
    },
    "gfx_qr": {
-    "frames": "279",
-    "janky": "15",
+    "frames": "215",
+    "janky": "50",
     "p50_ms": "17",
-    "p90_ms": "17",
-    "p99_ms": "34"
+    "p90_ms": "57",
+    "p99_ms": "150"
    }
   },
   "java": {
-   "first_fingerprint_s": 0.93,
+   "first_fingerprint_s": 3.08,
    "home_texts": [
     "Los mensajes locales viajan por Bluetooth entre teléfonos cercanos. Están cifrados de extremo a extremo, pero quien esté cerca puede notar que hay un teléfono usando la malla. Si otra persona reenvía tu mensaje, ve que existe un mensaje y su tamaño, no su contenido. «Aceptado por un vecino» no significa entregado.",
     "Mi tarjeta de contacto",
-    "Huella: b552 f028 91b6 9a7d 2fc4 4351 ace9 f118\n48df 8ba9 fbc3 235c 8582 cd4e 9750 cbf5",
+    "Huella: 2610 2b3e 72ae 84db f90e 8c12 e84d ca70\n4acb 4f14 47e8 23dc 0814 59d5 b6e9 b978",
     "Mostrar QR",
     "Copiar tarjeta",
     "Añadir contacto",
@@ -837,14 +865,14 @@
     "Borrar cola",
     "Mensajes locales"
    ],
-   "fingerprint": "Huella: b552 f028 91b6 9a7d 2fc4 4351 ace9 f118\n48df 8ba9 fbc3 235c 8582 cd4e 9750 cbf5",
+   "fingerprint": "Huella: 2610 2b3e 72ae 84db f90e 8c12 e84d ca70\n4acb 4f14 47e8 23dc 0814 59d5 b6e9 b978",
    "paste_title": "Pegar tarjeta",
    "self_toast": [
     "Es tu propia tarjeta"
    ],
    "qr_dialog": {
     "title": "Mi tarjeta de contacto",
-    "text": "Huella: b552 f028 91b6 9a7d 2fc4 4351 ace9 f118\n48df 8ba9 fbc3 235c 8582 cd4e 9750 cbf5",
+    "text": "Huella: 2610 2b3e 72ae 84db f90e 8c12 e84d ca70\n4acb 4f14 47e8 23dc 0814 59d5 b6e9 b978",
     "confirm": "Aceptar"
    },
    "add_toast": [
@@ -874,7 +902,7 @@
    "changed_row": "B · IDENTIDAD CAMBIADA: verificar de nuevo",
    "identity_dialog": {
     "title": "Aceptar claves nuevas",
-    "text": "B presenta claves nuevas.\n\nHuella nueva:\n3176 f555 ba4d ca1f f23b c1a5 7e94 50fd\nbc30 34cf b1ca d870 47cf 47fd 357f dd8d\n\nAcéptalas solo si la habéis comparado en persona.",
+    "text": "B presenta claves nuevas.\n\nHuella nueva:\n55ea 8f46 48b6 2f42 e392 edd5 12a3 0931\n907c 9eae fa70 d84b 4b6c d23b f70e 35f4\n\nAcéptalas solo si la habéis comparado en persona.",
     "confirm": "Aceptar claves nuevas",
     "dismiss": "Cancelar"
    },
@@ -902,24 +930,27 @@
    "no_qr_toast": [
     "No se encontró un QR en la imagen"
    ],
-   "cold_start_ms": 354,
+   "photo_toast": [
+    "Ya era un contacto"
+   ],
+   "cold_start_ms": 2124,
    "pss_kb": {
-    "com.neomambi.unbound.mesh": 45150
+    "com.neomambi.unbound.mesh": 46190
    },
    "gfx_qr": {
-    "frames": "544",
-    "janky": "38",
-    "p50_ms": "17",
-    "p90_ms": "18",
-    "p99_ms": "38"
+    "frames": "715",
+    "janky": "157",
+    "p50_ms": "18",
+    "p90_ms": "53",
+    "p99_ms": "150"
    }
   },
   "rust": {
-   "first_fingerprint_s": 1.08,
+   "first_fingerprint_s": 0.89,
    "home_texts": [
     "Los mensajes locales viajan por Bluetooth entre teléfonos cercanos. Están cifrados de extremo a extremo, pero quien esté cerca puede notar que hay un teléfono usando la malla. Si otra persona reenvía tu mensaje, ve que existe un mensaje y su tamaño, no su contenido. «Aceptado por un vecino» no significa entregado.",
     "Mi tarjeta de contacto",
-    "Huella: c6f2 1a7c 838f 6054 becf e49c 6fa0 bdc9\n2de1 17b3 c1fe 7aa8 013c d9e1 39ba fa71",
+    "Huella: 3aeb a183 f2a4 6280 60b9 788e 7f88 b696\n187a 7c0c 9136 1152 7d3e bdfc fd83 9932",
     "Mostrar QR",
     "Copiar tarjeta",
     "Añadir contacto",
@@ -933,14 +964,14 @@
     "Cola: 0 propios, 0 de otros, 0 B",
     "Borrar cola"
    ],
-   "fingerprint": "Huella: c6f2 1a7c 838f 6054 becf e49c 6fa0 bdc9\n2de1 17b3 c1fe 7aa8 013c d9e1 39ba fa71",
+   "fingerprint": "Huella: 3aeb a183 f2a4 6280 60b9 788e 7f88 b696\n187a 7c0c 9136 1152 7d3e bdfc fd83 9932",
    "paste_title": "Pegar tarjeta",
    "self_toast": [
     "Es tu propia tarjeta"
    ],
    "qr_dialog": {
     "title": "Mi tarjeta de contacto",
-    "text": "Huella: c6f2 1a7c 838f 6054 becf e49c 6fa0 bdc9\n2de1 17b3 c1fe 7aa8 013c d9e1 39ba fa71",
+    "text": "Huella: 3aeb a183 f2a4 6280 60b9 788e 7f88 b696\n187a 7c0c 9136 1152 7d3e bdfc fd83 9932",
     "confirm": "Aceptar"
    },
    "add_toast": [
@@ -977,7 +1008,7 @@
    "changed_row": "B · IDENTIDAD CAMBIADA: verificar de nuevo",
    "identity_dialog": {
     "title": "Aceptar claves nuevas",
-    "text": "B presenta claves nuevas.\n\nHuella nueva:\n3176 f555 ba4d ca1f f23b c1a5 7e94 50fd\nbc30 34cf b1ca d870 47cf 47fd 357f dd8d\n\nAcéptalas solo si la habéis comparado en persona.",
+    "text": "B presenta claves nuevas.\n\nHuella nueva:\n55ea 8f46 48b6 2f42 e392 edd5 12a3 0931\n907c 9eae fa70 d84b 4b6c d23b f70e 35f4\n\nAcéptalas solo si la habéis comparado en persona.",
     "confirm": "Aceptar claves nuevas",
     "dismiss": "Cancelar"
    },
@@ -1005,20 +1036,23 @@
    "no_qr_toast": [
     "No se encontró un QR en la imagen"
    ],
+   "photo_toast": [
+    "Ya era un contacto"
+   ],
    "paste_rotated": "neomambi://contact?p=1",
-   "cold_start_ms": 383,
+   "cold_start_ms": 391,
    "pss_kb": {
-    "com.neomambi.unbound.mesh": 47833
+    "com.neomambi.unbound.mesh": 48913
    },
    "gfx_qr": {
-    "frames": "303",
-    "janky": "22",
+    "frames": "302",
+    "janky": "25",
     "p50_ms": "17",
-    "p90_ms": "18",
-    "p99_ms": "32"
+    "p90_ms": "24",
+    "p99_ms": "38"
    }
   },
   "geometry_vs_compose": []
  },
- "linksim": "{\"phase\": \"none\", \"nodes\": [\"A\"], \"edges\": [], \"links\": {\"A>B\": {\"frames\": 49, \"bytes\": 5516, \"dropped\": 0}, \"B>A\": {\"frames\": 35, \"bytes\": 3430, \"dropped\": 0}}, \"blocked_frames\": 0, \"a_c_frames\": 0, \"history\": [[\"2026-12-14T18:59:06Z\", \"ab\"], [\"2026-12-14T19:02:10Z\", \"none\"], [\"2026-12-14T19:02:11Z\", \"ab\"], [\"2026-12-14T19:04:49Z\", \"none\"], [\"2026-12-14T19:04:49Z\", \"ab\"], [\"2026-12-14T19:08:17Z\", \"none\"]]}\n"
+ "linksim": "{\"phase\": \"none\", \"nodes\": [\"A\"], \"edges\": [], \"links\": {\"A>B\": {\"frames\": 60, \"bytes\": 7180, \"dropped\": 0}, \"B>A\": {\"frames\": 36, \"bytes\": 3500, \"dropped\": 0}}, \"blocked_frames\": 0, \"a_c_frames\": 0, \"history\": [[\"2026-12-14T20:49:40Z\", \"ab\"], [\"2026-12-14T20:53:46Z\", \"none\"], [\"2026-12-14T20:53:50Z\", \"ab\"], [\"2026-12-14T21:01:02Z\", \"none\"], [\"2026-12-14T21:01:03Z\", \"ab\"], [\"2026-12-14T21:05:00Z\", \"none\"]]}\n"
 }

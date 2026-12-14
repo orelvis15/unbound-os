@@ -6,6 +6,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.ServiceConnection;
+import android.graphics.Bitmap;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
@@ -57,14 +58,14 @@ public final class MeshBridge {
     static final String REVOKE = "unbound.mesh.revoke";
     static final String PURGE = "unbound.mesh.purge";
     static final String SEND = "unbound.mesh.send";
-    static final String DECODE_QR = "unbound.mesh.decodeQr";
+    static final String IMAGE_PIXELS = "unbound.mesh.imagePixels";
 
     private static final String TAG = "UnboundMeshUi";
     private static final long BIND_TIMEOUT_MS = 10_000;
     private static final ExecutorService IO =
             Executors.newSingleThreadExecutor(r -> new Thread(r, "unbound-mesh-actions"));
     private static final ExecutorService DECODER =
-            Executors.newSingleThreadExecutor(r -> new Thread(r, "unbound-qr"));
+            Executors.newSingleThreadExecutor(r -> new Thread(r, "unbound-image"));
     /** Fuentes abiertas: se vuelven a leer tras cada orden. */
     private static final Set<Poller> OPEN = new CopyOnWriteArraySet<>();
 
@@ -73,9 +74,13 @@ public final class MeshBridge {
         void start(Context c);
     }
 
-    /** Lee un QR de una imagen; lo inyecta la actividad (ZXing en Java). */
-    interface QrDecoder {
-        String decode(byte[] image);
+    /**
+     * Decodifica una imagen con el códec del sistema; lo inyecta la
+     * actividad. El QR lo lee después la pantalla en Rust.
+     */
+    interface ImageDecoder {
+        /** {@code null} si la imagen es ilegible. */
+        Bitmap decode(byte[] image);
     }
 
     private MeshBridge() {}
@@ -90,7 +95,7 @@ public final class MeshBridge {
         return m;
     }
 
-    static Map<String, PlatformAction> actions(Starter starter, QrDecoder qr) {
+    static Map<String, PlatformAction> actions(Starter starter, ImageDecoder images) {
         Map<String, PlatformAction> m = new HashMap<>();
         m.put(START, (activity, args, reply) -> {
             starter.start(activity);
@@ -166,16 +171,36 @@ public final class MeshBridge {
                 }
             });
         });
-        m.put(DECODE_QR, (activity, args, reply) -> DECODER.execute(() -> {
-            String text = null;
+        m.put(IMAGE_PIXELS, (activity, args, reply) -> DECODER.execute(() -> {
+            byte[] out = new byte[0];
             try {
-                text = qr.decode(args);
+                Bitmap img = images.decode(args);
+                if (img != null) {
+                    int w = img.getWidth();
+                    int h = img.getHeight();
+                    int[] argb = new int[w * h];
+                    img.getPixels(argb, 0, w, 0, 0, w, h);
+                    img.recycle();
+                    out = pixels(w, h, argb);
+                }
             } catch (RuntimeException | OutOfMemoryError e) {
                 Log.w(TAG, "imagen ilegible: " + e.getClass().getSimpleName());
             }
-            reply.ok(text == null ? new byte[0] : text.getBytes(StandardCharsets.UTF_8));
+            reply.ok(out);
         }));
         return m;
+    }
+
+    /**
+     * Respuesta de {@link #IMAGE_PIXELS}: {@code 1 ancho:u32 alto:u32} y los
+     * píxeles ARGB, cada uno en 4 bytes little-endian.
+     */
+    static byte[] pixels(int width, int height, int[] argb) {
+        int n = width * height;
+        ByteBuffer b = ByteBuffer.allocate(9 + 4 * n).order(ByteOrder.LITTLE_ENDIAN);
+        b.put((byte) 1).putInt(width).putInt(height);
+        b.asIntBuffer().put(argb, 0, n);
+        return b.array();
     }
 
     /** Motivo de {@code IllegalStateException("MOTIVO: …")} del servicio. */

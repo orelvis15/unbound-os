@@ -27,8 +27,9 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use unbound_ui::platform::{self, Format, PermissionResult};
 use unbound_ui::{
-    AlertDialog, App, Arrangement, CallResult, Capitalization, ColorRole, Ctx, DialogButton,
-    ImeAction, KeyboardOptions, Modifier, PlatformEvent, Subscription, TextStyle, Ui, Vertical, dp,
+    AlertDialog, App, Arrangement, CallResult, CancelToken, Capitalization, ColorRole, Ctx,
+    DialogButton, ImeAction, KeyboardOptions, Modifier, PlatformEvent, Subscription, TextStyle, Ui,
+    Vertical, dp,
 };
 
 use data::{Contact, Entry, Snapshot};
@@ -61,9 +62,24 @@ pub mod action {
     /// `sendLocal(contacto, cuerpo, caducidad)`: `n:u16 contacto
     /// caducidad:i64 cuerpo`; responde `0 id` o `1 motivo` (`MeshException`).
     pub const SEND: &str = "unbound.mesh.send";
-    /// Lee un QR de una imagen (`Qr.decode`): los argumentos son la imagen;
-    /// responde el texto, vacío si no hay QR.
-    pub const DECODE_QR: &str = "unbound.mesh.decodeQr";
+    /// Decodifica una imagen (PNG, JPEG…) a píxeles con el códec del
+    /// sistema, reducida como `Qr.decodeImage` de la app Java: los
+    /// argumentos son la imagen; responde `1 ancho:u32 alto:u32` y los
+    /// píxeles ARGB de `Bitmap.getPixels` (u32 little-endian), o nada si es
+    /// ilegible. El QR se lee después en Rust ([`unbound_qr`]).
+    pub const IMAGE_PIXELS: &str = "unbound.mesh.imagePixels";
+}
+
+/// Respuesta de [`action::IMAGE_PIXELS`]: ancho, alto y los píxeles, solo si
+/// el tamaño cuadra.
+fn pixels(b: &[u8]) -> Option<(usize, usize, &[u8])> {
+    if b.len() < 9 || b[0] != 1 {
+        return None;
+    }
+    let w = u32::from_le_bytes(b[1..5].try_into().ok()?) as usize;
+    let h = u32::from_le_bytes(b[5..9].try_into().ok()?) as usize;
+    let len = w.checked_mul(h)?.checked_mul(4)?;
+    (w > 0 && h > 0 && b.len() - 9 == len).then(|| (w, h, &b[9..]))
 }
 
 /// Imagen más grande que se lee para buscar un QR.
@@ -172,7 +188,9 @@ pub enum Msg {
     PickImage,
     PickerOpened(CallResult),
     Document(PlatformEvent),
-    Decoded(CallResult),
+    Pixels(CallResult),
+    /// Texto del QR de la imagen, si había uno.
+    Decoded(Option<String>),
     PasteCard,
     Clipboard(CallResult),
     PasteText(String),
@@ -604,20 +622,27 @@ impl App for Mesh {
                 match platform::Document::decode(&b) {
                     Some(platform::Document::Cancelled) => {}
                     Some(platform::Document::Read(image)) => {
-                        ctx.call(action::DECODE_QR, image, |r| Some(Msg::Decoded(r)));
+                        ctx.call(action::IMAGE_PIXELS, image, |r| Some(Msg::Pixels(r)));
                     }
                     // Demasiado grande o ilegible: la app Java no encuentra QR.
                     _ => toast(ctx, data::NO_QR),
                 }
             }
             Msg::Document(PlatformEvent::Lost) => self.picking = false,
-            Msg::Decoded(r) => match r {
-                CallResult::Ok(t) if !t.is_empty() => match String::from_utf8(t) {
-                    Ok(url) => self.add(ctx, url, false),
-                    Err(_) => toast(ctx, data::NO_QR),
-                },
+            Msg::Pixels(r) => match r {
+                CallResult::Ok(b) if pixels(&b).is_some() => {
+                    // Lectura fuera del hilo de interfaz, como el hilo
+                    // `unbound-qr` del puente Java.
+                    ctx.spawn("qr", move |_t: &CancelToken| {
+                        let (w, h, argb) = pixels(&b)?;
+                        Some(Msg::Decoded(unbound_qr::decode_argb_le(w, h, argb).ok()))
+                    });
+                }
+                // Ilegible: la app Java tampoco encuentra QR.
                 _ => toast(ctx, data::NO_QR),
             },
+            Msg::Decoded(Some(url)) => self.add(ctx, url, false),
+            Msg::Decoded(None) => toast(ctx, data::NO_QR),
             Msg::PasteCard => {
                 if self.dialog.is_none() {
                     ctx.call(platform::CLIPBOARD_READ, Vec::new(), |r| {

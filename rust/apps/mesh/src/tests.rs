@@ -32,9 +32,13 @@ impl HostSink for Sink {
             .push((id, target.to_string(), args.to_vec()));
     }
 }
-struct NoExec;
-impl Executor for NoExec {
-    fn execute(&self, _job: Box<dyn FnOnce() + Send>) {}
+/// Ejecuta las tareas en el acto (la lectura del QR); su resultado llega al
+/// reductor con `rt.drain()`, como cuando el anfitrión despierta el motor.
+struct Inline;
+impl Executor for Inline {
+    fn execute(&self, job: Box<dyn FnOnce() + Send>) {
+        job()
+    }
 }
 
 struct T {
@@ -52,7 +56,7 @@ fn start_with(saved: Option<&[u8]>, sdk: u32) -> T {
         env,
         saved,
         Box::new(Sink(host.clone())),
-        Arc::new(NoExec),
+        Arc::new(Inline),
         Arc::new(|| {}),
     );
     T { rt, host }
@@ -552,24 +556,52 @@ fn image_card_goes_through_the_picker_and_the_decoder() {
     assert_eq!(opens[0].1, platform::open_document_of(MAX_IMAGE, "image/*"));
     let doc = t.sub(platform::DOCUMENT);
     t.rt.platform_event(doc, PlatformEvent::Data(vec![1, 0, 0xff, 0xd8]));
-    assert_eq!(t.last_call(action::DECODE_QR).1, [0xff, 0xd8]);
-    t.reply(action::DECODE_QR, CallResult::Ok(URL.as_bytes().to_vec()));
+    assert_eq!(t.last_call(action::IMAGE_PIXELS).1, [0xff, 0xd8]);
+    t.reply(action::IMAGE_PIXELS, CallResult::Ok(card_pixels(URL, 4)));
+    t.rt.drain();
     assert_eq!(&t.last_call(action::ADD_CONTACT).1[1..], URL.as_bytes());
-    // Sin QR, imagen enorme o ilegible: el aviso de la app Java.
-    t.tap("add-image");
-    t.rt.platform_event(doc, PlatformEvent::Data(vec![1, 0, 1]));
-    t.reply(action::DECODE_QR, CallResult::Ok(Vec::new()));
+    let adds = t.calls(action::ADD_CONTACT).len();
+    // Sin QR, ilegible, tamaño que no cuadra, imagen enorme: el aviso de la
+    // app Java. Cancelar el selector no avisa.
+    let blank = {
+        let mut b = vec![1u8];
+        b.extend_from_slice(&40u32.to_le_bytes());
+        b.extend_from_slice(&30u32.to_le_bytes());
+        b.extend(std::iter::repeat_n(0xffu8, 40 * 30 * 4));
+        b
+    };
+    let mut short = blank.clone();
+    short.pop();
+    for reply in [blank, Vec::new(), short] {
+        t.tap("add-image");
+        t.rt.platform_event(doc, PlatformEvent::Data(vec![1, 0, 1]));
+        t.reply(action::IMAGE_PIXELS, CallResult::Ok(reply));
+        t.rt.drain();
+    }
     t.tap("add-image");
     t.rt.platform_event(doc, PlatformEvent::Data(vec![1, 2]));
     t.tap("add-image");
     t.rt.platform_event(doc, PlatformEvent::Data(vec![1, 1]));
-    assert_eq!(
-        t.toasts(),
-        [
-            "No se encontró un QR en la imagen",
-            "No se encontró un QR en la imagen"
-        ]
-    );
+    assert_eq!(t.toasts(), [data::NO_QR; 4]);
+    assert_eq!(t.calls(action::ADD_CONTACT).len(), adds, "ningún alta más");
+}
+
+/// Respuesta de `imagePixels` con la tarjeta dibujada como la app Java
+/// (`Qr.encode`: nivel M, margen 2), `module` píxeles por módulo.
+fn card_pixels(text: &str, module: usize) -> Vec<u8> {
+    let qr = unbound_qr::encode(text, unbound_qr::EcLevel::M).unwrap();
+    let side = qr.size_with_margin(2) * module;
+    let mut b = vec![1u8];
+    b.extend_from_slice(&(side as u32).to_le_bytes());
+    b.extend_from_slice(&(side as u32).to_le_bytes());
+    for y in 0..side {
+        for x in 0..side {
+            let dark = qr.dark_with_margin(2, x / module, y / module);
+            let argb: u32 = if dark { 0xFF00_0000 } else { 0xFFFF_FFFF };
+            b.extend_from_slice(&argb.to_le_bytes());
+        }
+    }
+    b
 }
 
 #[test]

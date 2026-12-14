@@ -21,6 +21,6 @@ public final class MeshUiActivity extends UnboundActivity {
 
     @Override
     protected Map<String, PlatformAction> actions() {
-        return MeshBridge.actions(MeshScreens::startService, MeshScreens::decodeQr);
+        return MeshBridge.actions(MeshScreens::startService, MeshScreens::decodeImage);
     }
 }

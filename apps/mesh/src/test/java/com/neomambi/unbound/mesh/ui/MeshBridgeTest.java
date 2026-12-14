@@ -14,6 +14,23 @@ import org.junit.Test;
 /** Formatos del puente con rust/apps/mesh (los mismos que src/lib.rs y data.rs). */
 public class MeshBridgeTest {
 
+    /** Lo que lee la pantalla en Rust: cabecera y ARGB en little-endian. */
+    @Test
+    public void pixelsAreLittleEndianArgbAfterTheSize() {
+        int[] argb = {0xFF000000, 0xFFFFFFFF, 0x80102030, 0x00ABCDEF, 0xFF00FF00, 0x12345678};
+        byte[] b = MeshBridge.pixels(3, 2, argb);
+        assertEquals(9 + 4 * 6, b.length);
+        ByteBuffer r = ByteBuffer.wrap(b).order(ByteOrder.LITTLE_ENDIAN);
+        assertEquals(1, r.get());
+        assertEquals(3, r.getInt());
+        assertEquals(2, r.getInt());
+        for (int px : argb) {
+            assertEquals(px, r.getInt());
+        }
+        // 0x80102030 → 30 20 10 80
+        assertArrayEquals(new byte[] {0x30, 0x20, 0x10, (byte) 0x80}, java.util.Arrays.copyOfRange(b, 17, 21));
+    }
+
     private static byte[] send(String contact, long ttl, String body) {
         byte[] c = contact.getBytes(StandardCharsets.UTF_8);
         byte[] b = body.getBytes(StandardCharsets.UTF_8);

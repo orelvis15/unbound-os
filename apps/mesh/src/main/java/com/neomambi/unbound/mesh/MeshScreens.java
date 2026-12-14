@@ -13,9 +13,11 @@ public final class MeshScreens {
         MeshService.start(c);
     }
 
-    /** Texto del QR de una imagen o {@code null}, como «Leer QR de una imagen». */
-    public static String decodeQr(byte[] image) {
-        android.graphics.Bitmap b = Qr.decodeImage(image);
-        return b == null ? null : Qr.decode(b);
+    /**
+     * Imagen reducida como en «Leer QR de una imagen» ({@link Qr#decodeImage}),
+     * o {@code null} si es ilegible. El QR lo lee la pantalla en Rust.
+     */
+    public static android.graphics.Bitmap decodeImage(byte[] image) {
+        return Qr.decodeImage(image);
     }
 }

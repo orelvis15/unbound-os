@@ -70,8 +70,12 @@ PEER_NICK = "B"
 OWN_NICK = "A"
 QR_FILE = "unbound-mesh-peer.png"
 NO_QR_FILE = "unbound-mesh-blank.png"
+# Foto de la tarjeta en otra pantalla (girada, JPEG): con el QR ya añadido,
+# leerla da «Ya era un contacto» si el lector la entiende.
+PHOTO_FILE = "unbound-mesh-photo.jpg"
 
 ADDED = "Contacto añadido"
+KNOWN = "Ya era un contacto"
 ADD_SELF = "Es tu propia tarjeta"
 NO_QR = "No se encontró un QR en la imagen"
 TOO_LONG = "El mensaje es demasiado largo"
@@ -371,11 +375,23 @@ def toasts_of(s: Screen, xy: tuple[int, int] | None, ms: int = 6000) -> list[str
     return plain(toasts(evs, s.ui_pkg))
 
 
-def decode_screen(dev: Device, path: Path) -> str | None:
+def decode_screen(dev: Device, path: Path, box: list[int] | None = None) -> str | None:
+    """Lee el QR de una captura de pantalla, recortada a `box` (l, t, r, b):
+    lo que encuadra una cámara. En la pantalla entera, el texto alrededor
+    puede despistar al detector (ZXing y su port fallan igual)."""
     raw = subprocess.run([ADB, "-s", dev.serial, "exec-out", "screencap", "-p"], capture_output=True, check=True).stdout
     path.write_bytes(raw)
-    r = qr_tool("decode", str(path))
+    crop = [] if not box else [str(box[0]), str(box[1]), str(box[2] - box[0]), str(box[3] - box[1])]
+    r = qr_tool("decode", str(path), *crop)
     return r.stdout.decode() if r.returncode == 0 else None
+
+
+def qr_box(s: "Screen") -> list[int] | None:
+    """Recuadro del QR en el diálogo: «qr» en A y B; en A' la única imagen."""
+    nodes = s.nodes()
+    n = s.node("qr", nodes) if s.name != "java" else next(
+        (m for m in nodes if m.get("class") == "android.widget.ImageView"), None)
+    return n.get("bounds") if n else None
 
 
 def reset(dev: Device) -> None:
@@ -420,6 +436,13 @@ def run_variant(dev: Device, sim: Sim, s: Screen, c: Checks, other_card: str) ->
         if qr_tool("encode", peer_url, str(qr_png), "720").returncode != 0:
             raise RuntimeError("no se pudo generar el QR del vecino")
         dev.adb("push", str(qr_png), f"/sdcard/Download/{QR_FILE}")
+        photo = OUT / PHOTO_FILE
+        if qr_tool("photo", peer_url, str(photo)).returncode != 0:
+            raise RuntimeError("no se pudo generar la foto del QR del vecino")
+        decoded_photo = qr_tool("decode", str(photo))
+        if decoded_photo.returncode != 0 or decoded_photo.stdout.decode() != peer_url:
+            raise RuntimeError("ZXing no lee la foto del QR en el Mac")
+        dev.adb("push", str(photo), f"/sdcard/Download/{PHOTO_FILE}")
 
         # 1. Pantalla principal --------------------------------------------------
         start = time.time()
@@ -448,7 +471,7 @@ def run_variant(dev: Device, sim: Sim, s: Screen, c: Checks, other_card: str) ->
         time.sleep(1.0)
         d = s.dialog()
         rec["qr_dialog"] = {"title": d["title"], "text": d["text"], "confirm": d["confirm"]}
-        decoded = decode_screen(dev, OUT / f"qr-{name}.png")
+        decoded = decode_screen(dev, OUT / f"qr-{name}.png", qr_box(s))
         c.check(f"{name}: el QR en pantalla es la tarjeta", decoded == own_card and own_card != "",
                 f"{decoded!r} ≠ {own_card[:40]!r}")
         s.press("confirm")
@@ -617,6 +640,9 @@ def run_variant(dev: Device, sim: Sim, s: Screen, c: Checks, other_card: str) ->
         rec["no_qr_toast"] = toasts_of(s, pick_file(s, NO_QR_FILE), ms=10000)
         c.check(f"{name}: imagen sin QR avisa", toast_is(rec.get("no_qr_toast") or [], NO_QR),
                 str(rec.get("no_qr_toast")))
+        rec["photo_toast"] = toasts_of(s, pick_file(s, PHOTO_FILE), ms=10000)
+        c.check(f"{name}: la foto girada en JPEG se lee (ya era contacto)",
+                toast_is(rec.get("photo_toast") or [], KNOWN), str(rec.get("photo_toast")))
 
         # 7b. Diálogo tras la rotación (A y B) -------------------------------------------------
         if name != "java":
@@ -684,7 +710,7 @@ def main() -> int:
         "c=lambda t,d:struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d));"
         "open(sys.argv[1],'wb').write(b'\\x89PNG\\r\\n\\x1a\\n'+c(b'IHDR',struct.pack('>IIBBBBB',w,h,8,2,0,0,0))"
         "+c(b'IDAT',zlib.compress(raw))+c(b'IEND',b''))"), str(blank)], check=True)
-    dev.sh(f"rm -f /sdcard/Download/{QR_FILE} /sdcard/Download/{NO_QR_FILE}", check=False)
+    dev.sh(f"rm -f /sdcard/Download/{QR_FILE} /sdcard/Download/{NO_QR_FILE} /sdcard/Download/{PHOTO_FILE}", check=False)
     dev.adb("push", str(blank), f"/sdcard/Download/{NO_QR_FILE}")
     dev.rotate(0)
 
@@ -702,10 +728,10 @@ def main() -> int:
     finally:
         sim_status = sim.close()
         dev.adb("reverse", "--remove", f"tcp:{SIM_PORT}", check=False)
-        dev.sh(f"rm -f /sdcard/Download/{QR_FILE} /sdcard/Download/{NO_QR_FILE}", check=False)
+        dev.sh(f"rm -f /sdcard/Download/{QR_FILE} /sdcard/Download/{NO_QR_FILE} /sdcard/Download/{PHOTO_FILE}", check=False)
 
     print("== comparación")
-    same_everywhere = ("self_toast", "add_toast", "too_long", "image_toast", "no_qr_toast", "chat_title",
+    same_everywhere = ("self_toast", "add_toast", "too_long", "image_toast", "no_qr_toast", "photo_toast", "chat_title",
                        "ttl_default", "draft_after_send", "discovery", "relay_on", "relay_off", "changed_row",
                        "queue_after")
     names = list(records)
