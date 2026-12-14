@@ -44,6 +44,23 @@ Bouncy Castle (org.bouncycastle:bcprov-jdk18on 1.87) — Bouncy Castle Licence
 
 JUnit 4.13.2 (solo pruebas) — Eclipse Public License 1.0
 
+Implementación en Rust (rust/mesh, libunbound_mesh, cargada por NativeMeshNode)
+  Mismo copyright y licencia (GPL-3.0-or-later). Crates enlazados:
+  - x25519-dalek 3, ed25519-dalek 3, curve25519-dalek 5, subtle 2 —
+    BSD-3-Clause. X25519 y Ed25519.
+  - chacha20poly1305 0.11 (chacha20, poly1305, aead, cipher, universal-hash),
+    sha2 0.11, hmac 0.13, hkdf 0.13, digest, crypto-common, block-buffer,
+    hybrid-array, inout, typenum, ctutils, cmov, cpufeatures, rand_core,
+    ed25519, signature —
+    Apache-2.0 OR MIT. ChaCha20-Poly1305, SHA-256, HMAC, HKDF.
+  - zeroize, getrandom 0.4, hashlink 0.12, hashbrown, flate2 1, libz-sys,
+    crc32fast, libc, cfg-if, thiserror — Apache-2.0 OR MIT.
+  - foldhash — Zlib.
+  - jni 0.22 (jni-sys, jni-macros, combine, bytes, simd_cesu8, simdutf8,
+    memchr, log) — Apache-2.0 OR MIT / MIT / Unlicense OR MIT.
+  - zlib del sistema (libz.so de Android) — Zlib.
+  Lista completa: cargo tree -p unbound-mesh --features jni -e normal --format '{p} {l}'.
+
 Datos de prueba de terceros
 ===========================
 
