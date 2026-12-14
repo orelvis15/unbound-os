@@ -178,6 +178,11 @@ class Device:
             self.sh(f"settings put secure accessibility_enabled {prev_on if prev_on in ('0', '1') else 0}", check=False)
             time.sleep(1.0)
 
+    def a11y_action(self, res: str, action: str) -> bool:
+        """Acción de accesibilidad (click, focus, clearFocus, scrollForward, scrollBackward)."""
+        out = self.sh(f"am instrument -w -e cmd action -e res {res} -e action {action} {DRIVER}", timeout=60)
+        return "done=true" in out
+
     def a11y_click(self, res: str) -> bool:
         out = self.sh(f"am instrument -w -e cmd click -e res {res} {DRIVER}", timeout=60)
         return "clicked=true" in out

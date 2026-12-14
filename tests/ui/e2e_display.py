@@ -35,8 +35,9 @@ CONFIGS = [
     ("1.0", "ar-EG"),
     ("1.5", "ar-EG"),
 ]
-# Controles que deben poder activarse en cada pantalla.
-ESSENTIAL = {"counter": ["add", "reset"], "status": [], "appearance": ["theme-system", "theme-dark"]}
+# Controles que deben poder activarse en cada pantalla. En APP-2, las opciones
+# no elegidas: la elegida no se ofrece para pulsar (como en Compose).
+ESSENTIAL = {"counter": ["add", "reset"], "status": [], "appearance": ["theme-light", "theme-dark"]}
 # Nodos que deben verse enteros.
 VISIBLE = {"counter": ["title", "count", "add", "reset"], "status": ["app", "state", "cause"],
            "appearance": ["title", "theme-system"]}
@@ -59,8 +60,14 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--serial", default="emulator-5570")
     ap.add_argument("--apps", default="counter,status,appearance")
+    ap.add_argument("--no-install", action="store_true")
     a = ap.parse_args()
     dev = Device(a.serial)
+    if not a.no_install:
+        # Las APK que se miden, no las que hubiera en el emulador.
+        for app in a.apps.split(","):
+            for v in VARIANTS[app].values():
+                dev.install(v.apk)
     dev.rotate(0)
     sw, sh = screen_dp(dev)
     results: list[dict] = []

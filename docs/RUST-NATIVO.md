@@ -166,6 +166,9 @@ Cada uno tiene ahora una prueba que lo detecta.
 | Los grupos de opciones se anunciaban como selección única; Compose dice «ninguna» | anfitrión | `SELECTION_MODE_NONE`, como `CollectionInfo.kt` |
 | La opción ya elegida se ofrecía para pulsar | anfitrión | Como Compose: una opción o pestaña seleccionada no es pulsable ni tiene `ACTION_CLICK` |
 | La comparación contaba nodos fuera de la ventana que Compose no publica | banco de pruebas | Solo nodos visibles, los que recorre TalkBack |
+| Con fuente grande, los botones medían 8 dp más que en Compose (51,4 frente a 48 dp a 1,3; 61,7 frente a 53,3 a 2,0) | anfitrión | El fondo del botón dejaba un margen fijo de 4 dp arriba y abajo. Ahora es como `minimumInteractiveComponentSize`: el contenedor mide lo que pide el contenido (al menos 40 dp) y queda centrado en un área táctil de al menos 48 dp, con el relleno de `ButtonDefaults.ContentPadding` (8 dp vertical) |
+| Con fuente grande, el texto con espaciado entre letras quedaba 3 dp más estrecho (`bodyLarge` a 2,0) | anfitrión | Compose divide `letterSpacing.toPx()` entre el tamaño del texto, y `toPx()` pasa por la misma escala no lineal: a 2,0 son 1 dp entre 28 dp, no 0,5 entre 16 |
+| La prueba de pantalla medía las APK que hubiera en el emulador | prueba | `e2e_display.py` instala antes las APK que compara |
 
 ### Mediciones (emulador API 35 arm64, Mac cargado)
 

@@ -6,7 +6,6 @@ import android.content.res.Configuration;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.os.Build;
 import android.util.TypedValue;
@@ -102,8 +101,13 @@ final class Theme {
 
     void text(TextView tv, int style) {
         float[] s = spec(style);
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, spToPx(s[0]));
-        tv.setLetterSpacing(s[2] / s[0]);
+        float size = spToPx(s[0]);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, size);
+        // Compose: LetterSpacingSpanPx(letterSpacing.toPx()) divide por el
+        // tamaño del texto, y toPx() pasa por la misma escala no lineal; con
+        // fuente grande el espaciado relativo crece (0,5 sp / 16 sp a 2,0:
+        // 1 dp / 28 dp, no 1/32).
+        tv.setLetterSpacing(s[2] == 0f ? 0f : spToPx(s[2]) / size);
         // Compose no añade el relleno de fuente (PlatformTextStyle por defecto).
         tv.setIncludeFontPadding(false);
         if (Build.VERSION.SDK_INT >= 28) {
@@ -159,7 +163,7 @@ final class Theme {
         mask.setColor(0xFFFFFFFF);
         Drawable ripple = new RippleDrawable(
                 ColorStateList.valueOf(withAlpha(onPrimary, 0.12f)), shape, mask);
-        b.setBackground(new InsetDrawable(ripple, 0, dp(4), 0, dp(4)));
+        b.setBackground(new TouchTarget(ripple, b, dp(40)));
         b.setStateListAnimator(null);
         b.setAllCaps(false);
         b.setGravity(Gravity.CENTER);
@@ -167,10 +171,46 @@ final class Theme {
         b.setMinimumHeight(dp(48));
         b.setMinWidth(dp(58));
         b.setMinimumWidth(dp(58));
-        b.setPadding(dp(24), dp(12), dp(24), dp(12));
+        // ButtonDefaults.ContentPadding: 24 dp a los lados y 8 dp arriba y abajo.
+        b.setPadding(dp(24), dp(8), dp(24), dp(8));
         b.setTextColor(new ColorStateList(
                 new int[][] {{-android.R.attr.state_enabled}, {}},
                 new int[] {withAlpha(onSurface, 0.38f), onPrimary}));
+    }
+
+    /**
+     * Fondo de un botón como {@code minimumInteractiveComponentSize} de
+     * Material 3: el contenedor mide lo que pide su contenido (al menos
+     * {@code ButtonDefaults.MinHeight}, 40 dp) y queda centrado en un área
+     * táctil de al menos 48 dp. Si el texto crece (fuente grande), el botón
+     * crece con él y no queda margen; un margen fijo de 4 dp lo haría 8 dp más
+     * alto que en Compose.
+     */
+    static final class TouchTarget extends android.graphics.drawable.DrawableWrapper {
+        private final android.widget.TextView owner;
+        private final int minContainer;
+
+        TouchTarget(Drawable inner, android.widget.TextView owner, int minContainer) {
+            super(inner);
+            this.owner = owner;
+            this.minContainer = minContainer;
+        }
+
+        @Override
+        public void draw(android.graphics.Canvas canvas) {
+            Drawable inner = getDrawable();
+            if (inner == null) {
+                return;
+            }
+            android.graphics.Rect b = getBounds();
+            android.text.Layout layout = owner.getLayout();
+            int content = layout == null ? b.height()
+                    : layout.getHeight() + owner.getPaddingTop() + owner.getPaddingBottom();
+            int container = Math.min(b.height(), Math.max(minContainer, content));
+            int top = b.top + (b.height() - container) / 2;
+            inner.setBounds(b.left, top, b.right, top + container);
+            inner.draw(canvas);
+        }
     }
 
     /** {@code RadioButtonDefaults.colors()}: primario elegido, onSurfaceVariant sin elegir. */

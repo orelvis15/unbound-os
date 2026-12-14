@@ -78,6 +78,32 @@ public final class Driver extends Instrumentation {
                         }
                     }
                 }
+                case "action" -> {
+                    // Acción de accesibilidad con nombre, como las de TalkBack.
+                    String res = args.getString("res");
+                    String name = args.getString("action", "");
+                    int id = switch (name) {
+                        case "click" -> AccessibilityNodeInfo.ACTION_CLICK;
+                        case "focus" -> AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS;
+                        case "clearFocus" -> AccessibilityNodeInfo.ACTION_CLEAR_ACCESSIBILITY_FOCUS;
+                        case "scrollForward" -> AccessibilityNodeInfo.ACTION_SCROLL_FORWARD;
+                        case "scrollBackward" -> AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD;
+                        default -> 0;
+                    };
+                    AccessibilityNodeInfo n = find(root, res);
+                    if (n == null || id == 0) {
+                        code = Activity.RESULT_CANCELED;
+                        out.putString("error", n == null ? "no existe " + res : "acción desconocida " + name);
+                    } else {
+                        boolean ok = n.performAction(id);
+                        out.putString("done", Boolean.toString(ok));
+                        try {
+                            ua.waitForIdle(200, 5000);
+                        } catch (java.util.concurrent.TimeoutException e) {
+                            // igual que arriba
+                        }
+                    }
+                }
                 case "events" -> {
                     long ms = Long.parseLong(args.getString("ms", "5000"));
                     List<String> lines = java.util.Collections.synchronizedList(new ArrayList<>());
@@ -183,12 +209,23 @@ public final class Driver extends Instrumentation {
             field(sb, "item", ii.getRowIndex() + "," + ii.getColumnIndex() + (ii.isSelected() ? " selected" : ""));
         }
         boolean click = false;
+        boolean forward = false;
+        boolean backward = false;
         for (AccessibilityNodeInfo.AccessibilityAction a : n.getActionList()) {
-            if (a.getId() == AccessibilityNodeInfo.ACTION_CLICK) {
+            int id = a.getId();
+            if (id == AccessibilityNodeInfo.ACTION_CLICK) {
                 click = true;
+            } else if (id == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) {
+                forward = true;
+            } else if (id == AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) {
+                backward = true;
             }
         }
         field(sb, "actionClick", click);
+        field(sb, "scrollable", n.isScrollable());
+        field(sb, "scrollForward", forward);
+        field(sb, "scrollBackward", backward);
+        field(sb, "a11yFocused", n.isAccessibilityFocused());
         sb.append("\"bounds\":[").append(b.left).append(',').append(b.top).append(',')
                 .append(b.right).append(',').append(b.bottom).append("]}");
         out.add(sb.toString());

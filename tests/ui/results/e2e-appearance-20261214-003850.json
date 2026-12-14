@@ -1,0 +1,3612 @@
+{
+ "app": "appearance",
+ "serial": "emulator-5570",
+ "density": 2.625,
+ "when": "2026-12-14T00:38:50",
+ "checks": {
+  "compose": [
+   {
+    "name": "arranca",
+    "ok": true,
+    "detail": "TotalTime=70 ms"
+   },
+   {
+    "name": "una opción por grupo",
+    "ok": true,
+    "detail": "(('theme-system',), ('size-normal',), ('lang-en',))"
+   },
+   {
+    "name": "valores por defecto",
+    "ok": true,
+    "detail": "(('theme-system',), ('size-normal',), ('lang-en',))"
+   },
+   {
+    "name": "idioma inicial = el del sistema",
+    "ok": true,
+    "detail": "['lang-en'] 'Appearance'"
+   },
+   {
+    "name": "theme-group: grupo de 3 opciones para TalkBack",
+    "ok": true,
+    "detail": "3x1 mode 0"
+   },
+   {
+    "name": "size-group: grupo de 3 opciones para TalkBack",
+    "ok": true,
+    "detail": "3x1 mode 0"
+   },
+   {
+    "name": "lang-group: grupo de 3 opciones para TalkBack",
+    "ok": true,
+    "detail": "3x1 mode 0"
+   },
+   {
+    "name": "opción elegida anunciada en su posición",
+    "ok": true,
+    "detail": "0,0 selected"
+   },
+   {
+    "name": "opciones como RadioButton",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "name": "ACTION_CLICK en «Muy grande»",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "name": "texto más grande con la escala no lineal de Android",
+    "ok": true,
+    "detail": "32.0 → 35.4 dp (esperado 35.2)"
+   },
+   {
+    "name": "la opción elegida no se ofrece para pulsar",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "name": "ACTION_CLICK en árabe",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "name": "las tres elecciones marcadas",
+    "ok": true,
+    "detail": "(('theme-dark',), ('size-larger',), ('lang-ar',))"
+   },
+   {
+    "name": "textos en árabe",
+    "ok": true,
+    "detail": "'المظهر'"
+   },
+   {
+    "name": "de derecha a izquierda: el título termina en el margen derecho",
+    "ok": true,
+    "detail": "x=328.0 ancho=59.4 pantalla=411.4"
+   },
+   {
+    "name": "tema oscuro aplicado",
+    "ok": true,
+    "detail": "claro=(254, 247, 255) oscuro=(20, 18, 24)"
+   },
+   {
+    "name": "elección anunciada en su posición",
+    "ok": true,
+    "detail": "2,0 selected"
+   },
+   {
+    "name": "rotación: las opciones visibles conservan su marca",
+    "ok": true,
+    "detail": "[('theme-dark', True), ('theme-light', False), ('theme-system', False)]"
+   },
+   {
+    "name": "rotación conserva las elecciones",
+    "ok": true,
+    "detail": "(('theme-dark',), ('size-larger',), ('lang-ar',))"
+   },
+   {
+    "name": "proceso muerto en segundo plano",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "name": "elecciones recuperadas tras muerte del proceso",
+    "ok": true,
+    "detail": "(('theme-dark',), ('size-larger',), ('lang-ar',))"
+   },
+   {
+    "name": "elecciones restauradas desde el archivo",
+    "ok": true,
+    "detail": "(('theme-dark',), ('size-larger',), ('lang-ar',))"
+   },
+   {
+    "name": "idioma restaurado",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "name": "escala restaurada",
+    "ok": true,
+    "detail": "45.3 → 45.3 dp"
+   },
+   {
+    "name": "tema restaurado",
+    "ok": true,
+    "detail": "(20, 18, 24)"
+   }
+  ],
+  "rust": [
+   {
+    "name": "arranca",
+    "ok": true,
+    "detail": "TotalTime=94 ms"
+   },
+   {
+    "name": "una opción por grupo",
+    "ok": true,
+    "detail": "(('theme-system',), ('size-normal',), ('lang-en',))"
+   },
+   {
+    "name": "valores por defecto",
+    "ok": true,
+    "detail": "(('theme-system',), ('size-normal',), ('lang-en',))"
+   },
+   {
+    "name": "idioma inicial = el del sistema",
+    "ok": true,
+    "detail": "['lang-en'] 'Appearance'"
+   },
+   {
+    "name": "theme-group: grupo de 3 opciones para TalkBack",
+    "ok": true,
+    "detail": "3x1 mode 0"
+   },
+   {
+    "name": "size-group: grupo de 3 opciones para TalkBack",
+    "ok": true,
+    "detail": "3x1 mode 0"
+   },
+   {
+    "name": "lang-group: grupo de 3 opciones para TalkBack",
+    "ok": true,
+    "detail": "3x1 mode 0"
+   },
+   {
+    "name": "opción elegida anunciada en su posición",
+    "ok": true,
+    "detail": "0,0 selected"
+   },
+   {
+    "name": "opciones como RadioButton",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "name": "ACTION_CLICK en «Muy grande»",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "name": "texto más grande con la escala no lineal de Android",
+    "ok": true,
+    "detail": "32.0 → 35.4 dp (esperado 35.2)"
+   },
+   {
+    "name": "la opción elegida no se ofrece para pulsar",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "name": "ACTION_CLICK en árabe",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "name": "las tres elecciones marcadas",
+    "ok": true,
+    "detail": "(('theme-dark',), ('size-larger',), ('lang-ar',))"
+   },
+   {
+    "name": "textos en árabe",
+    "ok": true,
+    "detail": "'المظهر'"
+   },
+   {
+    "name": "de derecha a izquierda: el título termina en el margen derecho",
+    "ok": true,
+    "detail": "x=326.9 ancho=60.6 pantalla=411.4"
+   },
+   {
+    "name": "tema oscuro aplicado",
+    "ok": true,
+    "detail": "claro=(254, 247, 255) oscuro=(20, 18, 24)"
+   },
+   {
+    "name": "elección anunciada en su posición",
+    "ok": true,
+    "detail": "2,0 selected"
+   },
+   {
+    "name": "rotación: las opciones visibles conservan su marca",
+    "ok": true,
+    "detail": "[('theme-dark', True), ('theme-light', False), ('theme-system', False)]"
+   },
+   {
+    "name": "rotación conserva las elecciones",
+    "ok": true,
+    "detail": "(('theme-dark',), ('size-larger',), ('lang-ar',))"
+   },
+   {
+    "name": "proceso muerto en segundo plano",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "name": "elecciones recuperadas tras muerte del proceso",
+    "ok": true,
+    "detail": "(('theme-dark',), ('size-larger',), ('lang-ar',))"
+   },
+   {
+    "name": "elecciones restauradas desde el archivo",
+    "ok": true,
+    "detail": "(('theme-dark',), ('size-larger',), ('lang-ar',))"
+   },
+   {
+    "name": "idioma restaurado",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "name": "escala restaurada",
+    "ok": true,
+    "detail": "45.3 → 45.3 dp"
+   },
+   {
+    "name": "tema restaurado",
+    "ok": true,
+    "detail": "(20, 18, 24)"
+   }
+  ]
+ },
+ "snapshots": {
+  "compose": {
+   "inicio": {
+    "title": {
+     "text": "Appearance",
+     "desc": null,
+     "enabled": true,
+     "heading": true,
+     "live": 0,
+     "actionClick": false,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "box_dp": [
+      24.0,
+      75.8,
+      126.9,
+      32.0
+     ]
+    },
+    "theme-group": {
+     "text": "System default Light Dark",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": "3x1 mode 0",
+     "item": null,
+     "box_dp": [
+      24.0,
+      164.6,
+      363.4,
+      168.0
+     ]
+    },
+    "theme-system": {
+     "text": "System default",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "radio",
+     "checkable": true,
+     "checked": true,
+     "coll": null,
+     "item": "0,0 selected",
+     "box_dp": [
+      24.0,
+      164.6,
+      363.4,
+      56.0
+     ]
+    },
+    "theme-light": {
+     "text": "Light",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "1,0",
+     "box_dp": [
+      24.0,
+      220.6,
+      363.4,
+      56.0
+     ]
+    },
+    "theme-dark": {
+     "text": "Dark",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "2,0",
+     "box_dp": [
+      24.0,
+      276.6,
+      363.4,
+      56.0
+     ]
+    },
+    "size-group": {
+     "text": "Default Large Largest",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": "3x1 mode 0",
+     "item": null,
+     "box_dp": [
+      24.0,
+      389.3,
+      363.4,
+      168.0
+     ]
+    },
+    "size-normal": {
+     "text": "Default",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "radio",
+     "checkable": true,
+     "checked": true,
+     "coll": null,
+     "item": "0,0 selected",
+     "box_dp": [
+      24.0,
+      389.3,
+      363.4,
+      56.0
+     ]
+    },
+    "size-large": {
+     "text": "Large",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "1,0",
+     "box_dp": [
+      24.0,
+      445.3,
+      363.4,
+      56.0
+     ]
+    },
+    "size-larger": {
+     "text": "Largest",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "2,0",
+     "box_dp": [
+      24.0,
+      501.3,
+      363.4,
+      56.0
+     ]
+    },
+    "lang-group": {
+     "text": "Español English العربية",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": "3x1 mode 0",
+     "item": null,
+     "box_dp": [
+      24.0,
+      614.1,
+      363.4,
+      168.0
+     ]
+    },
+    "lang-es": {
+     "text": "Español",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "0,0",
+     "box_dp": [
+      24.0,
+      614.1,
+      363.4,
+      56.0
+     ]
+    },
+    "lang-en": {
+     "text": "English",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "radio",
+     "checkable": true,
+     "checked": true,
+     "coll": null,
+     "item": "1,0 selected",
+     "box_dp": [
+      24.0,
+      670.1,
+      363.4,
+      56.0
+     ]
+    },
+    "lang-ar": {
+     "text": "العربية",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "2,0",
+     "box_dp": [
+      24.0,
+      726.1,
+      363.4,
+      56.0
+     ]
+    },
+    "preview": {
+     "text": "This is how text will look in Unbound apps.",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "box_dp": [
+      24.0,
+      838.9,
+      321.9,
+      24.0
+     ]
+    }
+   },
+   "escala": {
+    "title": {
+     "text": "Appearance",
+     "desc": null,
+     "enabled": true,
+     "heading": true,
+     "live": 0,
+     "actionClick": false,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "box_dp": [
+      24.0,
+      75.8,
+      140.6,
+      35.4
+     ]
+    },
+    "theme-group": {
+     "text": "System default Light Dark",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": "3x1 mode 0",
+     "item": null,
+     "box_dp": [
+      24.0,
+      171.8,
+      363.4,
+      168.0
+     ]
+    },
+    "theme-system": {
+     "text": "System default",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "0,0",
+     "box_dp": [
+      24.0,
+      171.8,
+      363.4,
+      56.0
+     ]
+    },
+    "theme-light": {
+     "text": "Light",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "1,0",
+     "box_dp": [
+      24.0,
+      227.8,
+      363.4,
+      56.0
+     ]
+    },
+    "theme-dark": {
+     "text": "Dark",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "radio",
+     "checkable": true,
+     "checked": true,
+     "coll": null,
+     "item": "2,0 selected",
+     "box_dp": [
+      24.0,
+      283.8,
+      363.4,
+      56.0
+     ]
+    },
+    "size-group": {
+     "text": "Default Large Largest",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": "3x1 mode 0",
+     "item": null,
+     "box_dp": [
+      24.0,
+      400.4,
+      363.4,
+      168.0
+     ]
+    },
+    "size-normal": {
+     "text": "Default",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "0,0",
+     "box_dp": [
+      24.0,
+      400.4,
+      363.4,
+      56.0
+     ]
+    },
+    "size-large": {
+     "text": "Large",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "1,0",
+     "box_dp": [
+      24.0,
+      456.4,
+      363.4,
+      56.0
+     ]
+    },
+    "size-larger": {
+     "text": "Largest",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "radio",
+     "checkable": true,
+     "checked": true,
+     "coll": null,
+     "item": "2,0 selected",
+     "box_dp": [
+      24.0,
+      512.4,
+      363.4,
+      56.0
+     ]
+    },
+    "lang-group": {
+     "text": "Español English العربية",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": "3x1 mode 0",
+     "item": null,
+     "box_dp": [
+      24.0,
+      629.0,
+      363.4,
+      168.0
+     ]
+    },
+    "lang-es": {
+     "text": "Español",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "0,0",
+     "box_dp": [
+      24.0,
+      629.0,
+      363.4,
+      56.0
+     ]
+    },
+    "lang-en": {
+     "text": "English",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "radio",
+     "checkable": true,
+     "checked": true,
+     "coll": null,
+     "item": "1,0 selected",
+     "box_dp": [
+      24.0,
+      685.0,
+      363.4,
+      56.0
+     ]
+    },
+    "lang-ar": {
+     "text": "العربية",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "2,0",
+     "box_dp": [
+      24.0,
+      741.0,
+      363.4,
+      56.0
+     ]
+    },
+    "preview": {
+     "text": "This is how text will look in Unbound apps.",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "box_dp": [
+      24.0,
+      857.5,
+      363.4,
+      8.8
+     ]
+    }
+   },
+   "cambiado": {
+    "title": {
+     "text": "المظهر",
+     "desc": null,
+     "enabled": true,
+     "heading": true,
+     "live": 0,
+     "actionClick": false,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "box_dp": [
+      328.0,
+      75.8,
+      59.4,
+      45.3
+     ]
+    },
+    "theme-group": {
+     "text": "حسب النظام فاتح داكن",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": "3x1 mode 0",
+     "item": null,
+     "box_dp": [
+      24.0,
+      191.6,
+      363.4,
+      168.0
+     ]
+    },
+    "theme-system": {
+     "text": "حسب النظام",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "0,0",
+     "box_dp": [
+      24.0,
+      191.6,
+      363.4,
+      56.0
+     ]
+    },
+    "theme-light": {
+     "text": "فاتح",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "1,0",
+     "box_dp": [
+      24.0,
+      247.6,
+      363.4,
+      56.0
+     ]
+    },
+    "theme-dark": {
+     "text": "داكن",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "radio",
+     "checkable": true,
+     "checked": true,
+     "coll": null,
+     "item": "2,0 selected",
+     "box_dp": [
+      24.0,
+      303.6,
+      363.4,
+      56.0
+     ]
+    },
+    "size-group": {
+     "text": "عادي كبير كبير جدًا",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": "3x1 mode 0",
+     "item": null,
+     "box_dp": [
+      24.0,
+      430.1,
+      363.4,
+      168.0
+     ]
+    },
+    "size-normal": {
+     "text": "عادي",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "0,0",
+     "box_dp": [
+      24.0,
+      430.1,
+      363.4,
+      56.0
+     ]
+    },
+    "size-large": {
+     "text": "كبير",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "1,0",
+     "box_dp": [
+      24.0,
+      486.1,
+      363.4,
+      56.0
+     ]
+    },
+    "size-larger": {
+     "text": "كبير جدًا",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "radio",
+     "checkable": true,
+     "checked": true,
+     "coll": null,
+     "item": "2,0 selected",
+     "box_dp": [
+      24.0,
+      542.1,
+      363.4,
+      56.0
+     ]
+    },
+    "lang-group": {
+     "text": "Español English العربية",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": "3x1 mode 0",
+     "item": null,
+     "box_dp": [
+      24.0,
+      668.6,
+      363.4,
+      168.0
+     ]
+    },
+    "lang-es": {
+     "text": "Español",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "0,0",
+     "box_dp": [
+      24.0,
+      668.6,
+      363.4,
+      56.0
+     ]
+    },
+    "lang-en": {
+     "text": "English",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "1,0",
+     "box_dp": [
+      24.0,
+      724.6,
+      363.4,
+      56.0
+     ]
+    },
+    "lang-ar": {
+     "text": "العربية",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "radio",
+     "checkable": true,
+     "checked": true,
+     "coll": null,
+     "item": "2,0 selected",
+     "box_dp": [
+      24.0,
+      780.6,
+      363.4,
+      56.0
+     ]
+    }
+   },
+   "horizontal": {
+    "title": {
+     "text": "المظهر",
+     "desc": null,
+     "enabled": true,
+     "heading": true,
+     "live": 0,
+     "actionClick": false,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "box_dp": [
+      830.9,
+      52.2,
+      59.4,
+      45.3
+     ]
+    },
+    "theme-group": {
+     "text": "حسب النظام فاتح داكن",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": "3x1 mode 0",
+     "item": null,
+     "box_dp": [
+      75.8,
+      168.0,
+      814.5,
+      168.0
+     ]
+    },
+    "theme-system": {
+     "text": "حسب النظام",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "0,0",
+     "box_dp": [
+      75.8,
+      168.0,
+      814.5,
+      56.0
+     ]
+    },
+    "theme-light": {
+     "text": "فاتح",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "1,0",
+     "box_dp": [
+      75.8,
+      224.0,
+      814.5,
+      56.0
+     ]
+    },
+    "theme-dark": {
+     "text": "داكن",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "radio",
+     "checkable": true,
+     "checked": true,
+     "coll": null,
+     "item": "2,0 selected",
+     "box_dp": [
+      75.8,
+      280.0,
+      814.5,
+      56.0
+     ]
+    }
+   },
+   "vertical": {
+    "title": {
+     "text": "المظهر",
+     "desc": null,
+     "enabled": true,
+     "heading": true,
+     "live": 0,
+     "actionClick": false,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "box_dp": [
+      328.0,
+      75.8,
+      59.4,
+      45.3
+     ]
+    },
+    "theme-group": {
+     "text": "حسب النظام فاتح داكن",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": "3x1 mode 0",
+     "item": null,
+     "box_dp": [
+      24.0,
+      191.6,
+      363.4,
+      168.0
+     ]
+    },
+    "theme-system": {
+     "text": "حسب النظام",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "0,0",
+     "box_dp": [
+      24.0,
+      191.6,
+      363.4,
+      56.0
+     ]
+    },
+    "theme-light": {
+     "text": "فاتح",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "1,0",
+     "box_dp": [
+      24.0,
+      247.6,
+      363.4,
+      56.0
+     ]
+    },
+    "theme-dark": {
+     "text": "داكن",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "radio",
+     "checkable": true,
+     "checked": true,
+     "coll": null,
+     "item": "2,0 selected",
+     "box_dp": [
+      24.0,
+      303.6,
+      363.4,
+      56.0
+     ]
+    },
+    "size-group": {
+     "text": "عادي كبير كبير جدًا",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": "3x1 mode 0",
+     "item": null,
+     "box_dp": [
+      24.0,
+      430.1,
+      363.4,
+      168.0
+     ]
+    },
+    "size-normal": {
+     "text": "عادي",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "0,0",
+     "box_dp": [
+      24.0,
+      430.1,
+      363.4,
+      56.0
+     ]
+    },
+    "size-large": {
+     "text": "كبير",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "1,0",
+     "box_dp": [
+      24.0,
+      486.1,
+      363.4,
+      56.0
+     ]
+    },
+    "size-larger": {
+     "text": "كبير جدًا",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "radio",
+     "checkable": true,
+     "checked": true,
+     "coll": null,
+     "item": "2,0 selected",
+     "box_dp": [
+      24.0,
+      542.1,
+      363.4,
+      56.0
+     ]
+    },
+    "lang-group": {
+     "text": "Español English العربية",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": "3x1 mode 0",
+     "item": null,
+     "box_dp": [
+      24.0,
+      668.6,
+      363.4,
+      168.0
+     ]
+    },
+    "lang-es": {
+     "text": "Español",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "0,0",
+     "box_dp": [
+      24.0,
+      668.6,
+      363.4,
+      56.0
+     ]
+    },
+    "lang-en": {
+     "text": "English",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "1,0",
+     "box_dp": [
+      24.0,
+      724.6,
+      363.4,
+      56.0
+     ]
+    },
+    "lang-ar": {
+     "text": "العربية",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "radio",
+     "checkable": true,
+     "checked": true,
+     "coll": null,
+     "item": "2,0 selected",
+     "box_dp": [
+      24.0,
+      780.6,
+      363.4,
+      56.0
+     ]
+    }
+   },
+   "recuperado": {
+    "title": {
+     "text": "المظهر",
+     "desc": null,
+     "enabled": true,
+     "heading": true,
+     "live": 0,
+     "actionClick": false,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "box_dp": [
+      328.0,
+      75.8,
+      59.4,
+      45.3
+     ]
+    },
+    "theme-group": {
+     "text": "حسب النظام فاتح داكن",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": "3x1 mode 0",
+     "item": null,
+     "box_dp": [
+      24.0,
+      191.6,
+      363.4,
+      168.0
+     ]
+    },
+    "theme-system": {
+     "text": "حسب النظام",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "0,0",
+     "box_dp": [
+      24.0,
+      191.6,
+      363.4,
+      56.0
+     ]
+    },
+    "theme-light": {
+     "text": "فاتح",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "1,0",
+     "box_dp": [
+      24.0,
+      247.6,
+      363.4,
+      56.0
+     ]
+    },
+    "theme-dark": {
+     "text": "داكن",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "radio",
+     "checkable": true,
+     "checked": true,
+     "coll": null,
+     "item": "2,0 selected",
+     "box_dp": [
+      24.0,
+      303.6,
+      363.4,
+      56.0
+     ]
+    },
+    "size-group": {
+     "text": "عادي كبير كبير جدًا",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": "3x1 mode 0",
+     "item": null,
+     "box_dp": [
+      24.0,
+      430.1,
+      363.4,
+      168.0
+     ]
+    },
+    "size-normal": {
+     "text": "عادي",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "0,0",
+     "box_dp": [
+      24.0,
+      430.1,
+      363.4,
+      56.0
+     ]
+    },
+    "size-large": {
+     "text": "كبير",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "1,0",
+     "box_dp": [
+      24.0,
+      486.1,
+      363.4,
+      56.0
+     ]
+    },
+    "size-larger": {
+     "text": "كبير جدًا",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "radio",
+     "checkable": true,
+     "checked": true,
+     "coll": null,
+     "item": "2,0 selected",
+     "box_dp": [
+      24.0,
+      542.1,
+      363.4,
+      56.0
+     ]
+    },
+    "lang-group": {
+     "text": "Español English العربية",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": "3x1 mode 0",
+     "item": null,
+     "box_dp": [
+      24.0,
+      668.6,
+      363.4,
+      168.0
+     ]
+    },
+    "lang-es": {
+     "text": "Español",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "0,0",
+     "box_dp": [
+      24.0,
+      668.6,
+      363.4,
+      56.0
+     ]
+    },
+    "lang-en": {
+     "text": "English",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "1,0",
+     "box_dp": [
+      24.0,
+      724.6,
+      363.4,
+      56.0
+     ]
+    },
+    "lang-ar": {
+     "text": "العربية",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "radio",
+     "checkable": true,
+     "checked": true,
+     "coll": null,
+     "item": "2,0 selected",
+     "box_dp": [
+      24.0,
+      780.6,
+      363.4,
+      56.0
+     ]
+    }
+   },
+   "reabierto": {
+    "title": {
+     "text": "المظهر",
+     "desc": null,
+     "enabled": true,
+     "heading": true,
+     "live": 0,
+     "actionClick": false,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "box_dp": [
+      328.0,
+      75.8,
+      59.4,
+      45.3
+     ]
+    },
+    "theme-group": {
+     "text": "حسب النظام فاتح داكن",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": "3x1 mode 0",
+     "item": null,
+     "box_dp": [
+      24.0,
+      191.6,
+      363.4,
+      168.0
+     ]
+    },
+    "theme-system": {
+     "text": "حسب النظام",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "0,0",
+     "box_dp": [
+      24.0,
+      191.6,
+      363.4,
+      56.0
+     ]
+    },
+    "theme-light": {
+     "text": "فاتح",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "1,0",
+     "box_dp": [
+      24.0,
+      247.6,
+      363.4,
+      56.0
+     ]
+    },
+    "theme-dark": {
+     "text": "داكن",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "radio",
+     "checkable": true,
+     "checked": true,
+     "coll": null,
+     "item": "2,0 selected",
+     "box_dp": [
+      24.0,
+      303.6,
+      363.4,
+      56.0
+     ]
+    },
+    "size-group": {
+     "text": "عادي كبير كبير جدًا",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": "3x1 mode 0",
+     "item": null,
+     "box_dp": [
+      24.0,
+      430.1,
+      363.4,
+      168.0
+     ]
+    },
+    "size-normal": {
+     "text": "عادي",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "0,0",
+     "box_dp": [
+      24.0,
+      430.1,
+      363.4,
+      56.0
+     ]
+    },
+    "size-large": {
+     "text": "كبير",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "1,0",
+     "box_dp": [
+      24.0,
+      486.1,
+      363.4,
+      56.0
+     ]
+    },
+    "size-larger": {
+     "text": "كبير جدًا",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "radio",
+     "checkable": true,
+     "checked": true,
+     "coll": null,
+     "item": "2,0 selected",
+     "box_dp": [
+      24.0,
+      542.1,
+      363.4,
+      56.0
+     ]
+    },
+    "lang-group": {
+     "text": "Español English العربية",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": "3x1 mode 0",
+     "item": null,
+     "box_dp": [
+      24.0,
+      668.6,
+      363.4,
+      168.0
+     ]
+    },
+    "lang-es": {
+     "text": "Español",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "0,0",
+     "box_dp": [
+      24.0,
+      668.6,
+      363.4,
+      56.0
+     ]
+    },
+    "lang-en": {
+     "text": "English",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "1,0",
+     "box_dp": [
+      24.0,
+      724.6,
+      363.4,
+      56.0
+     ]
+    },
+    "lang-ar": {
+     "text": "العربية",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "radio",
+     "checkable": true,
+     "checked": true,
+     "coll": null,
+     "item": "2,0 selected",
+     "box_dp": [
+      24.0,
+      780.6,
+      363.4,
+      56.0
+     ]
+    }
+   },
+   "colores": {
+    "probe": {
+     "text": "(254, 247, 255) (20, 18, 24)",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "box_dp": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   }
+  },
+  "rust": {
+   "inicio": {
+    "title": {
+     "text": "Appearance",
+     "desc": null,
+     "enabled": true,
+     "heading": true,
+     "live": 0,
+     "actionClick": false,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "box_dp": [
+      24.0,
+      75.8,
+      126.9,
+      32.0
+     ]
+    },
+    "theme-group": {
+     "text": "System default Light Dark",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": "3x1 mode 0",
+     "item": null,
+     "box_dp": [
+      24.0,
+      164.6,
+      363.4,
+      168.0
+     ]
+    },
+    "theme-system": {
+     "text": "System default",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "radio",
+     "checkable": true,
+     "checked": true,
+     "coll": null,
+     "item": "0,0 selected",
+     "box_dp": [
+      24.0,
+      164.6,
+      363.4,
+      56.0
+     ]
+    },
+    "theme-light": {
+     "text": "Light",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "1,0",
+     "box_dp": [
+      24.0,
+      220.6,
+      363.4,
+      56.0
+     ]
+    },
+    "theme-dark": {
+     "text": "Dark",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "2,0",
+     "box_dp": [
+      24.0,
+      276.6,
+      363.4,
+      56.0
+     ]
+    },
+    "size-group": {
+     "text": "Default Large Largest",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": "3x1 mode 0",
+     "item": null,
+     "box_dp": [
+      24.0,
+      389.3,
+      363.4,
+      168.0
+     ]
+    },
+    "size-normal": {
+     "text": "Default",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "radio",
+     "checkable": true,
+     "checked": true,
+     "coll": null,
+     "item": "0,0 selected",
+     "box_dp": [
+      24.0,
+      389.3,
+      363.4,
+      56.0
+     ]
+    },
+    "size-large": {
+     "text": "Large",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "1,0",
+     "box_dp": [
+      24.0,
+      445.3,
+      363.4,
+      56.0
+     ]
+    },
+    "size-larger": {
+     "text": "Largest",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "2,0",
+     "box_dp": [
+      24.0,
+      501.3,
+      363.4,
+      56.0
+     ]
+    },
+    "lang-group": {
+     "text": "Español English العربية",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": "3x1 mode 0",
+     "item": null,
+     "box_dp": [
+      24.0,
+      614.1,
+      363.4,
+      168.0
+     ]
+    },
+    "lang-es": {
+     "text": "Español",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "0,0",
+     "box_dp": [
+      24.0,
+      614.1,
+      363.4,
+      56.0
+     ]
+    },
+    "lang-en": {
+     "text": "English",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "radio",
+     "checkable": true,
+     "checked": true,
+     "coll": null,
+     "item": "1,0 selected",
+     "box_dp": [
+      24.0,
+      670.1,
+      363.4,
+      56.0
+     ]
+    },
+    "lang-ar": {
+     "text": "العربية",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "2,0",
+     "box_dp": [
+      24.0,
+      726.1,
+      363.4,
+      56.0
+     ]
+    },
+    "preview": {
+     "text": "This is how text will look in Unbound apps.",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "box_dp": [
+      24.0,
+      838.9,
+      321.5,
+      24.0
+     ]
+    }
+   },
+   "escala": {
+    "title": {
+     "text": "Appearance",
+     "desc": null,
+     "enabled": true,
+     "heading": true,
+     "live": 0,
+     "actionClick": false,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "box_dp": [
+      24.0,
+      75.8,
+      140.6,
+      35.4
+     ]
+    },
+    "theme-group": {
+     "text": "System default Light Dark",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": "3x1 mode 0",
+     "item": null,
+     "box_dp": [
+      24.0,
+      171.8,
+      363.4,
+      168.0
+     ]
+    },
+    "theme-system": {
+     "text": "System default",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "0,0",
+     "box_dp": [
+      24.0,
+      171.8,
+      363.4,
+      56.0
+     ]
+    },
+    "theme-light": {
+     "text": "Light",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "1,0",
+     "box_dp": [
+      24.0,
+      227.8,
+      363.4,
+      56.0
+     ]
+    },
+    "theme-dark": {
+     "text": "Dark",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "radio",
+     "checkable": true,
+     "checked": true,
+     "coll": null,
+     "item": "2,0 selected",
+     "box_dp": [
+      24.0,
+      283.8,
+      363.4,
+      56.0
+     ]
+    },
+    "size-group": {
+     "text": "Default Large Largest",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": "3x1 mode 0",
+     "item": null,
+     "box_dp": [
+      24.0,
+      400.4,
+      363.4,
+      168.0
+     ]
+    },
+    "size-normal": {
+     "text": "Default",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "0,0",
+     "box_dp": [
+      24.0,
+      400.4,
+      363.4,
+      56.0
+     ]
+    },
+    "size-large": {
+     "text": "Large",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "1,0",
+     "box_dp": [
+      24.0,
+      456.4,
+      363.4,
+      56.0
+     ]
+    },
+    "size-larger": {
+     "text": "Largest",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "radio",
+     "checkable": true,
+     "checked": true,
+     "coll": null,
+     "item": "2,0 selected",
+     "box_dp": [
+      24.0,
+      512.4,
+      363.4,
+      56.0
+     ]
+    },
+    "lang-group": {
+     "text": "Español English العربية",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": "3x1 mode 0",
+     "item": null,
+     "box_dp": [
+      24.0,
+      629.0,
+      363.4,
+      168.0
+     ]
+    },
+    "lang-es": {
+     "text": "Español",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "0,0",
+     "box_dp": [
+      24.0,
+      629.0,
+      363.4,
+      56.0
+     ]
+    },
+    "lang-en": {
+     "text": "English",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "radio",
+     "checkable": true,
+     "checked": true,
+     "coll": null,
+     "item": "1,0 selected",
+     "box_dp": [
+      24.0,
+      685.0,
+      363.4,
+      56.0
+     ]
+    },
+    "lang-ar": {
+     "text": "العربية",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "2,0",
+     "box_dp": [
+      24.0,
+      741.0,
+      363.4,
+      56.0
+     ]
+    },
+    "preview": {
+     "text": "This is how text will look in Unbound apps.",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "box_dp": [
+      24.0,
+      857.5,
+      363.4,
+      8.8
+     ]
+    }
+   },
+   "cambiado": {
+    "title": {
+     "text": "المظهر",
+     "desc": null,
+     "enabled": true,
+     "heading": true,
+     "live": 0,
+     "actionClick": false,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "box_dp": [
+      326.9,
+      75.8,
+      60.6,
+      45.3
+     ]
+    },
+    "theme-group": {
+     "text": "حسب النظام فاتح داكن",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": "3x1 mode 0",
+     "item": null,
+     "box_dp": [
+      24.0,
+      191.6,
+      363.4,
+      168.0
+     ]
+    },
+    "theme-system": {
+     "text": "حسب النظام",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "0,0",
+     "box_dp": [
+      24.0,
+      191.6,
+      363.4,
+      56.0
+     ]
+    },
+    "theme-light": {
+     "text": "فاتح",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "1,0",
+     "box_dp": [
+      24.0,
+      247.6,
+      363.4,
+      56.0
+     ]
+    },
+    "theme-dark": {
+     "text": "داكن",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "radio",
+     "checkable": true,
+     "checked": true,
+     "coll": null,
+     "item": "2,0 selected",
+     "box_dp": [
+      24.0,
+      303.6,
+      363.4,
+      56.0
+     ]
+    },
+    "size-group": {
+     "text": "عادي كبير كبير جدًا",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": "3x1 mode 0",
+     "item": null,
+     "box_dp": [
+      24.0,
+      430.1,
+      363.4,
+      168.0
+     ]
+    },
+    "size-normal": {
+     "text": "عادي",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "0,0",
+     "box_dp": [
+      24.0,
+      430.1,
+      363.4,
+      56.0
+     ]
+    },
+    "size-large": {
+     "text": "كبير",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "1,0",
+     "box_dp": [
+      24.0,
+      486.1,
+      363.4,
+      56.0
+     ]
+    },
+    "size-larger": {
+     "text": "كبير جدًا",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "radio",
+     "checkable": true,
+     "checked": true,
+     "coll": null,
+     "item": "2,0 selected",
+     "box_dp": [
+      24.0,
+      542.1,
+      363.4,
+      56.0
+     ]
+    },
+    "lang-group": {
+     "text": "Español English العربية",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": "3x1 mode 0",
+     "item": null,
+     "box_dp": [
+      24.0,
+      668.6,
+      363.4,
+      168.0
+     ]
+    },
+    "lang-es": {
+     "text": "Español",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "0,0",
+     "box_dp": [
+      24.0,
+      668.6,
+      363.4,
+      56.0
+     ]
+    },
+    "lang-en": {
+     "text": "English",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "1,0",
+     "box_dp": [
+      24.0,
+      724.6,
+      363.4,
+      56.0
+     ]
+    },
+    "lang-ar": {
+     "text": "العربية",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "radio",
+     "checkable": true,
+     "checked": true,
+     "coll": null,
+     "item": "2,0 selected",
+     "box_dp": [
+      24.0,
+      780.6,
+      363.4,
+      56.0
+     ]
+    }
+   },
+   "horizontal": {
+    "title": {
+     "text": "المظهر",
+     "desc": null,
+     "enabled": true,
+     "heading": true,
+     "live": 0,
+     "actionClick": false,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "box_dp": [
+      829.7,
+      52.2,
+      60.6,
+      45.3
+     ]
+    },
+    "theme-group": {
+     "text": "حسب النظام فاتح داكن",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": "3x1 mode 0",
+     "item": null,
+     "box_dp": [
+      75.8,
+      168.0,
+      814.5,
+      168.0
+     ]
+    },
+    "theme-system": {
+     "text": "حسب النظام",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "0,0",
+     "box_dp": [
+      75.8,
+      168.0,
+      814.5,
+      56.0
+     ]
+    },
+    "theme-light": {
+     "text": "فاتح",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "1,0",
+     "box_dp": [
+      75.8,
+      224.0,
+      814.5,
+      56.0
+     ]
+    },
+    "theme-dark": {
+     "text": "داكن",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "radio",
+     "checkable": true,
+     "checked": true,
+     "coll": null,
+     "item": "2,0 selected",
+     "box_dp": [
+      75.8,
+      280.0,
+      814.5,
+      56.0
+     ]
+    }
+   },
+   "vertical": {
+    "title": {
+     "text": "المظهر",
+     "desc": null,
+     "enabled": true,
+     "heading": true,
+     "live": 0,
+     "actionClick": false,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "box_dp": [
+      326.9,
+      75.8,
+      60.6,
+      45.3
+     ]
+    },
+    "theme-group": {
+     "text": "حسب النظام فاتح داكن",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": "3x1 mode 0",
+     "item": null,
+     "box_dp": [
+      24.0,
+      191.6,
+      363.4,
+      168.0
+     ]
+    },
+    "theme-system": {
+     "text": "حسب النظام",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "0,0",
+     "box_dp": [
+      24.0,
+      191.6,
+      363.4,
+      56.0
+     ]
+    },
+    "theme-light": {
+     "text": "فاتح",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "1,0",
+     "box_dp": [
+      24.0,
+      247.6,
+      363.4,
+      56.0
+     ]
+    },
+    "theme-dark": {
+     "text": "داكن",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "radio",
+     "checkable": true,
+     "checked": true,
+     "coll": null,
+     "item": "2,0 selected",
+     "box_dp": [
+      24.0,
+      303.6,
+      363.4,
+      56.0
+     ]
+    },
+    "size-group": {
+     "text": "عادي كبير كبير جدًا",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": "3x1 mode 0",
+     "item": null,
+     "box_dp": [
+      24.0,
+      430.1,
+      363.4,
+      168.0
+     ]
+    },
+    "size-normal": {
+     "text": "عادي",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "0,0",
+     "box_dp": [
+      24.0,
+      430.1,
+      363.4,
+      56.0
+     ]
+    },
+    "size-large": {
+     "text": "كبير",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "1,0",
+     "box_dp": [
+      24.0,
+      486.1,
+      363.4,
+      56.0
+     ]
+    },
+    "size-larger": {
+     "text": "كبير جدًا",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "radio",
+     "checkable": true,
+     "checked": true,
+     "coll": null,
+     "item": "2,0 selected",
+     "box_dp": [
+      24.0,
+      542.1,
+      363.4,
+      56.0
+     ]
+    },
+    "lang-group": {
+     "text": "Español English العربية",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": "3x1 mode 0",
+     "item": null,
+     "box_dp": [
+      24.0,
+      668.6,
+      363.4,
+      168.0
+     ]
+    },
+    "lang-es": {
+     "text": "Español",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "0,0",
+     "box_dp": [
+      24.0,
+      668.6,
+      363.4,
+      56.0
+     ]
+    },
+    "lang-en": {
+     "text": "English",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "1,0",
+     "box_dp": [
+      24.0,
+      724.6,
+      363.4,
+      56.0
+     ]
+    },
+    "lang-ar": {
+     "text": "العربية",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "radio",
+     "checkable": true,
+     "checked": true,
+     "coll": null,
+     "item": "2,0 selected",
+     "box_dp": [
+      24.0,
+      780.6,
+      363.4,
+      56.0
+     ]
+    }
+   },
+   "recuperado": {
+    "title": {
+     "text": "المظهر",
+     "desc": null,
+     "enabled": true,
+     "heading": true,
+     "live": 0,
+     "actionClick": false,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "box_dp": [
+      326.9,
+      75.8,
+      60.6,
+      45.3
+     ]
+    },
+    "theme-group": {
+     "text": "حسب النظام فاتح داكن",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": "3x1 mode 0",
+     "item": null,
+     "box_dp": [
+      24.0,
+      191.6,
+      363.4,
+      168.0
+     ]
+    },
+    "theme-system": {
+     "text": "حسب النظام",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "0,0",
+     "box_dp": [
+      24.0,
+      191.6,
+      363.4,
+      56.0
+     ]
+    },
+    "theme-light": {
+     "text": "فاتح",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "1,0",
+     "box_dp": [
+      24.0,
+      247.6,
+      363.4,
+      56.0
+     ]
+    },
+    "theme-dark": {
+     "text": "داكن",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "radio",
+     "checkable": true,
+     "checked": true,
+     "coll": null,
+     "item": "2,0 selected",
+     "box_dp": [
+      24.0,
+      303.6,
+      363.4,
+      56.0
+     ]
+    },
+    "size-group": {
+     "text": "عادي كبير كبير جدًا",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": "3x1 mode 0",
+     "item": null,
+     "box_dp": [
+      24.0,
+      430.1,
+      363.4,
+      168.0
+     ]
+    },
+    "size-normal": {
+     "text": "عادي",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "0,0",
+     "box_dp": [
+      24.0,
+      430.1,
+      363.4,
+      56.0
+     ]
+    },
+    "size-large": {
+     "text": "كبير",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "1,0",
+     "box_dp": [
+      24.0,
+      486.1,
+      363.4,
+      56.0
+     ]
+    },
+    "size-larger": {
+     "text": "كبير جدًا",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "radio",
+     "checkable": true,
+     "checked": true,
+     "coll": null,
+     "item": "2,0 selected",
+     "box_dp": [
+      24.0,
+      542.1,
+      363.4,
+      56.0
+     ]
+    },
+    "lang-group": {
+     "text": "Español English العربية",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": "3x1 mode 0",
+     "item": null,
+     "box_dp": [
+      24.0,
+      668.6,
+      363.4,
+      168.0
+     ]
+    },
+    "lang-es": {
+     "text": "Español",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "0,0",
+     "box_dp": [
+      24.0,
+      668.6,
+      363.4,
+      56.0
+     ]
+    },
+    "lang-en": {
+     "text": "English",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "1,0",
+     "box_dp": [
+      24.0,
+      724.6,
+      363.4,
+      56.0
+     ]
+    },
+    "lang-ar": {
+     "text": "العربية",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "radio",
+     "checkable": true,
+     "checked": true,
+     "coll": null,
+     "item": "2,0 selected",
+     "box_dp": [
+      24.0,
+      780.6,
+      363.4,
+      56.0
+     ]
+    }
+   },
+   "reabierto": {
+    "title": {
+     "text": "المظهر",
+     "desc": null,
+     "enabled": true,
+     "heading": true,
+     "live": 0,
+     "actionClick": false,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "box_dp": [
+      326.9,
+      75.8,
+      60.6,
+      45.3
+     ]
+    },
+    "theme-group": {
+     "text": "حسب النظام فاتح داكن",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": "3x1 mode 0",
+     "item": null,
+     "box_dp": [
+      24.0,
+      191.6,
+      363.4,
+      168.0
+     ]
+    },
+    "theme-system": {
+     "text": "حسب النظام",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "0,0",
+     "box_dp": [
+      24.0,
+      191.6,
+      363.4,
+      56.0
+     ]
+    },
+    "theme-light": {
+     "text": "فاتح",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "1,0",
+     "box_dp": [
+      24.0,
+      247.6,
+      363.4,
+      56.0
+     ]
+    },
+    "theme-dark": {
+     "text": "داكن",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "radio",
+     "checkable": true,
+     "checked": true,
+     "coll": null,
+     "item": "2,0 selected",
+     "box_dp": [
+      24.0,
+      303.6,
+      363.4,
+      56.0
+     ]
+    },
+    "size-group": {
+     "text": "عادي كبير كبير جدًا",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": "3x1 mode 0",
+     "item": null,
+     "box_dp": [
+      24.0,
+      430.1,
+      363.4,
+      168.0
+     ]
+    },
+    "size-normal": {
+     "text": "عادي",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "0,0",
+     "box_dp": [
+      24.0,
+      430.1,
+      363.4,
+      56.0
+     ]
+    },
+    "size-large": {
+     "text": "كبير",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "1,0",
+     "box_dp": [
+      24.0,
+      486.1,
+      363.4,
+      56.0
+     ]
+    },
+    "size-larger": {
+     "text": "كبير جدًا",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "radio",
+     "checkable": true,
+     "checked": true,
+     "coll": null,
+     "item": "2,0 selected",
+     "box_dp": [
+      24.0,
+      542.1,
+      363.4,
+      56.0
+     ]
+    },
+    "lang-group": {
+     "text": "Español English العربية",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": "3x1 mode 0",
+     "item": null,
+     "box_dp": [
+      24.0,
+      668.6,
+      363.4,
+      168.0
+     ]
+    },
+    "lang-es": {
+     "text": "Español",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "0,0",
+     "box_dp": [
+      24.0,
+      668.6,
+      363.4,
+      56.0
+     ]
+    },
+    "lang-en": {
+     "text": "English",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "radio",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": "1,0",
+     "box_dp": [
+      24.0,
+      724.6,
+      363.4,
+      56.0
+     ]
+    },
+    "lang-ar": {
+     "text": "العربية",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "radio",
+     "checkable": true,
+     "checked": true,
+     "coll": null,
+     "item": "2,0 selected",
+     "box_dp": [
+      24.0,
+      780.6,
+      363.4,
+      56.0
+     ]
+    }
+   },
+   "colores": {
+    "probe": {
+     "text": "(254, 247, 255) (20, 18, 24)",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "box_dp": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   }
+  }
+ },
+ "ab": {
+  "inicio": {
+   "behaviour": [],
+   "geometry": []
+  },
+  "escala": {
+   "behaviour": [],
+   "geometry": []
+  },
+  "cambiado": {
+   "behaviour": [],
+   "geometry": []
+  },
+  "horizontal": {
+   "behaviour": [],
+   "geometry": []
+  },
+  "vertical": {
+   "behaviour": [],
+   "geometry": []
+  },
+  "recuperado": {
+   "behaviour": [],
+   "geometry": []
+  },
+  "reabierto": {
+   "behaviour": [],
+   "geometry": []
+  },
+  "colores": {
+   "behaviour": [],
+   "geometry": []
+  }
+ }
+}

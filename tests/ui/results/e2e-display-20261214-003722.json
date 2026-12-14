@@ -1,0 +1,4680 @@
+{
+ "serial": "emulator-5570",
+ "screen_dp": [
+  411.42857142857144,
+  914.2857142857143
+ ],
+ "results": [
+  {
+   "app": "counter",
+   "font_scale": 1.0,
+   "locale": null,
+   "ok": true,
+   "problems": [],
+   "max_delta_dp": 0.4,
+   "geometry": [],
+   "snapshots": {
+    "compose": {
+     "title": {
+      "text": "Contador",
+      "desc": null,
+      "enabled": true,
+      "heading": true,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       156.2,
+       399.2,
+       99.0,
+       32.0
+      ]
+     },
+     "count": {
+      "text": "0",
+      "desc": "Valor: 0",
+      "enabled": true,
+      "heading": false,
+      "live": 1,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       199.2,
+       447.2,
+       13.3,
+       32.0
+      ]
+     },
+     "add": {
+      "text": "Sumar",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "button",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       103.6,
+       495.6,
+       89.1,
+       48.0
+      ]
+     },
+     "reset": {
+      "text": "Reiniciar",
+      "desc": null,
+      "enabled": false,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "button",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       205.0,
+       495.6,
+       102.9,
+       48.0
+      ]
+     }
+    },
+    "rust": {
+     "title": {
+      "text": "Contador",
+      "desc": null,
+      "enabled": true,
+      "heading": true,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       156.2,
+       399.2,
+       99.0,
+       32.0
+      ]
+     },
+     "count": {
+      "text": "0",
+      "desc": "Valor: 0",
+      "enabled": true,
+      "heading": false,
+      "live": 1,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       199.2,
+       447.2,
+       13.3,
+       32.0
+      ]
+     },
+     "add": {
+      "text": "Sumar",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "button",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       104.0,
+       495.2,
+       88.8,
+       48.0
+      ]
+     },
+     "reset": {
+      "text": "Reiniciar",
+      "desc": null,
+      "enabled": false,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "button",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       205.0,
+       495.2,
+       102.5,
+       48.0
+      ]
+     }
+    }
+   }
+  },
+  {
+   "app": "status",
+   "font_scale": 1.0,
+   "locale": null,
+   "ok": true,
+   "problems": [],
+   "max_delta_dp": 0.4,
+   "geometry": [],
+   "snapshots": {
+    "compose": {
+     "app": {
+      "text": "Unbound",
+      "desc": null,
+      "enabled": true,
+      "heading": true,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       24.0,
+       75.8,
+       96.4,
+       32.0
+      ]
+     },
+     "state": {
+      "text": "Bloqueado",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 1,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       24.0,
+       184.0,
+       103.6,
+       28.2
+      ]
+     },
+     "cause": {
+      "text": "sin consentimiento VPN",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       24.0,
+       220.2,
+       182.1,
+       24.0
+      ]
+     },
+     "counters": {
+      "text": "Recibido 0 B · Enviado 0 B · Descartado 0 paquetes",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       24.0,
+       252.2,
+       286.5,
+       16.0
+      ]
+     },
+     "warning": {
+      "text": "El motor de red no está instalado: el tráfico permanece bloqueado.",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       24.0,
+       276.2,
+       363.4,
+       48.0
+      ]
+     },
+     "mode": {
+      "text": "Bloquear todo",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       24.0,
+       400.4,
+       106.3,
+       24.0
+      ]
+     }
+    },
+    "rust": {
+     "app": {
+      "text": "Unbound",
+      "desc": null,
+      "enabled": true,
+      "heading": true,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       24.0,
+       75.8,
+       96.4,
+       32.0
+      ]
+     },
+     "state": {
+      "text": "Bloqueado",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 1,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       24.0,
+       184.0,
+       103.6,
+       28.2
+      ]
+     },
+     "cause": {
+      "text": "sin consentimiento VPN",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       24.0,
+       220.2,
+       181.7,
+       24.0
+      ]
+     },
+     "counters": {
+      "text": "Recibido 0 B · Enviado 0 B · Descartado 0 paquetes",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       24.0,
+       252.2,
+       286.1,
+       16.0
+      ]
+     },
+     "warning": {
+      "text": "El motor de red no está instalado: el tráfico permanece bloqueado.",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       24.0,
+       276.2,
+       363.4,
+       48.0
+      ]
+     },
+     "mode": {
+      "text": "Bloquear todo",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       24.0,
+       400.4,
+       105.9,
+       24.0
+      ]
+     }
+    }
+   }
+  },
+  {
+   "app": "appearance",
+   "font_scale": 1.0,
+   "locale": null,
+   "ok": true,
+   "problems": [],
+   "max_delta_dp": 0.4,
+   "geometry": [],
+   "snapshots": {
+    "compose": {
+     "title": {
+      "text": "Appearance",
+      "desc": null,
+      "enabled": true,
+      "heading": true,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       24.0,
+       75.8,
+       126.9,
+       32.0
+      ]
+     },
+     "theme-group": {
+      "text": "System default Light Dark",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "group",
+      "checkable": false,
+      "checked": false,
+      "coll": "3x1 mode 0",
+      "item": null,
+      "box_dp": [
+       24.0,
+       164.6,
+       363.4,
+       168.0
+      ]
+     },
+     "theme-system": {
+      "text": "System default",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "radio",
+      "checkable": true,
+      "checked": true,
+      "coll": null,
+      "item": "0,0 selected",
+      "box_dp": [
+       24.0,
+       164.6,
+       363.4,
+       56.0
+      ]
+     },
+     "theme-light": {
+      "text": "Light",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "1,0",
+      "box_dp": [
+       24.0,
+       220.6,
+       363.4,
+       56.0
+      ]
+     },
+     "theme-dark": {
+      "text": "Dark",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "2,0",
+      "box_dp": [
+       24.0,
+       276.6,
+       363.4,
+       56.0
+      ]
+     },
+     "size-group": {
+      "text": "Default Large Largest",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "group",
+      "checkable": false,
+      "checked": false,
+      "coll": "3x1 mode 0",
+      "item": null,
+      "box_dp": [
+       24.0,
+       389.3,
+       363.4,
+       168.0
+      ]
+     },
+     "size-normal": {
+      "text": "Default",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "radio",
+      "checkable": true,
+      "checked": true,
+      "coll": null,
+      "item": "0,0 selected",
+      "box_dp": [
+       24.0,
+       389.3,
+       363.4,
+       56.0
+      ]
+     },
+     "size-large": {
+      "text": "Large",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "1,0",
+      "box_dp": [
+       24.0,
+       445.3,
+       363.4,
+       56.0
+      ]
+     },
+     "size-larger": {
+      "text": "Largest",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "2,0",
+      "box_dp": [
+       24.0,
+       501.3,
+       363.4,
+       56.0
+      ]
+     },
+     "lang-group": {
+      "text": "Español English العربية",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "group",
+      "checkable": false,
+      "checked": false,
+      "coll": "3x1 mode 0",
+      "item": null,
+      "box_dp": [
+       24.0,
+       614.1,
+       363.4,
+       168.0
+      ]
+     },
+     "lang-es": {
+      "text": "Español",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "0,0",
+      "box_dp": [
+       24.0,
+       614.1,
+       363.4,
+       56.0
+      ]
+     },
+     "lang-en": {
+      "text": "English",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "radio",
+      "checkable": true,
+      "checked": true,
+      "coll": null,
+      "item": "1,0 selected",
+      "box_dp": [
+       24.0,
+       670.1,
+       363.4,
+       56.0
+      ]
+     },
+     "lang-ar": {
+      "text": "العربية",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "2,0",
+      "box_dp": [
+       24.0,
+       726.1,
+       363.4,
+       56.0
+      ]
+     },
+     "preview": {
+      "text": "This is how text will look in Unbound apps.",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       24.0,
+       838.9,
+       321.9,
+       24.0
+      ]
+     }
+    },
+    "rust": {
+     "title": {
+      "text": "Appearance",
+      "desc": null,
+      "enabled": true,
+      "heading": true,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       24.0,
+       75.8,
+       126.9,
+       32.0
+      ]
+     },
+     "theme-group": {
+      "text": "System default Light Dark",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "group",
+      "checkable": false,
+      "checked": false,
+      "coll": "3x1 mode 0",
+      "item": null,
+      "box_dp": [
+       24.0,
+       164.6,
+       363.4,
+       168.0
+      ]
+     },
+     "theme-system": {
+      "text": "System default",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "radio",
+      "checkable": true,
+      "checked": true,
+      "coll": null,
+      "item": "0,0 selected",
+      "box_dp": [
+       24.0,
+       164.6,
+       363.4,
+       56.0
+      ]
+     },
+     "theme-light": {
+      "text": "Light",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "1,0",
+      "box_dp": [
+       24.0,
+       220.6,
+       363.4,
+       56.0
+      ]
+     },
+     "theme-dark": {
+      "text": "Dark",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "2,0",
+      "box_dp": [
+       24.0,
+       276.6,
+       363.4,
+       56.0
+      ]
+     },
+     "size-group": {
+      "text": "Default Large Largest",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "group",
+      "checkable": false,
+      "checked": false,
+      "coll": "3x1 mode 0",
+      "item": null,
+      "box_dp": [
+       24.0,
+       389.3,
+       363.4,
+       168.0
+      ]
+     },
+     "size-normal": {
+      "text": "Default",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "radio",
+      "checkable": true,
+      "checked": true,
+      "coll": null,
+      "item": "0,0 selected",
+      "box_dp": [
+       24.0,
+       389.3,
+       363.4,
+       56.0
+      ]
+     },
+     "size-large": {
+      "text": "Large",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "1,0",
+      "box_dp": [
+       24.0,
+       445.3,
+       363.4,
+       56.0
+      ]
+     },
+     "size-larger": {
+      "text": "Largest",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "2,0",
+      "box_dp": [
+       24.0,
+       501.3,
+       363.4,
+       56.0
+      ]
+     },
+     "lang-group": {
+      "text": "Español English العربية",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "group",
+      "checkable": false,
+      "checked": false,
+      "coll": "3x1 mode 0",
+      "item": null,
+      "box_dp": [
+       24.0,
+       614.1,
+       363.4,
+       168.0
+      ]
+     },
+     "lang-es": {
+      "text": "Español",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "0,0",
+      "box_dp": [
+       24.0,
+       614.1,
+       363.4,
+       56.0
+      ]
+     },
+     "lang-en": {
+      "text": "English",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "radio",
+      "checkable": true,
+      "checked": true,
+      "coll": null,
+      "item": "1,0 selected",
+      "box_dp": [
+       24.0,
+       670.1,
+       363.4,
+       56.0
+      ]
+     },
+     "lang-ar": {
+      "text": "العربية",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "2,0",
+      "box_dp": [
+       24.0,
+       726.1,
+       363.4,
+       56.0
+      ]
+     },
+     "preview": {
+      "text": "This is how text will look in Unbound apps.",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       24.0,
+       838.9,
+       321.5,
+       24.0
+      ]
+     }
+    }
+   }
+  },
+  {
+   "app": "counter",
+   "font_scale": 1.3,
+   "locale": null,
+   "ok": true,
+   "problems": [],
+   "max_delta_dp": 0.4,
+   "geometry": [],
+   "snapshots": {
+    "compose": {
+     "title": {
+      "text": "Contador",
+      "desc": null,
+      "enabled": true,
+      "heading": true,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       151.6,
+       395.8,
+       108.2,
+       35.4
+      ]
+     },
+     "count": {
+      "text": "0",
+      "desc": "Valor: 0",
+      "enabled": true,
+      "heading": false,
+      "live": 1,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       198.5,
+       447.2,
+       14.9,
+       35.4
+      ]
+     },
+     "add": {
+      "text": "Sumar",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "button",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       87.2,
+       499.0,
+       103.6,
+       48.0
+      ]
+     },
+     "reset": {
+      "text": "Reiniciar",
+      "desc": null,
+      "enabled": false,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "button",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       203.0,
+       499.0,
+       121.5,
+       48.0
+      ]
+     }
+    },
+    "rust": {
+     "title": {
+      "text": "Contador",
+      "desc": null,
+      "enabled": true,
+      "heading": true,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       151.6,
+       395.8,
+       108.2,
+       35.4
+      ]
+     },
+     "count": {
+      "text": "0",
+      "desc": "Valor: 0",
+      "enabled": true,
+      "heading": false,
+      "live": 1,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       198.5,
+       447.2,
+       14.9,
+       35.4
+      ]
+     },
+     "add": {
+      "text": "Sumar",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "button",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       87.6,
+       498.7,
+       103.2,
+       48.0
+      ]
+     },
+     "reset": {
+      "text": "Reiniciar",
+      "desc": null,
+      "enabled": false,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "button",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       203.0,
+       498.7,
+       121.1,
+       48.0
+      ]
+     }
+    }
+   }
+  },
+  {
+   "app": "status",
+   "font_scale": 1.3,
+   "locale": null,
+   "ok": true,
+   "problems": [],
+   "max_delta_dp": 0.4,
+   "geometry": [],
+   "snapshots": {
+    "compose": {
+     "app": {
+      "text": "Unbound",
+      "desc": null,
+      "enabled": true,
+      "heading": true,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       24.0,
+       75.8,
+       105.1,
+       35.4
+      ]
+     },
+     "state": {
+      "text": "Bloqueado",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 1,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       24.0,
+       191.2,
+       118.1,
+       32.0
+      ]
+     },
+     "cause": {
+      "text": "sin consentimiento VPN",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       24.0,
+       231.2,
+       229.0,
+       30.5
+      ]
+     },
+     "counters": {
+      "text": "Recibido 0 B · Enviado 0 B · Descartado 0 paquetes",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       24.0,
+       269.7,
+       363.4,
+       41.9
+      ]
+     },
+     "warning": {
+      "text": "El motor de red no está instalado: el tráfico permanece bloqueado.",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       24.0,
+       319.6,
+       363.4,
+       61.0
+      ]
+     },
+     "mode": {
+      "text": "Bloquear todo",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       24.0,
+       460.6,
+       133.7,
+       30.5
+      ]
+     }
+    },
+    "rust": {
+     "app": {
+      "text": "Unbound",
+      "desc": null,
+      "enabled": true,
+      "heading": true,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       24.0,
+       75.8,
+       105.1,
+       35.4
+      ]
+     },
+     "state": {
+      "text": "Bloqueado",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 1,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       24.0,
+       191.2,
+       118.1,
+       32.0
+      ]
+     },
+     "cause": {
+      "text": "sin consentimiento VPN",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       24.0,
+       231.2,
+       228.6,
+       30.5
+      ]
+     },
+     "counters": {
+      "text": "Recibido 0 B · Enviado 0 B · Descartado 0 paquetes",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       24.0,
+       269.7,
+       363.4,
+       41.9
+      ]
+     },
+     "warning": {
+      "text": "El motor de red no está instalado: el tráfico permanece bloqueado.",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       24.0,
+       319.6,
+       363.4,
+       61.0
+      ]
+     },
+     "mode": {
+      "text": "Bloquear todo",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       24.0,
+       460.6,
+       133.3,
+       30.5
+      ]
+     }
+    }
+   }
+  },
+  {
+   "app": "appearance",
+   "font_scale": 1.3,
+   "locale": null,
+   "ok": true,
+   "problems": [],
+   "max_delta_dp": 0.0,
+   "geometry": [],
+   "snapshots": {
+    "compose": {
+     "title": {
+      "text": "Appearance",
+      "desc": null,
+      "enabled": true,
+      "heading": true,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       24.0,
+       75.8,
+       140.6,
+       35.4
+      ]
+     },
+     "theme-group": {
+      "text": "System default Light Dark",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "group",
+      "checkable": false,
+      "checked": false,
+      "coll": "3x1 mode 0",
+      "item": null,
+      "box_dp": [
+       24.0,
+       171.8,
+       363.4,
+       168.0
+      ]
+     },
+     "theme-system": {
+      "text": "System default",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "radio",
+      "checkable": true,
+      "checked": true,
+      "coll": null,
+      "item": "0,0 selected",
+      "box_dp": [
+       24.0,
+       171.8,
+       363.4,
+       56.0
+      ]
+     },
+     "theme-light": {
+      "text": "Light",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "1,0",
+      "box_dp": [
+       24.0,
+       227.8,
+       363.4,
+       56.0
+      ]
+     },
+     "theme-dark": {
+      "text": "Dark",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "2,0",
+      "box_dp": [
+       24.0,
+       283.8,
+       363.4,
+       56.0
+      ]
+     },
+     "size-group": {
+      "text": "Default Large Largest",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "group",
+      "checkable": false,
+      "checked": false,
+      "coll": "3x1 mode 0",
+      "item": null,
+      "box_dp": [
+       24.0,
+       400.4,
+       363.4,
+       168.0
+      ]
+     },
+     "size-normal": {
+      "text": "Default",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "radio",
+      "checkable": true,
+      "checked": true,
+      "coll": null,
+      "item": "0,0 selected",
+      "box_dp": [
+       24.0,
+       400.4,
+       363.4,
+       56.0
+      ]
+     },
+     "size-large": {
+      "text": "Large",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "1,0",
+      "box_dp": [
+       24.0,
+       456.4,
+       363.4,
+       56.0
+      ]
+     },
+     "size-larger": {
+      "text": "Largest",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "2,0",
+      "box_dp": [
+       24.0,
+       512.4,
+       363.4,
+       56.0
+      ]
+     },
+     "lang-group": {
+      "text": "Español English العربية",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "group",
+      "checkable": false,
+      "checked": false,
+      "coll": "3x1 mode 0",
+      "item": null,
+      "box_dp": [
+       24.0,
+       629.0,
+       363.4,
+       168.0
+      ]
+     },
+     "lang-es": {
+      "text": "Español",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "0,0",
+      "box_dp": [
+       24.0,
+       629.0,
+       363.4,
+       56.0
+      ]
+     },
+     "lang-en": {
+      "text": "English",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "radio",
+      "checkable": true,
+      "checked": true,
+      "coll": null,
+      "item": "1,0 selected",
+      "box_dp": [
+       24.0,
+       685.0,
+       363.4,
+       56.0
+      ]
+     },
+     "lang-ar": {
+      "text": "العربية",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "2,0",
+      "box_dp": [
+       24.0,
+       741.0,
+       363.4,
+       56.0
+      ]
+     },
+     "preview": {
+      "text": "This is how text will look in Unbound apps.",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       24.0,
+       857.5,
+       363.4,
+       8.8
+      ]
+     }
+    },
+    "rust": {
+     "title": {
+      "text": "Appearance",
+      "desc": null,
+      "enabled": true,
+      "heading": true,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       24.0,
+       75.8,
+       140.6,
+       35.4
+      ]
+     },
+     "theme-group": {
+      "text": "System default Light Dark",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "group",
+      "checkable": false,
+      "checked": false,
+      "coll": "3x1 mode 0",
+      "item": null,
+      "box_dp": [
+       24.0,
+       171.8,
+       363.4,
+       168.0
+      ]
+     },
+     "theme-system": {
+      "text": "System default",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "radio",
+      "checkable": true,
+      "checked": true,
+      "coll": null,
+      "item": "0,0 selected",
+      "box_dp": [
+       24.0,
+       171.8,
+       363.4,
+       56.0
+      ]
+     },
+     "theme-light": {
+      "text": "Light",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "1,0",
+      "box_dp": [
+       24.0,
+       227.8,
+       363.4,
+       56.0
+      ]
+     },
+     "theme-dark": {
+      "text": "Dark",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "2,0",
+      "box_dp": [
+       24.0,
+       283.8,
+       363.4,
+       56.0
+      ]
+     },
+     "size-group": {
+      "text": "Default Large Largest",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "group",
+      "checkable": false,
+      "checked": false,
+      "coll": "3x1 mode 0",
+      "item": null,
+      "box_dp": [
+       24.0,
+       400.4,
+       363.4,
+       168.0
+      ]
+     },
+     "size-normal": {
+      "text": "Default",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "radio",
+      "checkable": true,
+      "checked": true,
+      "coll": null,
+      "item": "0,0 selected",
+      "box_dp": [
+       24.0,
+       400.4,
+       363.4,
+       56.0
+      ]
+     },
+     "size-large": {
+      "text": "Large",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "1,0",
+      "box_dp": [
+       24.0,
+       456.4,
+       363.4,
+       56.0
+      ]
+     },
+     "size-larger": {
+      "text": "Largest",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "2,0",
+      "box_dp": [
+       24.0,
+       512.4,
+       363.4,
+       56.0
+      ]
+     },
+     "lang-group": {
+      "text": "Español English العربية",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "group",
+      "checkable": false,
+      "checked": false,
+      "coll": "3x1 mode 0",
+      "item": null,
+      "box_dp": [
+       24.0,
+       629.0,
+       363.4,
+       168.0
+      ]
+     },
+     "lang-es": {
+      "text": "Español",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "0,0",
+      "box_dp": [
+       24.0,
+       629.0,
+       363.4,
+       56.0
+      ]
+     },
+     "lang-en": {
+      "text": "English",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "radio",
+      "checkable": true,
+      "checked": true,
+      "coll": null,
+      "item": "1,0 selected",
+      "box_dp": [
+       24.0,
+       685.0,
+       363.4,
+       56.0
+      ]
+     },
+     "lang-ar": {
+      "text": "العربية",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "2,0",
+      "box_dp": [
+       24.0,
+       741.0,
+       363.4,
+       56.0
+      ]
+     },
+     "preview": {
+      "text": "This is how text will look in Unbound apps.",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       24.0,
+       857.5,
+       363.4,
+       8.8
+      ]
+     }
+    }
+   }
+  },
+  {
+   "app": "counter",
+   "font_scale": 2.0,
+   "locale": null,
+   "ok": true,
+   "problems": [],
+   "max_delta_dp": 0.4,
+   "geometry": [],
+   "snapshots": {
+    "compose": {
+     "title": {
+      "text": "Contador",
+      "desc": null,
+      "enabled": true,
+      "heading": true,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       131.8,
+       380.6,
+       147.8,
+       48.0
+      ]
+     },
+     "count": {
+      "text": "0",
+      "desc": "Valor: 0",
+      "enabled": true,
+      "heading": false,
+      "live": 1,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       195.8,
+       444.6,
+       20.2,
+       48.0
+      ]
+     },
+     "add": {
+      "text": "Sumar",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "button",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       61.3,
+       508.6,
+       125.3,
+       53.3
+      ]
+     },
+     "reset": {
+      "text": "Reiniciar",
+      "desc": null,
+      "enabled": false,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "button",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       198.9,
+       508.6,
+       151.2,
+       53.3
+      ]
+     }
+    },
+    "rust": {
+     "title": {
+      "text": "Contador",
+      "desc": null,
+      "enabled": true,
+      "heading": true,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       131.8,
+       380.6,
+       147.8,
+       48.0
+      ]
+     },
+     "count": {
+      "text": "0",
+      "desc": "Valor: 0",
+      "enabled": true,
+      "heading": false,
+      "live": 1,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       195.8,
+       444.6,
+       20.2,
+       48.0
+      ]
+     },
+     "add": {
+      "text": "Sumar",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "button",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       61.7,
+       508.6,
+       125.0,
+       53.3
+      ]
+     },
+     "reset": {
+      "text": "Reiniciar",
+      "desc": null,
+      "enabled": false,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "button",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       198.9,
+       508.6,
+       150.9,
+       53.3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "app": "status",
+   "font_scale": 2.0,
+   "locale": null,
+   "ok": true,
+   "problems": [],
+   "max_delta_dp": 0.4,
+   "geometry": [],
+   "snapshots": {
+    "compose": {
+     "app": {
+      "text": "Unbound",
+      "desc": null,
+      "enabled": true,
+      "heading": true,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       24.0,
+       75.8,
+       143.6,
+       48.0
+      ]
+     },
+     "state": {
+      "text": "Bloqueado",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 1,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       24.0,
+       216.4,
+       165.3,
+       44.6
+      ]
+     },
+     "cause": {
+      "text": "sin consentimiento VPN",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       24.0,
+       269.0,
+       319.2,
+       42.3
+      ]
+     },
+     "counters": {
+      "text": "Recibido 0 B · Enviado 0 B · Descartado 0 paquetes",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       24.0,
+       319.2,
+       363.4,
+       64.0
+      ]
+     },
+     "warning": {
+      "text": "El motor de red no está instalado: el tráfico permanece bloqueado.",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       24.0,
+       391.2,
+       363.4,
+       126.9
+      ]
+     },
+     "mode": {
+      "text": "Bloquear todo",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       24.0,
+       610.7,
+       186.3,
+       42.3
+      ]
+     }
+    },
+    "rust": {
+     "app": {
+      "text": "Unbound",
+      "desc": null,
+      "enabled": true,
+      "heading": true,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       24.0,
+       75.8,
+       143.6,
+       48.0
+      ]
+     },
+     "state": {
+      "text": "Bloqueado",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 1,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       24.0,
+       216.4,
+       165.3,
+       44.6
+      ]
+     },
+     "cause": {
+      "text": "sin consentimiento VPN",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       24.0,
+       269.0,
+       318.9,
+       42.3
+      ]
+     },
+     "counters": {
+      "text": "Recibido 0 B · Enviado 0 B · Descartado 0 paquetes",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       24.0,
+       319.2,
+       363.4,
+       64.0
+      ]
+     },
+     "warning": {
+      "text": "El motor de red no está instalado: el tráfico permanece bloqueado.",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       24.0,
+       391.2,
+       363.4,
+       126.9
+      ]
+     },
+     "mode": {
+      "text": "Bloquear todo",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       24.0,
+       610.7,
+       185.9,
+       42.3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "app": "appearance",
+   "font_scale": 2.0,
+   "locale": null,
+   "ok": true,
+   "problems": [],
+   "max_delta_dp": 0.0,
+   "geometry": [],
+   "snapshots": {
+    "compose": {
+     "title": {
+      "text": "Appearance",
+      "desc": null,
+      "enabled": true,
+      "heading": true,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       24.0,
+       75.8,
+       190.9,
+       48.0
+      ]
+     },
+     "theme-group": {
+      "text": "System default Light Dark",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "group",
+      "checkable": false,
+      "checked": false,
+      "coll": "3x1 mode 0",
+      "item": null,
+      "box_dp": [
+       24.0,
+       197.0,
+       363.4,
+       168.0
+      ]
+     },
+     "theme-system": {
+      "text": "System default",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "radio",
+      "checkable": true,
+      "checked": true,
+      "coll": null,
+      "item": "0,0 selected",
+      "box_dp": [
+       24.0,
+       197.0,
+       363.4,
+       56.0
+      ]
+     },
+     "theme-light": {
+      "text": "Light",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "1,0",
+      "box_dp": [
+       24.0,
+       253.0,
+       363.4,
+       56.0
+      ]
+     },
+     "theme-dark": {
+      "text": "Dark",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "2,0",
+      "box_dp": [
+       24.0,
+       309.0,
+       363.4,
+       56.0
+      ]
+     },
+     "size-group": {
+      "text": "Default Large Largest",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "group",
+      "checkable": false,
+      "checked": false,
+      "coll": "3x1 mode 0",
+      "item": null,
+      "box_dp": [
+       24.0,
+       438.1,
+       363.4,
+       168.0
+      ]
+     },
+     "size-normal": {
+      "text": "Default",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "radio",
+      "checkable": true,
+      "checked": true,
+      "coll": null,
+      "item": "0,0 selected",
+      "box_dp": [
+       24.0,
+       438.1,
+       363.4,
+       56.0
+      ]
+     },
+     "size-large": {
+      "text": "Large",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "1,0",
+      "box_dp": [
+       24.0,
+       494.1,
+       363.4,
+       56.0
+      ]
+     },
+     "size-larger": {
+      "text": "Largest",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "2,0",
+      "box_dp": [
+       24.0,
+       550.1,
+       363.4,
+       56.0
+      ]
+     },
+     "lang-group": {
+      "text": "Español English العربية",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "group",
+      "checkable": false,
+      "checked": false,
+      "coll": "3x1 mode 0",
+      "item": null,
+      "box_dp": [
+       24.0,
+       679.2,
+       363.4,
+       168.0
+      ]
+     },
+     "lang-es": {
+      "text": "Español",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "0,0",
+      "box_dp": [
+       24.0,
+       679.2,
+       363.4,
+       56.0
+      ]
+     },
+     "lang-en": {
+      "text": "English",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "radio",
+      "checkable": true,
+      "checked": true,
+      "coll": null,
+      "item": "1,0 selected",
+      "box_dp": [
+       24.0,
+       735.2,
+       363.4,
+       56.0
+      ]
+     },
+     "lang-ar": {
+      "text": "العربية",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "2,0",
+      "box_dp": [
+       24.0,
+       791.2,
+       363.4,
+       56.0
+      ]
+     }
+    },
+    "rust": {
+     "title": {
+      "text": "Appearance",
+      "desc": null,
+      "enabled": true,
+      "heading": true,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       24.0,
+       75.8,
+       190.9,
+       48.0
+      ]
+     },
+     "theme-group": {
+      "text": "System default Light Dark",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "group",
+      "checkable": false,
+      "checked": false,
+      "coll": "3x1 mode 0",
+      "item": null,
+      "box_dp": [
+       24.0,
+       197.0,
+       363.4,
+       168.0
+      ]
+     },
+     "theme-system": {
+      "text": "System default",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "radio",
+      "checkable": true,
+      "checked": true,
+      "coll": null,
+      "item": "0,0 selected",
+      "box_dp": [
+       24.0,
+       197.0,
+       363.4,
+       56.0
+      ]
+     },
+     "theme-light": {
+      "text": "Light",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "1,0",
+      "box_dp": [
+       24.0,
+       253.0,
+       363.4,
+       56.0
+      ]
+     },
+     "theme-dark": {
+      "text": "Dark",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "2,0",
+      "box_dp": [
+       24.0,
+       309.0,
+       363.4,
+       56.0
+      ]
+     },
+     "size-group": {
+      "text": "Default Large Largest",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "group",
+      "checkable": false,
+      "checked": false,
+      "coll": "3x1 mode 0",
+      "item": null,
+      "box_dp": [
+       24.0,
+       438.1,
+       363.4,
+       168.0
+      ]
+     },
+     "size-normal": {
+      "text": "Default",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "radio",
+      "checkable": true,
+      "checked": true,
+      "coll": null,
+      "item": "0,0 selected",
+      "box_dp": [
+       24.0,
+       438.1,
+       363.4,
+       56.0
+      ]
+     },
+     "size-large": {
+      "text": "Large",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "1,0",
+      "box_dp": [
+       24.0,
+       494.1,
+       363.4,
+       56.0
+      ]
+     },
+     "size-larger": {
+      "text": "Largest",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "2,0",
+      "box_dp": [
+       24.0,
+       550.1,
+       363.4,
+       56.0
+      ]
+     },
+     "lang-group": {
+      "text": "Español English العربية",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "group",
+      "checkable": false,
+      "checked": false,
+      "coll": "3x1 mode 0",
+      "item": null,
+      "box_dp": [
+       24.0,
+       679.2,
+       363.4,
+       168.0
+      ]
+     },
+     "lang-es": {
+      "text": "Español",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "0,0",
+      "box_dp": [
+       24.0,
+       679.2,
+       363.4,
+       56.0
+      ]
+     },
+     "lang-en": {
+      "text": "English",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "radio",
+      "checkable": true,
+      "checked": true,
+      "coll": null,
+      "item": "1,0 selected",
+      "box_dp": [
+       24.0,
+       735.2,
+       363.4,
+       56.0
+      ]
+     },
+     "lang-ar": {
+      "text": "العربية",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "2,0",
+      "box_dp": [
+       24.0,
+       791.2,
+       363.4,
+       56.0
+      ]
+     }
+    }
+   }
+  },
+  {
+   "app": "counter",
+   "font_scale": 1.0,
+   "locale": "ar-EG",
+   "ok": true,
+   "problems": [],
+   "max_delta_dp": 0.4,
+   "geometry": [],
+   "snapshots": {
+    "compose": {
+     "title": {
+      "text": "Contador",
+      "desc": null,
+      "enabled": true,
+      "heading": true,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       156.2,
+       399.2,
+       99.0,
+       32.0
+      ]
+     },
+     "count": {
+      "text": "0",
+      "desc": "Valor: 0",
+      "enabled": true,
+      "heading": false,
+      "live": 1,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       199.2,
+       447.2,
+       13.3,
+       32.0
+      ]
+     },
+     "add": {
+      "text": "Sumar",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "button",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       218.7,
+       495.6,
+       89.1,
+       48.0
+      ]
+     },
+     "reset": {
+      "text": "Reiniciar",
+      "desc": null,
+      "enabled": false,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "button",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       103.6,
+       495.6,
+       102.9,
+       48.0
+      ]
+     }
+    },
+    "rust": {
+     "title": {
+      "text": "Contador",
+      "desc": null,
+      "enabled": true,
+      "heading": true,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       156.2,
+       399.2,
+       99.0,
+       32.0
+      ]
+     },
+     "count": {
+      "text": "0",
+      "desc": "Valor: 0",
+      "enabled": true,
+      "heading": false,
+      "live": 1,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       199.2,
+       447.2,
+       13.3,
+       32.0
+      ]
+     },
+     "add": {
+      "text": "Sumar",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "button",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       218.7,
+       495.2,
+       88.8,
+       48.0
+      ]
+     },
+     "reset": {
+      "text": "Reiniciar",
+      "desc": null,
+      "enabled": false,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "button",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       104.0,
+       495.2,
+       102.5,
+       48.0
+      ]
+     }
+    }
+   }
+  },
+  {
+   "app": "status",
+   "font_scale": 1.0,
+   "locale": "ar-EG",
+   "ok": true,
+   "problems": [],
+   "max_delta_dp": 0.4,
+   "geometry": [],
+   "snapshots": {
+    "compose": {
+     "app": {
+      "text": "Unbound",
+      "desc": null,
+      "enabled": true,
+      "heading": true,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       291.0,
+       75.8,
+       96.4,
+       32.0
+      ]
+     },
+     "state": {
+      "text": "Bloqueado",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 1,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       283.8,
+       184.0,
+       103.6,
+       28.2
+      ]
+     },
+     "cause": {
+      "text": "sin consentimiento VPN",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       205.3,
+       220.2,
+       182.1,
+       24.0
+      ]
+     },
+     "counters": {
+      "text": "Recibido ٠ بايت · Enviado ٠ بايت · Descartado 0 paquetes",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       81.9,
+       252.2,
+       305.5,
+       20.6
+      ]
+     },
+     "warning": {
+      "text": "El motor de red no está instalado: el tráfico permanece bloqueado.",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       24.0,
+       280.8,
+       363.4,
+       48.0
+      ]
+     },
+     "mode": {
+      "text": "Bloquear todo",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       281.1,
+       405.0,
+       106.3,
+       24.0
+      ]
+     }
+    },
+    "rust": {
+     "app": {
+      "text": "Unbound",
+      "desc": null,
+      "enabled": true,
+      "heading": true,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       291.0,
+       75.8,
+       96.4,
+       32.0
+      ]
+     },
+     "state": {
+      "text": "Bloqueado",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 1,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       283.8,
+       184.0,
+       103.6,
+       28.2
+      ]
+     },
+     "cause": {
+      "text": "sin consentimiento VPN",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       205.7,
+       220.2,
+       181.7,
+       24.0
+      ]
+     },
+     "counters": {
+      "text": "Recibido ٠ بايت · Enviado ٠ بايت · Descartado 0 paquetes",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       82.3,
+       252.2,
+       305.1,
+       20.6
+      ]
+     },
+     "warning": {
+      "text": "El motor de red no está instalado: el tráfico permanece bloqueado.",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       24.0,
+       280.8,
+       363.4,
+       48.0
+      ]
+     },
+     "mode": {
+      "text": "Bloquear todo",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       281.5,
+       405.0,
+       105.9,
+       24.0
+      ]
+     }
+    }
+   }
+  },
+  {
+   "app": "appearance",
+   "font_scale": 1.0,
+   "locale": "ar-EG",
+   "ok": true,
+   "problems": [],
+   "max_delta_dp": 1.2,
+   "geometry": [],
+   "snapshots": {
+    "compose": {
+     "title": {
+      "text": "المظهر",
+      "desc": null,
+      "enabled": true,
+      "heading": true,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       333.0,
+       75.8,
+       54.5,
+       41.1
+      ]
+     },
+     "theme-group": {
+      "text": "حسب النظام فاتح داكن",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "group",
+      "checkable": false,
+      "checked": false,
+      "coll": "3x1 mode 0",
+      "item": null,
+      "box_dp": [
+       24.0,
+       182.9,
+       363.4,
+       168.0
+      ]
+     },
+     "theme-system": {
+      "text": "حسب النظام",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "radio",
+      "checkable": true,
+      "checked": true,
+      "coll": null,
+      "item": "0,0 selected",
+      "box_dp": [
+       24.0,
+       182.9,
+       363.4,
+       56.0
+      ]
+     },
+     "theme-light": {
+      "text": "فاتح",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "1,0",
+      "box_dp": [
+       24.0,
+       238.9,
+       363.4,
+       56.0
+      ]
+     },
+     "theme-dark": {
+      "text": "داكن",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "2,0",
+      "box_dp": [
+       24.0,
+       294.9,
+       363.4,
+       56.0
+      ]
+     },
+     "size-group": {
+      "text": "عادي كبير كبير جدًا",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "group",
+      "checkable": false,
+      "checked": false,
+      "coll": "3x1 mode 0",
+      "item": null,
+      "box_dp": [
+       24.0,
+       416.8,
+       363.4,
+       168.0
+      ]
+     },
+     "size-normal": {
+      "text": "عادي",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "radio",
+      "checkable": true,
+      "checked": true,
+      "coll": null,
+      "item": "0,0 selected",
+      "box_dp": [
+       24.0,
+       416.8,
+       363.4,
+       56.0
+      ]
+     },
+     "size-large": {
+      "text": "كبير",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "1,0",
+      "box_dp": [
+       24.0,
+       472.8,
+       363.4,
+       56.0
+      ]
+     },
+     "size-larger": {
+      "text": "كبير جدًا",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "2,0",
+      "box_dp": [
+       24.0,
+       528.8,
+       363.4,
+       56.0
+      ]
+     },
+     "lang-group": {
+      "text": "Español English العربية",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "group",
+      "checkable": false,
+      "checked": false,
+      "coll": "3x1 mode 0",
+      "item": null,
+      "box_dp": [
+       24.0,
+       650.7,
+       363.4,
+       168.0
+      ]
+     },
+     "lang-es": {
+      "text": "Español",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "0,0",
+      "box_dp": [
+       24.0,
+       650.7,
+       363.4,
+       56.0
+      ]
+     },
+     "lang-en": {
+      "text": "English",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "1,0",
+      "box_dp": [
+       24.0,
+       706.7,
+       363.4,
+       56.0
+      ]
+     },
+     "lang-ar": {
+      "text": "العربية",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "radio",
+      "checkable": true,
+      "checked": true,
+      "coll": null,
+      "item": "2,0 selected",
+      "box_dp": [
+       24.0,
+       762.7,
+       363.4,
+       56.0
+      ]
+     }
+    },
+    "rust": {
+     "title": {
+      "text": "المظهر",
+      "desc": null,
+      "enabled": true,
+      "heading": true,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       331.8,
+       75.8,
+       55.6,
+       41.1
+      ]
+     },
+     "theme-group": {
+      "text": "حسب النظام فاتح داكن",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "group",
+      "checkable": false,
+      "checked": false,
+      "coll": "3x1 mode 0",
+      "item": null,
+      "box_dp": [
+       24.0,
+       182.9,
+       363.4,
+       168.0
+      ]
+     },
+     "theme-system": {
+      "text": "حسب النظام",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "radio",
+      "checkable": true,
+      "checked": true,
+      "coll": null,
+      "item": "0,0 selected",
+      "box_dp": [
+       24.0,
+       182.9,
+       363.4,
+       56.0
+      ]
+     },
+     "theme-light": {
+      "text": "فاتح",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "1,0",
+      "box_dp": [
+       24.0,
+       238.9,
+       363.4,
+       56.0
+      ]
+     },
+     "theme-dark": {
+      "text": "داكن",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "2,0",
+      "box_dp": [
+       24.0,
+       294.9,
+       363.4,
+       56.0
+      ]
+     },
+     "size-group": {
+      "text": "عادي كبير كبير جدًا",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "group",
+      "checkable": false,
+      "checked": false,
+      "coll": "3x1 mode 0",
+      "item": null,
+      "box_dp": [
+       24.0,
+       416.8,
+       363.4,
+       168.0
+      ]
+     },
+     "size-normal": {
+      "text": "عادي",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "radio",
+      "checkable": true,
+      "checked": true,
+      "coll": null,
+      "item": "0,0 selected",
+      "box_dp": [
+       24.0,
+       416.8,
+       363.4,
+       56.0
+      ]
+     },
+     "size-large": {
+      "text": "كبير",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "1,0",
+      "box_dp": [
+       24.0,
+       472.8,
+       363.4,
+       56.0
+      ]
+     },
+     "size-larger": {
+      "text": "كبير جدًا",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "2,0",
+      "box_dp": [
+       24.0,
+       528.8,
+       363.4,
+       56.0
+      ]
+     },
+     "lang-group": {
+      "text": "Español English العربية",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "group",
+      "checkable": false,
+      "checked": false,
+      "coll": "3x1 mode 0",
+      "item": null,
+      "box_dp": [
+       24.0,
+       650.7,
+       363.4,
+       168.0
+      ]
+     },
+     "lang-es": {
+      "text": "Español",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "0,0",
+      "box_dp": [
+       24.0,
+       650.7,
+       363.4,
+       56.0
+      ]
+     },
+     "lang-en": {
+      "text": "English",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "1,0",
+      "box_dp": [
+       24.0,
+       706.7,
+       363.4,
+       56.0
+      ]
+     },
+     "lang-ar": {
+      "text": "العربية",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "radio",
+      "checkable": true,
+      "checked": true,
+      "coll": null,
+      "item": "2,0 selected",
+      "box_dp": [
+       24.0,
+       762.7,
+       363.4,
+       56.0
+      ]
+     }
+    }
+   }
+  },
+  {
+   "app": "counter",
+   "font_scale": 1.5,
+   "locale": "ar-EG",
+   "ok": true,
+   "problems": [],
+   "max_delta_dp": 0.4,
+   "geometry": [],
+   "snapshots": {
+    "compose": {
+     "title": {
+      "text": "Contador",
+      "desc": null,
+      "enabled": true,
+      "heading": true,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       148.2,
+       393.9,
+       115.0,
+       37.3
+      ]
+     },
+     "count": {
+      "text": "0",
+      "desc": "Valor: 0",
+      "enabled": true,
+      "heading": false,
+      "live": 1,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       198.1,
+       447.2,
+       15.6,
+       37.3
+      ]
+     },
+     "add": {
+      "text": "Sumar",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "button",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       223.2,
+       501.0,
+       113.1,
+       48.0
+      ]
+     },
+     "reset": {
+      "text": "Reiniciar",
+      "desc": null,
+      "enabled": false,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "button",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       75.4,
+       501.0,
+       135.6,
+       48.0
+      ]
+     }
+    },
+    "rust": {
+     "title": {
+      "text": "Contador",
+      "desc": null,
+      "enabled": true,
+      "heading": true,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       148.2,
+       393.9,
+       115.0,
+       37.3
+      ]
+     },
+     "count": {
+      "text": "0",
+      "desc": "Valor: 0",
+      "enabled": true,
+      "heading": false,
+      "live": 1,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       198.1,
+       447.2,
+       15.6,
+       37.3
+      ]
+     },
+     "add": {
+      "text": "Sumar",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "button",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       223.2,
+       500.6,
+       112.8,
+       48.0
+      ]
+     },
+     "reset": {
+      "text": "Reiniciar",
+      "desc": null,
+      "enabled": false,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "button",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       75.8,
+       500.6,
+       135.2,
+       48.0
+      ]
+     }
+    }
+   }
+  },
+  {
+   "app": "status",
+   "font_scale": 1.5,
+   "locale": "ar-EG",
+   "ok": true,
+   "problems": [],
+   "max_delta_dp": 0.4,
+   "geometry": [],
+   "snapshots": {
+    "compose": {
+     "app": {
+      "text": "Unbound",
+      "desc": null,
+      "enabled": true,
+      "heading": true,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       276.6,
+       75.8,
+       110.9,
+       37.3
+      ]
+     },
+     "state": {
+      "text": "Bloqueado",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 1,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       260.2,
+       195.8,
+       127.2,
+       34.7
+      ]
+     },
+     "cause": {
+      "text": "sin consentimiento VPN",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       126.1,
+       238.5,
+       261.3,
+       34.7
+      ]
+     },
+     "counters": {
+      "text": "Recibido ٠ بايت · Enviado ٠ بايت · Descartado 0 paquetes",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       24.0,
+       281.1,
+       363.4,
+       54.9
+      ]
+     },
+     "warning": {
+      "text": "El motor de red no está instalado: el tráfico permanece bloqueado.",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       24.0,
+       344.0,
+       363.4,
+       104.0
+      ]
+     },
+     "mode": {
+      "text": "Bloquear todo",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       235.4,
+       530.7,
+       152.0,
+       34.7
+      ]
+     }
+    },
+    "rust": {
+     "app": {
+      "text": "Unbound",
+      "desc": null,
+      "enabled": true,
+      "heading": true,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       276.6,
+       75.8,
+       110.9,
+       37.3
+      ]
+     },
+     "state": {
+      "text": "Bloqueado",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 1,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       260.2,
+       195.8,
+       127.2,
+       34.7
+      ]
+     },
+     "cause": {
+      "text": "sin consentimiento VPN",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       126.5,
+       238.5,
+       261.0,
+       34.7
+      ]
+     },
+     "counters": {
+      "text": "Recibido ٠ بايت · Enviado ٠ بايت · Descartado 0 paquetes",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       24.0,
+       281.1,
+       363.4,
+       54.9
+      ]
+     },
+     "warning": {
+      "text": "El motor de red no está instalado: el tráfico permanece bloqueado.",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       24.0,
+       344.0,
+       363.4,
+       104.0
+      ]
+     },
+     "mode": {
+      "text": "Bloquear todo",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       235.8,
+       530.7,
+       151.6,
+       34.7
+      ]
+     }
+    }
+   }
+  },
+  {
+   "app": "appearance",
+   "font_scale": 1.5,
+   "locale": "ar-EG",
+   "ok": true,
+   "problems": [],
+   "max_delta_dp": 1.2,
+   "geometry": [],
+   "snapshots": {
+    "compose": {
+     "title": {
+      "text": "المظهر",
+      "desc": null,
+      "enabled": true,
+      "heading": true,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       324.6,
+       75.8,
+       62.9,
+       47.2
+      ]
+     },
+     "theme-group": {
+      "text": "حسب النظام فاتح داكن",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "group",
+      "checkable": false,
+      "checked": false,
+      "coll": "3x1 mode 0",
+      "item": null,
+      "box_dp": [
+       24.0,
+       197.0,
+       363.4,
+       168.0
+      ]
+     },
+     "theme-system": {
+      "text": "حسب النظام",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "radio",
+      "checkable": true,
+      "checked": true,
+      "coll": null,
+      "item": "0,0 selected",
+      "box_dp": [
+       24.0,
+       197.0,
+       363.4,
+       56.0
+      ]
+     },
+     "theme-light": {
+      "text": "فاتح",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "1,0",
+      "box_dp": [
+       24.0,
+       253.0,
+       363.4,
+       56.0
+      ]
+     },
+     "theme-dark": {
+      "text": "داكن",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "2,0",
+      "box_dp": [
+       24.0,
+       309.0,
+       363.4,
+       56.0
+      ]
+     },
+     "size-group": {
+      "text": "عادي كبير كبير جدًا",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "group",
+      "checkable": false,
+      "checked": false,
+      "coll": "3x1 mode 0",
+      "item": null,
+      "box_dp": [
+       24.0,
+       438.9,
+       363.4,
+       168.0
+      ]
+     },
+     "size-normal": {
+      "text": "عادي",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "radio",
+      "checkable": true,
+      "checked": true,
+      "coll": null,
+      "item": "0,0 selected",
+      "box_dp": [
+       24.0,
+       438.9,
+       363.4,
+       56.0
+      ]
+     },
+     "size-large": {
+      "text": "كبير",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "1,0",
+      "box_dp": [
+       24.0,
+       494.9,
+       363.4,
+       56.0
+      ]
+     },
+     "size-larger": {
+      "text": "كبير جدًا",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "2,0",
+      "box_dp": [
+       24.0,
+       550.9,
+       363.4,
+       56.0
+      ]
+     },
+     "lang-group": {
+      "text": "Español English العربية",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "group",
+      "checkable": false,
+      "checked": false,
+      "coll": "3x1 mode 0",
+      "item": null,
+      "box_dp": [
+       24.0,
+       680.8,
+       363.4,
+       168.0
+      ]
+     },
+     "lang-es": {
+      "text": "Español",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "0,0",
+      "box_dp": [
+       24.0,
+       680.8,
+       363.4,
+       56.0
+      ]
+     },
+     "lang-en": {
+      "text": "English",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "1,0",
+      "box_dp": [
+       24.0,
+       736.8,
+       363.4,
+       56.0
+      ]
+     },
+     "lang-ar": {
+      "text": "العربية",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "radio",
+      "checkable": true,
+      "checked": true,
+      "coll": null,
+      "item": "2,0 selected",
+      "box_dp": [
+       24.0,
+       792.8,
+       363.4,
+       56.0
+      ]
+     }
+    },
+    "rust": {
+     "title": {
+      "text": "المظهر",
+      "desc": null,
+      "enabled": true,
+      "heading": true,
+      "live": 0,
+      "actionClick": false,
+      "role": "text",
+      "checkable": false,
+      "checked": false,
+      "coll": null,
+      "item": null,
+      "box_dp": [
+       323.4,
+       75.8,
+       64.0,
+       47.2
+      ]
+     },
+     "theme-group": {
+      "text": "حسب النظام فاتح داكن",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "group",
+      "checkable": false,
+      "checked": false,
+      "coll": "3x1 mode 0",
+      "item": null,
+      "box_dp": [
+       24.0,
+       197.0,
+       363.4,
+       168.0
+      ]
+     },
+     "theme-system": {
+      "text": "حسب النظام",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "radio",
+      "checkable": true,
+      "checked": true,
+      "coll": null,
+      "item": "0,0 selected",
+      "box_dp": [
+       24.0,
+       197.0,
+       363.4,
+       56.0
+      ]
+     },
+     "theme-light": {
+      "text": "فاتح",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "1,0",
+      "box_dp": [
+       24.0,
+       253.0,
+       363.4,
+       56.0
+      ]
+     },
+     "theme-dark": {
+      "text": "داكن",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "2,0",
+      "box_dp": [
+       24.0,
+       309.0,
+       363.4,
+       56.0
+      ]
+     },
+     "size-group": {
+      "text": "عادي كبير كبير جدًا",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "group",
+      "checkable": false,
+      "checked": false,
+      "coll": "3x1 mode 0",
+      "item": null,
+      "box_dp": [
+       24.0,
+       438.9,
+       363.4,
+       168.0
+      ]
+     },
+     "size-normal": {
+      "text": "عادي",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "radio",
+      "checkable": true,
+      "checked": true,
+      "coll": null,
+      "item": "0,0 selected",
+      "box_dp": [
+       24.0,
+       438.9,
+       363.4,
+       56.0
+      ]
+     },
+     "size-large": {
+      "text": "كبير",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "1,0",
+      "box_dp": [
+       24.0,
+       494.9,
+       363.4,
+       56.0
+      ]
+     },
+     "size-larger": {
+      "text": "كبير جدًا",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "2,0",
+      "box_dp": [
+       24.0,
+       550.9,
+       363.4,
+       56.0
+      ]
+     },
+     "lang-group": {
+      "text": "Español English العربية",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "group",
+      "checkable": false,
+      "checked": false,
+      "coll": "3x1 mode 0",
+      "item": null,
+      "box_dp": [
+       24.0,
+       680.8,
+       363.4,
+       168.0
+      ]
+     },
+     "lang-es": {
+      "text": "Español",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "0,0",
+      "box_dp": [
+       24.0,
+       680.8,
+       363.4,
+       56.0
+      ]
+     },
+     "lang-en": {
+      "text": "English",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": true,
+      "role": "radio",
+      "checkable": true,
+      "checked": false,
+      "coll": null,
+      "item": "1,0",
+      "box_dp": [
+       24.0,
+       736.8,
+       363.4,
+       56.0
+      ]
+     },
+     "lang-ar": {
+      "text": "العربية",
+      "desc": null,
+      "enabled": true,
+      "heading": false,
+      "live": 0,
+      "actionClick": false,
+      "role": "radio",
+      "checkable": true,
+      "checked": true,
+      "coll": null,
+      "item": "2,0 selected",
+      "box_dp": [
+       24.0,
+       792.8,
+       363.4,
+       56.0
+      ]
+     }
+    }
+   }
+  }
+ ]
+}
