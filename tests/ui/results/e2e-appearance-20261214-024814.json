@@ -2,13 +2,13 @@
  "app": "appearance",
  "serial": "emulator-5570",
  "density": 2.625,
- "when": "2026-12-14T02:03:15",
+ "when": "2026-12-14T02:48:14",
  "checks": {
   "compose": [
    {
     "name": "arranca",
     "ok": true,
-    "detail": "TotalTime=68 ms"
+    "detail": "TotalTime=75 ms"
    },
    {
     "name": "una opción por grupo",
@@ -140,7 +140,7 @@
    {
     "name": "arranca",
     "ok": true,
-    "detail": "TotalTime=99 ms"
+    "detail": "TotalTime=85 ms"
    },
    {
     "name": "una opción por grupo",

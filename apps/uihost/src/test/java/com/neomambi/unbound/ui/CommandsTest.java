@@ -127,6 +127,14 @@ public class CommandsTest {
         assertTrue(button.has(Commands.Props.DESCRIPTION));
         assertNull(button.description);
         assertEquals(2, button.maxLines);
+        assertEquals("Escribe…", button.hint);
+        // Sentences, sin autocorrección, Email, Send y una línea.
+        assertEquals(3, Commands.Keyboard.capitalization(button.keyboard));
+        assertFalse(Commands.Keyboard.autoCorrect(button.keyboard));
+        assertEquals(6, Commands.Keyboard.type(button.keyboard));
+        assertEquals(4, Commands.Keyboard.imeAction(button.keyboard));
+        assertTrue(Commands.Keyboard.singleLine(button.keyboard));
+        assertTrue(button.imeHandler);
 
         Commands.Props update = r.props.get(2);
         assertTrue(update.has(Commands.Props.ENABLED));

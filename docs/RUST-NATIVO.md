@@ -89,6 +89,7 @@ referencia, en pruebas automáticas y en el emulador:
 | 3. APP-1 (estado en solo lectura) | **Hecho en el emulador** |
 | 3. APP-2 (preferencias de aspecto) | **Hecho en el emulador** |
 | 3. APP-3 (lista de 10 000 pares) | **Hecho en el emulador** (ver abajo) |
+| 3. APP-4 (conversación con campo de texto) | **Hecho en el emulador** (ver abajo) |
 | 4. Dibujante propio | Pendiente |
 | 5. Servicios de sistema | Pendiente |
 
@@ -168,6 +169,7 @@ Variantes: **A** referencia oficial en Jetpack Compose + Material 3
 | APP-1 (`tests/ui/e2e_status.py`) contra el túnel real | **34/34**: mismos textos que A' campo a campo; semántica y anchos de texto iguales a A; tras `SIGKILL` del túnel, pérdida registrada y reconexión con época nueva; con el servicio inhabilitado queda «Sin verificar» sin cifras; rotación, muerte del proceso y vuelta desde segundo plano; con un lector de pantalla activo, A, A' y B anuncian la misma secuencia («Sin verificar», «Bloqueado») |
 | APP-2 (`tests/ui/e2e.py --app appearance`): tema, tamaño e idioma; toque físico y activación por accesibilidad; árabe de derecha a izquierda; rotación, muerte del proceso y cierre forzado | Comprobaciones de cada variante en verde, **0 diferencias A/B** de comportamiento y **0 de geometría** (> 2 dp) en las siete instantáneas, también en árabe con texto «Muy grande» |
 | APP-3 (`tests/ui/e2e.py --app peers`): lista de 10 000 pares; arrastre lento, accesibilidad adelante y atrás, mensaje y par nuevo insertados arriba, fila leída al tocarla, rotación, muerte del proceso, lanzamientos y cierre forzado | **34/34 en cada variante, 0 diferencias A/B de comportamiento.** El arrastre desplaza exactamente lo arrastrado menos la pendiente táctil (979 px), una página de accesibilidad son los 2.033 px visibles, y la primera fila y su desplazamiento coinciden al píxel tras rotar y tras matar el proceso. Con el foco de accesibilidad en una fila (lector con exploración táctil), un mensaje que la inserta otra por encima no le quita el foco (R-01). Lanzamientos con `input swipe`: medianas de 4.771 px (A) y 4.728 px (B), un 0,9 % de diferencia, dentro de la variación del propio A |
+| APP-4 (`tests/ui/e2e.py --app chat`): campo de texto controlado como `BasicTextField(String)` con el aspecto de `OutlinedTextField`, con el teclado de pruebas (`tests/reference/uiime`); composición, acentos, emoji con ZWJ, borrado por puntos de código, árabe, selección y reemplazo, Intro, tecla Enviar del teclado, botón y `ACTION_CLICK`, `ACTION_SET_TEXT` y `ACTION_IME_ENTER`, recibos duplicados y desordenados, rotación, muerte del proceso con recibos pendientes y cierre forzado | **86/86 (43 por variante), 0 diferencias A/B de comportamiento y 0 de geometría** (> 2 dp) en 19 instantáneas, y el mismo estado del editor visto por el teclado en los 27 pasos: texto, selección, composición, `inputType` (`0x2c001`: texto, varias líneas, mayúscula al empezar frase, autocorrección) e `imeOptions` (`0x2000004`: Enviar, sin pantalla completa), sin pista en `EditorInfo` y un reinicio del teclado al vaciar el campo tras enviar. Única diferencia aceptada y anotada: la tecla Borrar tras un emoji de familia (ver abajo) |
 | Textos de estado | 228 casos generados por `TunnelStatus.java` e idénticos en Rust (`rust/apps/settings/tests/golden/status-text.tsv`) |
 | Formato `unbound.tunnel.status` | Bytes del codificador Java decodificados en Rust campo a campo (`status-payload-v1.hex`) |
 
@@ -196,6 +198,12 @@ Cada uno tiene ahora una prueba que lo detecta.
 | Tras desplazar, las filas quedaban colocadas con tamaño 0 y la lista se veía vacía | motor de colocación | El desplazamiento de `LazyListState` puede mover lo ya medido sin volver a medirlo (como Compose), pero aquí cada subárbol se mide en la pasada que lo coloca: ahora se miden de nuevo las filas visibles, que es reutilizar sus `Placeable`. Prueba con un lanzamiento simulado fotograma a fotograma |
 | Un lote de descartes de la lista podía aplicarse después de otro posterior y reordenarla con hijos ajenos | anfitrión | El lote se lee de Rust después de la pasada, no antes de encolarlo: todos se aplican en el orden en que se produjeron |
 | El foco de accesibilidad no se podía poner en ninguna variante | banco de pruebas | Las vistas y Compose solo lo aceptan con la exploración táctil activa; el lector de pruebas tiene un segundo servicio que la pide, como TalkBack |
+| El teclado de pruebas tapaba la pantalla entera: una `View` sin más se mide `AT_MOST` a todo el alto | banco de pruebas | Alto fijo de 260 dp, como un teclado real |
+| Con el teclado abierto, la referencia de Compose perdía el título: sin modo declarado, el sistema desplazaba la ventana (`adjustPan`) y además `safeDrawingPadding` restaba el teclado | referencia y anfitrión | `adjustResize`, como pide la guía de Compose para `imePadding`; el anfitrión lo fija cuando el manifiesto no declara otro |
+| El campo no crecía al pasar a dos líneas hasta recolocar la pantalla | anfitrión | El texto lo cambia el teclado sin pasar por el anfitrión y `TextView` no pide nueva medida con tamaño fijo: `View.measure` devolvía la medida en caché. Se fuerza la medida del campo |
+| Intro en un campo de varias líneas enviaba el mensaje | anfitrión | `TextView` llama al oyente de acciones con `IME_NULL` también para Intro; como `KeyCommand.NEW_LINE` de Compose, solo es acción en una línea y en varias es salto de línea |
+| Al ganar el foco, el cursor saltaba al final | anfitrión | `ArrowKeyMovementMethod.onTakeFocus` lo mueve; `BasicTextField` conserva la selección de su `TextFieldValue` (0 al recrear). Se mantiene la selección |
+| `ACTION_IME_ENTER` solo existía con el foco, y la accesibilidad publicaba varias líneas y tipo de entrada | anfitrión | Como Compose: la acción siempre que el campo está habilitado, por el mismo camino que la tecla del teclado, y sin `isMultiLine` ni `inputType` en el nodo |
 
 ### Mediciones (emulador API 35 arm64, Mac cargado)
 
@@ -212,6 +220,8 @@ Informes en `tests/perf/results/`.
 | Estado | Rust (B) | **16.315 kB** | 1.064 kB | 996 kB | 102 ms |
 | Pares (10 000) | Compose (A) | 23.487 kB | 3.004 kB | 6.364 kB | 117,5 ms |
 | Pares (10 000) | Rust (B) | **16.988 kB** | 1.464 kB | 1.148 kB | 91,5 ms |
+| Conversación | Compose (A) | 24.729 kB | 2.544 kB | 8.324 kB | 96,5 ms |
+| Conversación | Rust (B) | **15.494 kB** | 1.296 kB | 1.116 kB | 84,5 ms |
 
 Desplazamiento de la lista de pares (`--flings`: 20 lanzamientos, `dumpsys
 gfxinfo`): Compose 1.710 fotogramas, 30 lentos, p50/p90/p99 de
@@ -223,6 +233,23 @@ en Compose.
 APK (release, arm64): contador Rust 775 KB frente a 838 KB en Compose;
 estado Rust 800 KB frente a 670 KB en Java (la biblioteca nativa pesa unos
 740 KB y es casi toda común a las apps; en la ROM irá una sola vez).
+
+Escritura en la conversación (`--app chat`: 120 letras de una en una con el
+teclado de pruebas y 10 mensajes enviados con su tecla): Compose 322
+fotogramas, p50/p90/p99 de 17/18/20 ms y 26.513 kB de PSS después; Rust 254
+fotogramas, 17/18/18 ms y **18.877 kB**. APK para arm64: 918 KB en Rust frente
+a 1.185 KB en Compose.
+
+Diferencia aceptada en APP-4: la tecla Borrar justo después de un emoji de
+familia (👩‍👩‍👧, cinco puntos de código unidos por ZWJ). Compose 1.13
+(`KeyCommand.DELETE_PREV_CHAR`, `findCodePointOrEmojiStartBefore`) borra el
+emoji entero si EmojiCompat está cargado y, si no, un solo punto de código. En
+el emulador no se carga, y en Unbound OS, sin servicios de Google, tampoco: el
+campo se queda con «👩‍👩‍». `unbound-ui` borra el grafema entero, como
+`EditText` y como Compose con EmojiCompat. La prueba anota cuántas unidades
+borra cada variante (2 y 8) y vuelve al mismo texto en las dos antes de
+seguir. El borrado del teclado por puntos de código
+(`deleteSurroundingTextInCodePoints`) es igual en las dos.
 
 Diferencia conocida en APP-3, solo de geometría: cuando una fila queda medio
 oculta bajo la cabecera, Compose publica para accesibilidad la fila con sus
@@ -244,6 +271,6 @@ inferior de la primera fila.
 | R-04 cambio de perfil | NOT_RUN: aún no hay datos por perfil en Rust |
 | R-05 llamante de otra app | NOT_RUN en Rust: el servicio de túnel sigue en Java (permiso de firma `CONTROL`) |
 | R-06 rotación y superficie | PASS de rotación en UI-1 y APP-1; la pérdida de superficie aplica al dibujante propio |
-| R-07 IME, RTL, escala, TalkBack | `tests/ui/e2e_display.py` (escala 1,0–2,0 y árabe) — ver resultados abajo; IME y emoji cuando haya campos de texto |
+| R-07 IME, RTL, escala, TalkBack | `tests/ui/e2e_display.py` (escala 1,0–2,0 y árabe) — ver resultados abajo. IME y emoji: PASS en APP-4 (composición, acentos, ZWJ, árabe, selección, acción del teclado, reinicio del teclado al cambiar el texto desde la app); el único cambio frente a Compose es Borrar tras un emoji sin EmojiCompat |
 | R-08 presión de memoria | PASS: proceso destruido y restaurado en UI-1 (estado) y APP-1 (nada verificado se guarda) |
 | R-09 a R-12 | NOT_RUN (OTA, servicios de sistema y hardware) |

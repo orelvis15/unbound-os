@@ -64,6 +64,10 @@ impl std::fmt::Display for Key {
 pub(crate) struct Handlers<M> {
     pub(crate) on_click: Option<M>,
     pub(crate) on_toggle: Option<Rc<dyn Fn(bool) -> M>>,
+    /// Texto nuevo escrito en un campo.
+    pub(crate) on_text: Option<Rc<dyn Fn(String) -> M>>,
+    /// Tecla de acción del teclado en un campo.
+    pub(crate) on_ime_action: Option<M>,
 }
 
 impl<M> Default for Handlers<M> {
@@ -71,6 +75,8 @@ impl<M> Default for Handlers<M> {
         Handlers {
             on_click: None,
             on_toggle: None,
+            on_text: None,
+            on_ime_action: None,
         }
     }
 }
@@ -268,6 +274,24 @@ impl<M: Clone + 'static> Ui<M> {
         self.push(el)
     }
 
+    /// Campo de texto controlado, como `BasicTextField(value: String,
+    /// onValueChange)` con el aspecto de `OutlinedTextField`: muestra `value`
+    /// y cada cambio del texto que escribe la persona (no los de solo
+    /// selección o composición) envía `on_change` con el texto nuevo. Lo
+    /// mostrado sigue siendo `value` hasta que la app lo cambie; si la app
+    /// pone otro texto, el teclado empieza de nuevo sobre él.
+    pub fn text_field(
+        &mut self,
+        key: impl Into<Key>,
+        value: impl Into<String>,
+        on_change: impl Fn(String) -> M + 'static,
+    ) -> NodeBuilder<'_, M> {
+        let mut el = Element::new(key.into(), Kind::TextField);
+        el.props.text = value.into();
+        el.handlers.on_text = Some(Rc::new(on_change));
+        self.push(el)
+    }
+
     /// Opción de selección única con etiqueta (como una fila
     /// `Modifier.selectable(role = Role.RadioButton)` con `RadioButton` y
     /// texto). Pulsarla envía `on_click`; lo mostrado sigue siendo `selected`
@@ -362,6 +386,25 @@ impl<M> NodeBuilder<'_, M> {
 
     pub fn corner_radius(self, r: f32) -> Self {
         self.el.props.corner_radius = Dp(r);
+        self
+    }
+
+    /// Texto de ayuda que muestra un campo vacío (`placeholder`).
+    pub fn placeholder(self, text: impl Into<String>) -> Self {
+        self.el.props.hint = Some(text.into());
+        self
+    }
+
+    /// Teclado de un campo (`keyboardOptions` y `singleLine`).
+    pub fn keyboard(self, options: crate::props::KeyboardOptions) -> Self {
+        self.el.props.keyboard = options;
+        self
+    }
+
+    /// Mensaje al pulsar la tecla de acción del teclado (`keyboardActions`).
+    pub fn on_ime_action(self, msg: M) -> Self {
+        self.el.handlers.on_ime_action = Some(msg);
+        self.el.props.ime_handler = true;
         self
     }
 

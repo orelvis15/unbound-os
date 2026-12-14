@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import contextlib
 import json
 import os
@@ -111,6 +112,24 @@ VARIANTS = {
             "UnboundUi",
         ),
     },
+    "chat": {
+        # A: OutlinedTextField + rememberSaveable + AtomicFile.
+        "compose": Variant(
+            "compose",
+            "com.neomambi.unbound.ref.chat",
+            "com.neomambi.unbound.ref.chat/.MainActivity",
+            REPO / "tests/reference/chat-compose/build/outputs/apk/release/chat-compose-release.apk",
+            "UnboundRef",
+        ),
+        # B: rust/apps/chat sobre unbound-ui (campo de texto controlado).
+        "rust": Variant(
+            "rust",
+            "com.neomambi.unbound.chatui",
+            "com.neomambi.unbound.chatui/com.neomambi.unbound.ui.UnboundActivity",
+            REPO / "apps/ui-chat/build/outputs/apk/release/ui-chat-release.apk",
+            "UnboundUi",
+        ),
+    },
 }
 
 
@@ -200,10 +219,43 @@ class Device:
             self.sh(f"settings put secure accessibility_enabled {prev_on if prev_on in ('0', '1') else 0}", check=False)
             time.sleep(1.0)
 
-    def a11y_action(self, res: str, action: str) -> bool:
-        """Acción de accesibilidad (click, focus, clearFocus, scrollForward, scrollBackward)."""
-        out = self.sh(f"am instrument -w -e cmd action -e res {res} -e action {action} {DRIVER}", timeout=60)
+    def a11y_action(self, res: str, action: str, text: str | None = None) -> bool:
+        """Acción de accesibilidad (click, focus, clearFocus, scrollForward,
+        scrollBackward, setText con `text`, imeEnter)."""
+        extra = f" -e b64 {base64.b64encode(text.encode()).decode()}" if text is not None else ""
+        out = self.sh(f"am instrument -w -e cmd action -e res {res} -e action {action}{extra} {DRIVER}", timeout=60)
         return "done=true" in out
+
+    IME = "com.neomambi.unbound.uiime/.TestIme"
+    IME_APK = REPO / "tests/reference/uiime/build/outputs/apk/debug/uiime-debug.apk"
+
+    @contextlib.contextmanager
+    def test_ime(self):
+        """El teclado de pruebas como teclado activo; restaura el anterior."""
+        self.install(self.IME_APK)
+        prev = self.sh("settings get secure default_input_method", check=False).strip()
+        self.sh(f"ime enable {self.IME}")
+        self.sh(f"ime set {self.IME}")
+        time.sleep(1.0)
+        try:
+            yield
+        finally:
+            if prev and prev != "null":
+                self.sh(f"ime set {prev}", check=False)
+            self.sh(f"ime disable {self.IME}", check=False)
+
+    def ime(self, op: str, text: str | None = None, **ints: int) -> dict:
+        """Una orden al teclado de pruebas; devuelve el estado del editor."""
+        cmd = f"am broadcast -a com.neomambi.unbound.uiime.CMD -p com.neomambi.unbound.uiime --es op {op}"
+        if text is not None:
+            cmd += f" --es b64 {base64.b64encode(text.encode()).decode()}"
+        for k, v in ints.items():
+            cmd += f" --ei {k} {v}"
+        out = self.sh(cmd, timeout=30)
+        m = re.search(r'data="([^"]*)"', out)
+        if not m:
+            raise RuntimeError(f"el teclado de pruebas no respondió a {op}: {out.strip()[-200:]}")
+        return json.loads(base64.b64decode(m.group(1)).decode())
 
     def a11y_click(self, res: str) -> bool:
         out = self.sh(f"am instrument -w -e cmd click -e res {res} {DRIVER}", timeout=60)

@@ -138,7 +138,9 @@ fn kind(k: Kind, p: &ContainerParams) -> lay::NodeKind {
         Kind::LazyColumn => lay::NodeKind::LazyColumn {
             first: p.lazy.as_ref().map_or(0, |l| l.first),
         },
-        Kind::Text | Kind::Button | Kind::Switch | Kind::Radio => lay::NodeKind::Leaf,
+        Kind::Text | Kind::Button | Kind::Switch | Kind::Radio | Kind::TextField => {
+            lay::NodeKind::Leaf
+        }
     }
 }
 

@@ -56,6 +56,10 @@ impl std::error::Error for ComposeError {}
 pub enum EventKind {
     Click,
     Toggle(bool),
+    /// Texto nuevo de un campo, escrito por la persona.
+    TextChanged(String),
+    /// Tecla de acción del teclado en un campo.
+    ImeAction,
 }
 
 pub struct Tree<M> {
@@ -240,6 +244,9 @@ impl<M: Clone + 'static> Tree<M> {
                     crate::props::Prop::Text(_)
                         | crate::props::Prop::Style(_)
                         | crate::props::Prop::MaxLines(_)
+                        | crate::props::Prop::Hint(_)
+                        | crate::props::Prop::Keyboard(_)
+                        | crate::props::Prop::ImeHandler(_)
                 )
             }) {
                 *layout = true;
@@ -303,8 +310,17 @@ impl<M: Clone + 'static> Tree<M> {
             return None;
         }
         let node = self.arena.get(target)?;
-        if !node.props.enabled || !node.props.clickable || !self.ancestors_enabled(node.parent) {
+        if !node.props.enabled || !self.ancestors_enabled(node.parent) {
             return None;
+        }
+        match kind {
+            // Un campo recibe texto y acciones sin ser pulsable.
+            EventKind::TextChanged(text) => {
+                return node.handlers.on_text.as_ref().map(|f| f(text.clone()));
+            }
+            EventKind::ImeAction => return node.handlers.on_ime_action.clone(),
+            _ if !node.props.clickable => return None,
+            _ => {}
         }
         match kind {
             EventKind::Click => node.handlers.on_click.clone().or_else(|| {
@@ -319,6 +335,7 @@ impl<M: Clone + 'static> Tree<M> {
                 .on_toggle
                 .as_ref()
                 .map(|f: &Rc<dyn Fn(bool) -> M>| f(*v)),
+            EventKind::TextChanged(_) | EventKind::ImeAction => None,
         }
     }
 

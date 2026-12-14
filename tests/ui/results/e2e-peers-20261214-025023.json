@@ -2,13 +2,13 @@
  "app": "peers",
  "serial": "emulator-5570",
  "density": 2.625,
- "when": "2026-12-14T02:02:31",
+ "when": "2026-12-14T02:50:23",
  "checks": {
   "compose": [
    {
     "name": "arranca",
     "ok": true,
-    "detail": "TotalTime=136 ms"
+    "detail": "TotalTime=133 ms"
    },
    {
     "name": "lista anunciada como colección de 10 000",
@@ -168,7 +168,7 @@
    {
     "name": "lanzamiento: sigue tras soltar el dedo",
     "ok": true,
-    "detail": "[4771, 4786, 4764]"
+    "detail": "[4689, 4736, 4753]"
    },
    {
     "name": "reabierta desde cero",
@@ -180,7 +180,7 @@
    {
     "name": "arranca",
     "ok": true,
-    "detail": "TotalTime=83 ms"
+    "detail": "TotalTime=90 ms"
    },
    {
     "name": "lista anunciada como colección de 10 000",
@@ -340,7 +340,7 @@
    {
     "name": "lanzamiento: sigue tras soltar el dedo",
     "ok": true,
-    "detail": "[4803, 4721, 4728]"
+    "detail": "[4736, 4677, 4769]"
    },
    {
     "name": "reabierta desde cero",
@@ -8868,7 +8868,7 @@
      ]
     },
     "peers": {
-     "text": "CC Carmen Castro Un abrazo 05:36 DC Darío Castro Sin cobertura, escribo después 06:13 EC Elena Castro Mañana sin falta 06:50 6 FC Fidel Castro ¿Nos vemos mañana? 07:27 GC Gloria Castro Voy en camino 08:04 HC Héctor Castro Nos vemos en el parque 08:41 IC Irene Castro Recibido 09:18 JC Jorge Castro ¿Qué tal todo? 09:55 2 KC Karla Castro Ya llegué 10:32 LC Luis Castro Avísame cuando puedas 11:09 MC Marta Castro ¿Sabes algo de Luis? 11:46 NC Néstor Castro ¿Tienes señal ahí? 12:23",
+     "text": "BC Gracias 04:59 CC Carmen Castro Un abrazo 05:36 DC Darío Castro Sin cobertura, escribo después 06:13 EC Elena Castro Mañana sin falta 06:50 6 FC Fidel Castro ¿Nos vemos mañana? 07:27 GC Gloria Castro Voy en camino 08:04 HC Héctor Castro Nos vemos en el parque 08:41 IC Irene Castro Recibido 09:18 JC Jorge Castro ¿Qué tal todo? 09:55 2 KC Karla Castro Ya llegué 10:32 LC Luis Castro Avísame cuando puedas 11:09 MC Marta Castro ¿Sabes algo de Luis? 11:46",
      "desc": null,
      "enabled": true,
      "heading": false,
@@ -8888,8 +8888,8 @@
       774.5
      ]
     },
-    "peer-48": {
-     "text": "CC Carmen Castro Un abrazo 05:36",
+    "peer-47": {
+     "text": "BC Gracias 04:59",
      "desc": null,
      "enabled": true,
      "heading": false,
@@ -8906,7 +8906,28 @@
       0.0,
       91.8,
       411.4,
-      55.2
+      33.5
+     ]
+    },
+    "peer-48": {
+     "text": "CC Carmen Castro Un abrazo 05:36",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      125.3,
+      411.4,
+      72.0
      ]
     },
     "peer-49": {
@@ -8925,7 +8946,7 @@
      "scrollBackward": false,
      "box_dp": [
       0.0,
-      147.0,
+      197.3,
       411.4,
       72.0
      ]
@@ -8946,7 +8967,7 @@
      "scrollBackward": false,
      "box_dp": [
       0.0,
-      219.0,
+      269.3,
       411.4,
       72.0
      ]
@@ -8967,7 +8988,7 @@
      "scrollBackward": false,
      "box_dp": [
       0.0,
-      291.0,
+      341.3,
       411.4,
       72.0
      ]
@@ -8988,7 +9009,7 @@
      "scrollBackward": false,
      "box_dp": [
       0.0,
-      363.0,
+      413.3,
       411.4,
       72.0
      ]
@@ -9009,7 +9030,7 @@
      "scrollBackward": false,
      "box_dp": [
       0.0,
-      435.0,
+      485.3,
       411.4,
       72.0
      ]
@@ -9030,7 +9051,7 @@
      "scrollBackward": false,
      "box_dp": [
       0.0,
-      507.0,
+      557.3,
       411.4,
       72.0
      ]
@@ -9051,7 +9072,7 @@
      "scrollBackward": false,
      "box_dp": [
       0.0,
-      579.0,
+      629.3,
       411.4,
       72.0
      ]
@@ -9072,7 +9093,7 @@
      "scrollBackward": false,
      "box_dp": [
       0.0,
-      651.0,
+      701.3,
       411.4,
       72.0
      ]
@@ -9093,7 +9114,7 @@
      "scrollBackward": false,
      "box_dp": [
       0.0,
-      723.0,
+      773.3,
       411.4,
       72.0
      ]
@@ -9114,30 +9135,9 @@
      "scrollBackward": false,
      "box_dp": [
       0.0,
-      795.0,
+      845.3,
       411.4,
-      72.0
-     ]
-    },
-    "peer-59": {
-     "text": "NC Néstor Castro ¿Tienes señal ahí? 12:23",
-     "desc": null,
-     "enabled": true,
-     "heading": false,
-     "live": 0,
-     "actionClick": true,
-     "role": "group",
-     "checkable": false,
-     "checked": false,
-     "coll": null,
-     "item": null,
-     "scrollForward": false,
-     "scrollBackward": false,
-     "box_dp": [
-      0.0,
-      867.0,
-      411.4,
-      47.2
+      48.0
      ]
     }
    },
@@ -9160,7 +9160,7 @@
       16.0,
       67.8,
       174.5,
-      24.0
+      32.0
      ]
     },
     "arrive": {
@@ -9181,7 +9181,7 @@
       198.5,
       60.2,
       101.0,
-      31.6
+      48.0
      ]
     },
     "add": {
@@ -9202,11 +9202,11 @@
       307.4,
       60.2,
       88.0,
-      31.6
+      48.0
      ]
     },
     "peers": {
-     "text": "ED Elena Díaz Ya llegué 21:01 FD Fidel Díaz Avísame cuando puedas 21:38 GD Gloria Díaz ¿Sabes algo de Luis? 22:15 4 HD Héctor Díaz ¿Tienes señal ahí? 22:52 ID Irene Díaz Listo 23:29 JD Jorge Díaz Te mando la foto luego 00:06 KD Karla Díaz Perfecto 00:43 LD Luis Díaz Todo bien por aquí 01:20 9 MD Marta Díaz Gracias 01:57 ND Néstor Díaz Un abrazo 02:34 OD Olga Díaz Sin cobertura, escribo después 03:11 PD Pablo Díaz Mañana sin falta 03:48",
+     "text": "ED Elena Díaz Ya llegué 21:01 FD Fidel Díaz Avísame cuando puedas 21:38 GD Gloria Díaz ¿Sabes algo de Luis? 22:15 4 HD Héctor Díaz ¿Tienes señal ahí? 22:52 ID Irene Díaz Listo 23:29 JD Jorge Díaz Te mando la foto luego 00:06 KD Karla Díaz Perfecto 00:43 LD Luis Díaz Todo bien por aquí 01:20 9 MD Marta Díaz Gracias 01:57 ND Néstor Díaz Un abrazo 02:34 OD Olga Díaz Sin cobertura, escribo después 03:11",
      "desc": null,
      "enabled": true,
      "heading": false,
@@ -9242,9 +9242,9 @@
      "scrollBackward": false,
      "box_dp": [
       0.0,
-      91.8,
+      114.7,
       411.4,
-      40.4
+      72.0
      ]
     },
     "peer-74": {
@@ -9263,7 +9263,7 @@
      "scrollBackward": false,
      "box_dp": [
       0.0,
-      132.2,
+      186.7,
       411.4,
       72.0
      ]
@@ -9284,7 +9284,7 @@
      "scrollBackward": false,
      "box_dp": [
       0.0,
-      204.2,
+      258.7,
       411.4,
       72.0
      ]
@@ -9305,7 +9305,7 @@
      "scrollBackward": false,
      "box_dp": [
       0.0,
-      276.2,
+      330.7,
       411.4,
       72.0
      ]
@@ -9326,7 +9326,7 @@
      "scrollBackward": false,
      "box_dp": [
       0.0,
-      348.2,
+      402.7,
       411.4,
       72.0
      ]
@@ -9347,7 +9347,7 @@
      "scrollBackward": false,
      "box_dp": [
       0.0,
-      420.2,
+      474.7,
       411.4,
       72.0
      ]
@@ -9368,7 +9368,7 @@
      "scrollBackward": false,
      "box_dp": [
       0.0,
-      492.2,
+      546.7,
       411.4,
       72.0
      ]
@@ -9389,7 +9389,7 @@
      "scrollBackward": false,
      "box_dp": [
       0.0,
-      564.2,
+      618.7,
       411.4,
       72.0
      ]
@@ -9410,7 +9410,7 @@
      "scrollBackward": false,
      "box_dp": [
       0.0,
-      636.2,
+      690.7,
       411.4,
       72.0
      ]
@@ -9431,7 +9431,7 @@
      "scrollBackward": false,
      "box_dp": [
       0.0,
-      708.2,
+      762.7,
       411.4,
       72.0
      ]
@@ -9452,30 +9452,9 @@
      "scrollBackward": false,
      "box_dp": [
       0.0,
-      780.2,
+      834.7,
       411.4,
-      72.0
-     ]
-    },
-    "peer-84": {
-     "text": "PD Pablo Díaz Mañana sin falta 03:48",
-     "desc": null,
-     "enabled": true,
-     "heading": false,
-     "live": 0,
-     "actionClick": true,
-     "role": "group",
-     "checkable": false,
-     "checked": false,
-     "coll": null,
-     "item": null,
-     "scrollForward": false,
-     "scrollBackward": false,
-     "box_dp": [
-      0.0,
-      852.2,
-      411.4,
-      48.0
+      55.6
      ]
     }
    },
@@ -9621,7 +9600,7 @@
      ]
     },
     "peers": {
-     "text": "CC Carmen Castro Un abrazo 05:36 DC Darío Castro Sin cobertura, escribo después 06:13 EC Elena Castro Mañana sin falta 06:50 6 FC Fidel Castro ¿Nos vemos mañana? 07:27 GC Gloria Castro Voy en camino 08:04 HC Héctor Castro Nos vemos en el parque 08:41 IC Irene Castro Recibido 09:18 JC Jorge Castro ¿Qué tal todo? 09:55 2 KC Karla Castro Ya llegué 10:32 LC Luis Castro Avísame cuando puedas 11:09 MC Marta Castro ¿Sabes algo de Luis? 11:46 NC Néstor Castro ¿Tienes señal ahí? 12:23",
+     "text": "BC Bruno Castro Gracias 04:59 CC Carmen Castro Un abrazo 05:36 DC Darío Castro Sin cobertura, escribo después 06:13 EC Elena Castro Mañana sin falta 06:50 6 FC Fidel Castro ¿Nos vemos mañana? 07:27 GC Gloria Castro Voy en camino 08:04 HC Héctor Castro Nos vemos en el parque 08:41 IC Irene Castro Recibido 09:18 JC Jorge Castro ¿Qué tal todo? 09:55 2 KC Karla Castro Ya llegué 10:32 LC Luis Castro Avísame cuando puedas 11:09 MC Marta Castro ¿Sabes algo de Luis? 11:46",
      "desc": null,
      "enabled": true,
      "heading": false,
@@ -9641,8 +9620,8 @@
       774.5
      ]
     },
-    "peer-48": {
-     "text": "CC Carmen Castro Un abrazo 05:36",
+    "peer-47": {
+     "text": "BC Bruno Castro Gracias 04:59",
      "desc": null,
      "enabled": true,
      "heading": false,
@@ -9659,7 +9638,28 @@
       0.0,
       115.8,
       411.4,
-      43.8
+      14.1
+     ]
+    },
+    "peer-48": {
+     "text": "CC Carmen Castro Un abrazo 05:36",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "role": "group",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      0.0,
+      129.9,
+      411.4,
+      72.0
      ]
     },
     "peer-49": {
@@ -9678,7 +9678,7 @@
      "scrollBackward": false,
      "box_dp": [
       0.0,
-      159.6,
+      201.9,
       411.4,
       72.0
      ]
@@ -9699,7 +9699,7 @@
      "scrollBackward": false,
      "box_dp": [
       0.0,
-      231.6,
+      273.9,
       411.4,
       72.0
      ]
@@ -9720,7 +9720,7 @@
      "scrollBackward": false,
      "box_dp": [
       0.0,
-      303.6,
+      345.9,
       411.4,
       72.0
      ]
@@ -9741,7 +9741,7 @@
      "scrollBackward": false,
      "box_dp": [
       0.0,
-      375.6,
+      417.9,
       411.4,
       72.0
      ]
@@ -9762,7 +9762,7 @@
      "scrollBackward": false,
      "box_dp": [
       0.0,
-      447.6,
+      489.9,
       411.4,
       72.0
      ]
@@ -9783,7 +9783,7 @@
      "scrollBackward": false,
      "box_dp": [
       0.0,
-      519.6,
+      561.9,
       411.4,
       72.0
      ]
@@ -9804,7 +9804,7 @@
      "scrollBackward": false,
      "box_dp": [
       0.0,
-      591.6,
+      633.9,
       411.4,
       72.0
      ]
@@ -9825,7 +9825,7 @@
      "scrollBackward": false,
      "box_dp": [
       0.0,
-      663.6,
+      705.9,
       411.4,
       72.0
      ]
@@ -9846,7 +9846,7 @@
      "scrollBackward": false,
      "box_dp": [
       0.0,
-      735.6,
+      777.9,
       411.4,
       72.0
      ]
@@ -9867,30 +9867,9 @@
      "scrollBackward": false,
      "box_dp": [
       0.0,
-      807.6,
+      849.9,
       411.4,
-      72.0
-     ]
-    },
-    "peer-59": {
-     "text": "NC Néstor Castro ¿Tienes señal ahí? 12:23",
-     "desc": null,
-     "enabled": true,
-     "heading": false,
-     "live": 0,
-     "actionClick": true,
-     "role": "group",
-     "checkable": false,
-     "checked": false,
-     "coll": null,
-     "item": null,
-     "scrollForward": false,
-     "scrollBackward": false,
-     "box_dp": [
-      0.0,
-      879.6,
-      411.4,
-      10.7
+      40.4
      ]
     }
    },
@@ -9959,7 +9938,7 @@
      ]
     },
     "peers": {
-     "text": "ED Elena Díaz Ya llegué 21:01 FD Fidel Díaz Avísame cuando puedas 21:38 GD Gloria Díaz ¿Sabes algo de Luis? 22:15 4 HD Héctor Díaz ¿Tienes señal ahí? 22:52 ID Irene Díaz Listo 23:29 JD Jorge Díaz Te mando la foto luego 00:06 KD Karla Díaz Perfecto 00:43 LD Luis Díaz Todo bien por aquí 01:20 9 MD Marta Díaz Gracias 01:57 ND Néstor Díaz Un abrazo 02:34 OD Olga Díaz Sin cobertura, escribo después 03:11 PD Pablo Díaz Mañana sin falta 03:48",
+     "text": "ED Elena Díaz Ya llegué 21:01 FD Fidel Díaz Avísame cuando puedas 21:38 GD Gloria Díaz ¿Sabes algo de Luis? 22:15 4 HD Héctor Díaz ¿Tienes señal ahí? 22:52 ID Irene Díaz Listo 23:29 JD Jorge Díaz Te mando la foto luego 00:06 KD Karla Díaz Perfecto 00:43 LD Luis Díaz Todo bien por aquí 01:20 9 MD Marta Díaz Gracias 01:57 ND Néstor Díaz Un abrazo 02:34 OD Olga Díaz Sin cobertura, escribo después 03:11",
      "desc": null,
      "enabled": true,
      "heading": false,
@@ -9997,7 +9976,7 @@
       0.0,
       115.8,
       411.4,
-      42.7
+      69.3
      ]
     },
     "peer-74": {
@@ -10016,7 +9995,7 @@
      "scrollBackward": false,
      "box_dp": [
       0.0,
-      158.5,
+      185.1,
       411.4,
       72.0
      ]
@@ -10037,7 +10016,7 @@
      "scrollBackward": false,
      "box_dp": [
       0.0,
-      230.5,
+      257.1,
       411.4,
       72.0
      ]
@@ -10058,7 +10037,7 @@
      "scrollBackward": false,
      "box_dp": [
       0.0,
-      302.5,
+      329.1,
       411.4,
       72.0
      ]
@@ -10079,7 +10058,7 @@
      "scrollBackward": false,
      "box_dp": [
       0.0,
-      374.5,
+      401.1,
       411.4,
       72.0
      ]
@@ -10100,7 +10079,7 @@
      "scrollBackward": false,
      "box_dp": [
       0.0,
-      446.5,
+      473.1,
       411.4,
       72.0
      ]
@@ -10121,7 +10100,7 @@
      "scrollBackward": false,
      "box_dp": [
       0.0,
-      518.5,
+      545.1,
       411.4,
       72.0
      ]
@@ -10142,7 +10121,7 @@
      "scrollBackward": false,
      "box_dp": [
       0.0,
-      590.5,
+      617.1,
       411.4,
       72.0
      ]
@@ -10163,7 +10142,7 @@
      "scrollBackward": false,
      "box_dp": [
       0.0,
-      662.5,
+      689.1,
       411.4,
       72.0
      ]
@@ -10184,7 +10163,7 @@
      "scrollBackward": false,
      "box_dp": [
       0.0,
-      734.5,
+      761.1,
       411.4,
       72.0
      ]
@@ -10205,30 +10184,9 @@
      "scrollBackward": false,
      "box_dp": [
       0.0,
-      806.5,
+      833.1,
       411.4,
-      72.0
-     ]
-    },
-    "peer-84": {
-     "text": "PD Pablo Díaz Mañana sin falta 03:48",
-     "desc": null,
-     "enabled": true,
-     "heading": false,
-     "live": 0,
-     "actionClick": true,
-     "role": "group",
-     "checkable": false,
-     "checked": false,
-     "coll": null,
-     "item": null,
-     "scrollForward": false,
-     "scrollBackward": false,
-     "box_dp": [
-      0.0,
-      878.5,
-      411.4,
-      11.8
+      57.1
      ]
     }
    },
@@ -10242,16 +10200,16 @@
  "measures": {
   "compose": {
    "fling_px": [
-    4771,
-    4786,
-    4764
+    4689,
+    4736,
+    4753
    ]
   },
   "rust": {
    "fling_px": [
-    4803,
-    4721,
-    4728
+    4736,
+    4677,
+    4769
    ]
   }
  },
@@ -10341,15 +10299,15 @@
  },
  "fling": {
   "compose": [
-   4771,
-   4786,
-   4764
+   4689,
+   4736,
+   4753
   ],
   "rust": [
-   4803,
-   4721,
-   4728
+   4736,
+   4677,
+   4769
   ],
-  "relative": 0.009012785579543072
+  "relative": 0.0
  }
 }

@@ -24,8 +24,9 @@ pub use env::{Appearance, DirectionMode, Env, ThemeMode};
 pub use id::NodeId;
 pub use patch::{Patch, decode, encode};
 pub use props::{
-    Alignment, Arrangement, Color, ColorRole, ContainerParams, Dp, Horizontal, Kind, LazyParams,
-    Mod, Modifier, Prop, Props, TextStyle, Vertical, dp,
+    Alignment, Arrangement, Capitalization, Color, ColorRole, ContainerParams, Dp, Horizontal,
+    ImeAction, KeyboardOptions, KeyboardType, Kind, LazyParams, Mod, Modifier, Prop, Props,
+    TextStyle, Vertical, dp,
 };
 pub use runtime::{
     App, CancelToken, Ctx, Executor, HostSink, PlatformEvent, Runtime, Stats, Subscription,

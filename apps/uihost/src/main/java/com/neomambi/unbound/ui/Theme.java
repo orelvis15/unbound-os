@@ -46,6 +46,7 @@ final class Theme {
     final int onSurfaceVariant;
     final int primaryContainer;
     final int onPrimaryContainer;
+    final int outline;
 
     Theme(Context ctx) {
         this(ctx, systemDark(ctx), 1f);
@@ -64,6 +65,7 @@ final class Theme {
             onSurfaceVariant = 0xFFCAC4D0;
             primaryContainer = 0xFF4F378B;
             onPrimaryContainer = 0xFFEADDFF;
+            outline = 0xFF938F99;
         } else {
             primary = 0xFF6750A4;
             onPrimary = 0xFFFFFFFF;
@@ -72,6 +74,7 @@ final class Theme {
             onSurfaceVariant = 0xFF49454F;
             primaryContainer = 0xFFEADDFF;
             onPrimaryContainer = 0xFF21005D;
+            outline = 0xFF79747E;
         }
     }
 

@@ -47,6 +47,9 @@ public final class TestIme extends InputMethodService {
     private int candStart = -1;
     private int candEnd = -1;
     private int selectionUpdates;
+    /** Llamadas a onStartInput y, de ellas, reinicios (el editor empezó de nuevo). */
+    private int starts;
+    private int restarts;
 
     @Override
     public void onCreate() {
@@ -80,9 +83,16 @@ public final class TestIme extends InputMethodService {
     /** Un teclado de 260 dp que ocupa el fondo de la pantalla, como uno real. */
     @Override
     public View onCreateInputView() {
-        View v = new View(this);
+        // Alto fijo, como un teclado real (Gboard ronda los 260 dp): una View
+        // sin más se mide AT_MOST a toda la pantalla y taparía la app entera.
+        int height = Math.round(260 * getResources().getDisplayMetrics().density);
+        View v = new View(this) {
+            @Override
+            protected void onMeasure(int widthSpec, int heightSpec) {
+                setMeasuredDimension(getDefaultSize(0, widthSpec), resolveSize(height, heightSpec));
+            }
+        };
         v.setBackgroundColor(Color.rgb(0x33, 0x33, 0x33));
-        v.setMinimumHeight(Math.round(260 * getResources().getDisplayMetrics().density));
         return v;
     }
 
@@ -96,6 +106,10 @@ public final class TestIme extends InputMethodService {
         super.onStartInput(attribute, restarting);
         editor = attribute;
         inputStarted = true;
+        starts++;
+        if (restarting) {
+            restarts++;
+        }
         selStart = attribute.initialSelStart;
         selEnd = attribute.initialSelEnd;
         candStart = -1;
@@ -191,10 +205,15 @@ public final class TestIme extends InputMethodService {
             sb.append(",\"inputType\":").append(editor.inputType);
             sb.append(",\"imeOptions\":").append(editor.imeOptions);
             sb.append(",\"package\":").append(quote(editor.packageName));
+            sb.append(",\"hint\":").append(quote(editor.hintText == null ? null : editor.hintText.toString()));
+            sb.append(",\"initialSel\":[").append(editor.initialSelStart).append(',')
+                    .append(editor.initialSelEnd).append(']');
         }
         sb.append(",\"sel\":[").append(selStart).append(',').append(selEnd).append(']');
         sb.append(",\"composing\":[").append(candStart).append(',').append(candEnd).append(']');
         sb.append(",\"updates\":").append(selectionUpdates);
+        sb.append(",\"starts\":").append(starts);
+        sb.append(",\"restarts\":").append(restarts);
         if (ic != null) {
             ExtractedText et = ic.getExtractedText(new ExtractedTextRequest(), 0);
             if (et != null && et.text != null) {

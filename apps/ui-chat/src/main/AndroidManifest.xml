@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application
+        android:allowBackup="false"
+        android:label="Mensajes Unbound"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Unbound">
+        <activity
+            android:name="com.neomambi.unbound.ui.UnboundActivity"
+            android:exported="true">
+            <meta-data
+                android:name="com.neomambi.unbound.ui.library"
+                android:value="unbound_app_chat" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

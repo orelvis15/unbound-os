@@ -159,6 +159,51 @@ def frames(dev: Device, v: Variant, taps: int, targets: list[str]) -> dict[str, 
 # Listas que se miden lanzando: (etiqueta de la lista, lanzamientos).
 FLING_TARGET = {"peers": "peers"}
 
+# Campos que se miden escribiendo con el teclado de pruebas (APP-4).
+TYPE_TARGET = {"chat": "draft"}
+
+
+def typing_frames(dev: Device, v: Variant, chars: int, sends: int, target: str) -> dict[str, float]:
+    """Fotogramas al escribir `chars` letras una a una y enviar `sends`
+    mensajes con la tecla del teclado, y memoria después. Cada letra es un
+    commitText del teclado de pruebas, como un teclado real."""
+    dev.sh(f"pm clear {v.package}")
+    with dev.test_ime():
+        dev.sh(f"am start -W -n {v.activity}")
+        time.sleep(2.0)
+        s = tagged(dev.dump(), dev.density())
+        den = dev.density()
+        x, y, w, h = s[target]["box_dp"]
+        dev.tap(round((x + w / 2) * den), round((y + h / 2) * den))
+        deadline = time.time() + 6
+        while not dev.ime("state").get("shown") and time.time() < deadline:
+            time.sleep(0.2)
+        dev.sh(f"dumpsys gfxinfo {v.package} reset")
+        t0 = time.time()
+        for i in range(chars):
+            dev.ime("commit", "abcdefghij"[i % 10])
+        typed_s = time.time() - t0
+        for i in range(sends):
+            dev.ime("commit", f" mensaje {i}")
+            dev.ime("action")
+        time.sleep(2.5)
+        out = dev.sh(f"dumpsys gfxinfo {v.package}")
+        res: dict[str, float] = {"typing_ms_per_char": round(typed_s * 1000 / max(chars, 1), 1)}
+        for key, pat in {
+            "type_frames_total": r"Total frames rendered: (\d+)",
+            "type_frames_janky": r"Janky frames: (\d+)",
+            "type_frame_p50_ms": r"50th percentile: (\d+)ms",
+            "type_frame_p90_ms": r"90th percentile: (\d+)ms",
+            "type_frame_p99_ms": r"99th percentile: (\d+)ms",
+        }.items():
+            m = re.search(pat, out)
+            res[key] = float(m.group(1)) if m else float("nan")
+        mem = dev.sh(f"dumpsys meminfo {v.package}")
+        m = re.search(MEM_KEYS["pss_total_kb"], mem)
+        res["pss_after_typing_kb"] = float(next(g for g in m.groups() if g)) if m else float("nan")
+    dev.sh(f"am force-stop {v.package}")
+    return res
+
 
 def fling_frames(dev: Device, v: Variant, flings: int, target: str) -> dict[str, float]:
     """Fotogramas y memoria al lanzar la lista repetidamente hacia abajo.
@@ -206,6 +251,8 @@ def main() -> int:
     ap.add_argument("--runs", type=int, default=10)
     ap.add_argument("--taps", type=int, default=30)
     ap.add_argument("--flings", type=int, default=20)
+    ap.add_argument("--chars", type=int, default=120, help="letras escritas en APP-4")
+    ap.add_argument("--sends", type=int, default=10, help="mensajes enviados en APP-4")
     ap.add_argument("--no-install", action="store_true")
     ap.add_argument("--out", type=Path, default=REPO / "tests/perf/results")
     ap.add_argument("--wait-idle", type=int, default=0, metavar="S",
@@ -254,6 +301,11 @@ def main() -> int:
             for k, val in fr.items():
                 add(name, k, val, "ms" if k.endswith("_ms") else "")
             print(f"== {name}: fotogramas: {fr}")
+        if a.app in TYPE_TARGET:
+            fr = typing_frames(dev, v, a.chars, a.sends, TYPE_TARGET[a.app])
+            for k, val in fr.items():
+                add(name, k, val, "ms" if k.endswith("_ms") or k.endswith("_char") else ("kB" if k.endswith("_kb") else ""))
+            print(f"== {name}: escritura: {fr}")
         if a.app in FLING_TARGET:
             fr = fling_frames(dev, v, a.flings, FLING_TARGET[a.app])
             for k, val in fr.items():

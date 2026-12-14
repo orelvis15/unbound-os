@@ -2,13 +2,13 @@
  "app": "counter",
  "serial": "emulator-5570",
  "density": 2.625,
- "when": "2026-12-14T01:39:22",
+ "when": "2026-12-14T02:47:31",
  "checks": {
   "compose": [
    {
     "name": "arranca",
     "ok": true,
-    "detail": "TotalTime=118 ms"
+    "detail": "TotalTime=112 ms"
    },
    {
     "name": "título como encabezado",
@@ -83,7 +83,7 @@
    {
     "name": "reposo sin fotogramas nuevos",
     "ok": true,
-    "detail": "115 → 115"
+    "detail": "114 → 114"
    },
    {
     "name": "proceso muerto en segundo plano",
@@ -110,7 +110,7 @@
    {
     "name": "arranca",
     "ok": true,
-    "detail": "TotalTime=106 ms"
+    "detail": "TotalTime=80 ms"
    },
    {
     "name": "título como encabezado",
@@ -180,12 +180,12 @@
    {
     "name": "latido activo en reposo",
     "ok": true,
-    "detail": "9 latidos en ~4 s"
+    "detail": "8 latidos en ~4 s"
    },
    {
     "name": "reposo sin fotogramas nuevos",
     "ok": true,
-    "detail": "142 → 142"
+    "detail": "146 → 146"
    },
    {
     "name": "proceso muerto en segundo plano",

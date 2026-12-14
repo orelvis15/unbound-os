@@ -13,6 +13,8 @@ final class NativeUi {
     /** Clases de evento ({@code EventKind} en Rust). */
     static final int EVENT_CLICK = 1;
     static final int EVENT_TOGGLE = 2;
+    /** Tecla de acción del teclado en un campo. */
+    static final int EVENT_IME_ACTION = 3;
 
     /** Eventos de plataforma ({@code PlatformEvent} en Rust). */
     static final int PLATFORM_DATA = 1;
@@ -33,6 +35,9 @@ final class NativeUi {
     static native byte[] take(long handle);
 
     static native byte[] event(long handle, long target, int kind, boolean value);
+
+    /** Texto nuevo de un campo, en UTF-8. */
+    static native byte[] textChanged(long handle, long target, byte[] utf8);
 
     static native byte[] platform(long handle, long subscription, int kind, byte[] data);
 

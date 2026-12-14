@@ -35,6 +35,8 @@ class Run:
         # lanzamiento, cuya distancia depende del ritmo de los eventos).
         self.extra: dict[str, dict] = {}
         self.measures: dict[str, list[float]] = {}
+        # Estado del editor visto por el teclado, por paso (se compara A/B).
+        self.ime: dict[str, dict] = {}
 
     def check(self, name: str, ok: bool, detail: str = "") -> None:
         self.checks.append((name, bool(ok), detail))
@@ -449,7 +451,215 @@ def peers_script(r: Run) -> None:
             str(last_pos["reabierto"]))
 
 
-SCRIPTS = {"counter": counter_script, "appearance": appearance_script, "peers": peers_script}
+
+
+# APP-4: lo que Compose 1.13 pone en EditorInfo para el campo de la
+# conversación (EditorInfo.update): texto, varias líneas, mayúscula al empezar
+# frase y autocorrección; acción Enviar y sin pantalla completa.
+CHAT_INPUT_TYPE = 0x1 | 0x20000 | 0x4000 | 0x8000
+CHAT_IME_OPTIONS = 0x4 | 0x2000000
+# Lo que se compara entre variantes del estado del editor.
+IME_KEYS = ("ok", "started", "shown", "inputType", "imeOptions", "hint", "sel", "composing", "text", "extractedSel")
+
+
+def chat_script(r: Run) -> None:
+    d, v = r.dev, r.v
+    d.sh(f"pm clear {v.package}")
+    d.rotate(0)
+
+    def field(s: dict) -> dict:
+        return s.get("draft", {})
+
+    def ime(step: str, op: str, text: str | None = None, **ints: int) -> dict:
+        """Una orden del teclado y el estado del editor cuando ya llegaron sus
+        avisos (onUpdateSelection es asíncrono, y Compose aplica las teclas en
+        el siguiente turno)."""
+        first = d.ime(op, text, **ints)
+        time.sleep(0.6)
+        st = d.ime("state")
+        st["ok"] = first.get("ok")
+        r.ime[step] = {k: st.get(k) for k in IME_KEYS}
+        return st
+
+    def shown_text(want: str | None, step: str) -> dict:
+        """Espera a que el campo anuncie `want` (lo que lee TalkBack)."""
+        return wait_for(lambda: (lambda t: t if field(t).get("text") == want else None)(r.snap(step))) or r.snapshots[step]
+
+    def state_of(s: dict, i: int) -> str | None:
+        return s.get(f"state-{i}", {}).get("text")
+
+    def all_read(step: str, count: int, timeout: float = 8.0) -> dict:
+        def ok():
+            t = r.snap(step)
+            return t if all(state_of(t, i) == "Leído" for i in range(count)) else None
+        return wait_for(ok, timeout=timeout) or r.snapshots[step]
+
+    with d.test_ime():
+        st = d.start(v)
+        r.check("arranca", st.get("Status") == "ok", f"TotalTime={st.get('TotalTime')} ms")
+        d.wait_idle(1.5)
+        s = r.snap("inicio")
+        f = field(s)
+        r.check("campo editable", f.get("editable") is True and f.get("role") == "edit", str(f))
+        r.check("pista «Mensaje»", f.get("hint") == "Mensaje" or f.get("text") == "Mensaje", str(f))
+        r.check("Enviar deshabilitado sin texto", s.get("send", {}).get("enabled") is False)
+
+        d.tap(*r.center(s, "draft"))
+        st = wait_for(lambda: (lambda x: x if x.get("shown") else None)(d.ime("state")), timeout=6)
+        r.ime["foco"] = {k: (st or {}).get(k) for k in IME_KEYS}
+        r.check("el teclado se abre al tocar", bool(st) and st.get("package") == v.package, str(st))
+        r.check("inputType como Compose", (st or {}).get("inputType") == CHAT_INPUT_TYPE,
+                f"{(st or {}).get('inputType', 0):#x} (esperado {CHAT_INPUT_TYPE:#x})")
+        r.check("imeOptions como Compose", (st or {}).get("imeOptions") == CHAT_IME_OPTIONS,
+                f"{(st or {}).get('imeOptions', 0):#x} (esperado {CHAT_IME_OPTIONS:#x})")
+        r.check("sin pista en EditorInfo", (st or {}).get("hint") is None)
+
+        # Composición: el texto compuesto ya es el valor del campo.
+        st = ime("componer", "compose", "hola")
+        r.check("composición", st.get("text") == "hola" and st.get("composing") == [0, 4], str(st))
+        s = shown_text("hola", "componiendo")
+        r.check("la app ve el texto compuesto", field(s).get("text") == "hola")
+        r.check("Enviar habilitado con texto", s.get("send", {}).get("enabled") is True)
+        st = ime("confirmar", "commit", "Hola, ¿qué tal?")
+        r.check("confirmar reemplaza lo compuesto", st.get("text") == "Hola, ¿qué tal?" and st.get("composing") == [-1, -1], str(st))
+        # Acentos por composición: «n» → «ñ» y se confirma.
+        ime("acento-1", "commit", " ")
+        ime("acento-2", "compose", "n")
+        st = ime("acento-3", "compose", "ñ")
+        st = ime("acento-4", "finish")
+        st = ime("acento-5", "commit", "andú ")
+        r.check("acentos", st.get("text") == "Hola, ¿qué tal? ñandú ", str(st.get("text")))
+        # Emoji con ZWJ. La tecla Borrar en Compose 1.13 (KeyCommand.DELETE_PREV_CHAR,
+        # findCodePointOrEmojiStartBefore) quita el emoji entero si EmojiCompat
+        # está cargado y, si no (sin servicios de Google, como en Unbound OS),
+        # un solo punto de código; unbound-ui borra el grafema entero, como
+        # EditText y como Compose con EmojiCompat. Es la única diferencia
+        # aceptada: se anota (paso «~») y se vuelve al mismo texto en las dos.
+        base = "Hola, ¿qué tal? ñandú "
+        st = ime("emoji", "commit", "👩‍👩‍👧")
+        r.check("emoji combinado", st.get("text") == base + "👩‍👩‍👧", str(st.get("text")))
+        st = ime("~borrar-emoji", "key", code=67)
+        whole, one_cp = base, base + "👩‍👩‍"
+        if v.name == "rust":
+            r.check("Borrar quita el grafema entero", st.get("text") == whole, repr(st.get("text")))
+        else:
+            r.check("Borrar: emoji entero (EmojiCompat) o un punto de código", st.get("text") in (whole, one_cp),
+                    "emoji entero" if st.get("text") == whole else "un punto de código (sin EmojiCompat)")
+        r.measures.setdefault("borrar_emoji_unidades", []).append(float(len((base + "👩‍👩‍👧").encode("utf-16-le")) // 2
+                                                                        - len((st.get("text") or "").encode("utf-16-le")) // 2))
+        ime("~igualar-1", "select", start=0, end=len((st.get("text") or "").encode("utf-16-le")) // 2)
+        st = ime("igualar", "commit", base)
+        r.check("texto igualado", st.get("text") == base, repr(st.get("text")))
+        st = ime("borrar-cp", "deleteCp", before=1, after=0)
+        r.check("borrar por puntos de código", st.get("text") == "Hola, ¿qué tal? ñandú", repr(st.get("text")))
+        st = ime("arabe", "commit", " مرحبا")
+        r.check("árabe", st.get("text") == "Hola, ¿qué tal? ñandú مرحبا", repr(st.get("text")))
+        # Selección y reemplazo de lo seleccionado.
+        st = ime("seleccion", "select", start=0, end=4)
+        r.check("selección", st.get("sel") == [0, 4], str(st))
+        st = ime("reemplazo", "commit", "Ola")
+        want = "Ola, ¿qué tal? ñandú مرحبا"
+        r.check("reemplazar lo seleccionado", st.get("text") == want and st.get("sel") == [3, 3], str(st))
+        s = shown_text(want, "escrito")
+        r.check("la app tiene el texto escrito", field(s).get("text") == want, str(field(s)))
+
+        # Intro de un teclado físico en un campo de varias líneas: salto de línea.
+        ime("fin", "select", start=len(want), end=len(want))
+        st = ime("intro", "key", code=66)
+        r.check("Intro añade una línea", st.get("text") == want + "\n", repr(st.get("text")))
+        st = ime("segunda", "commit", "segunda línea")
+        want2 = want + "\nsegunda línea"
+        s = shown_text(want2, "dos-lineas")
+        r.check("el campo crece a dos líneas", field(s).get("box_dp", [0, 0, 0, 0])[3] >= 80, str(field(s).get("box_dp")))
+
+        d.rotate(1)
+        time.sleep(2.5)
+        s = shown_text(want2, "horizontal")
+        r.check("rotación conserva el borrador", field(s).get("text") == want2)
+        d.rotate(0)
+        time.sleep(2.5)
+        shown_text(want2, "vertical")
+        d.tap(*r.center(r.snapshots["vertical"], "draft"))
+        wait_for(lambda: d.ime("state").get("shown"), timeout=6)
+
+        # Tecla Enviar del teclado: el mensaje sale, el campo se vacía y el
+        # teclado empieza de nuevo sobre el texto vacío.
+        before = d.ime("state")
+        st = ime("enviar", "action")
+        r.check("Enviar desde el teclado", st.get("ok") is True and st.get("text") == "", str(st))
+        r.check("el teclado vuelve a empezar", st.get("restarts", 0) > before.get("restarts", 0),
+                f"{before.get('restarts')} → {st.get('restarts')}")
+        s = wait_for(lambda: (lambda t: t if "msg-0" in t else None)(r.snap("enviado")))
+        r.check("mensaje en la lista", bool(s) and want2 in (s.get("msg-0", {}).get("text") or ""), str((s or {}).get("msg-0")))
+        r.check("Enviar deshabilitado tras enviar", (s or {}).get("send", {}).get("enabled") is False)
+        s = all_read("leido-0", 1)
+        r.check("recibos hasta «Leído»", state_of(s, 0) == "Leído", str(state_of(s, 0)))
+
+        # Botón (toque) y botón por accesibilidad: recibos duplicados (id 1) y
+        # fuera de orden (id 2) terminan igual.
+        ime("segundo", "commit", "Segundo")
+        s = shown_text("Segundo", "segundo")
+        d.tap(*r.center(s, "send"))
+        ime("tercero", "commit", "Tercero")
+        shown_text("Tercero", "tercero")
+        r.check("ACTION_CLICK en Enviar", d.a11y_click("send"))
+        s = all_read("leidos", 3)
+        r.check("recibo duplicado y desordenado terminan en «Leído»",
+                [state_of(s, i) for i in range(3)] == ["Leído"] * 3, str([state_of(s, i) for i in range(3)]))
+
+        # Muerte del proceso: el borrador vuelve, los mensajes también, sin duplicados.
+        ime("borrador", "commit", "borrador")
+        shown_text("borrador", "borrador")
+        d.sh("input keyevent KEYCODE_HOME")
+        time.sleep(1.5)
+        r.check("proceso muerto en segundo plano", d.kill_background(v.package))
+        d.start(v)
+        d.wait_idle(2.0)
+        s = shown_text("borrador", "recuperado")
+        r.check("borrador recuperado", field(s).get("text") == "borrador", str(field(s)))
+        r.check("tres mensajes, sin duplicados", [k for k in s if k.startswith("msg-")] == ["msg-0", "msg-1", "msg-2"],
+                str(sorted(k for k in s if k.startswith("msg-"))))
+
+        # Recibos que vencen con el proceso muerto llegan al volver, una vez.
+        d.tap(*r.center(s, "draft"))
+        wait_for(lambda: d.ime("state").get("shown"), timeout=6)
+        ime("cuarto-borrar", "select", start=0, end=len("borrador"))
+        ime("cuarto", "commit", "Cuarto")
+        shown_text("Cuarto", "cuarto")
+        ime("cuarto-enviar", "action")
+        d.sh("input keyevent KEYCODE_HOME")
+        r.check("muerto con recibos pendientes", d.kill_background(v.package))
+        time.sleep(2.5)
+        d.start(v)
+        d.wait_idle(1.5)
+        s = all_read("leidos-tras-muerte", 4)
+        r.check("recibos vencidos aplicados al volver", state_of(s, 3) == "Leído", str(state_of(s, 3)))
+        r.check("cuatro mensajes", sorted(k for k in s if k.startswith("msg-")) == [f"msg-{i}" for i in range(4)])
+
+        # Accesibilidad: escribir con ACTION_SET_TEXT y enviar con un clic.
+        r.check("ACTION_SET_TEXT", d.a11y_action("draft", "setText", "Por accesibilidad"))
+        s = shown_text("Por accesibilidad", "accesibilidad")
+        r.check("la app recibe el texto puesto por accesibilidad", s.get("send", {}).get("enabled") is True)
+        r.check("ACTION_IME_ENTER envía", d.a11y_action("draft", "imeEnter"))
+        s = all_read("leidos-5", 5)
+        r.check("cinco mensajes leídos", state_of(s, 4) == "Leído", str(state_of(s, 4)))
+
+        # Cierre forzado: el borrador se pierde (como rememberSaveable); los
+        # mensajes quedan.
+        d.tap(*r.center(s, "draft"))
+        wait_for(lambda: d.ime("state").get("shown"), timeout=6)
+        ime("temporal", "commit", "temporal")
+        shown_text("temporal", "temporal")
+        d.sh(f"am force-stop {v.package}")
+        d.start(v)
+        d.wait_idle(1.5)
+        s = wait_for(lambda: (lambda t: t if "msg-4" in t else None)(r.snap("tras-cierre")))
+        s = s or r.snapshots["tras-cierre"]
+        r.check("cierre forzado: borrador vacío", field(s).get("text") in (None, "", "Mensaje"), str(field(s)))
+        r.check("cierre forzado: mensajes guardados", "msg-4" in s and state_of(s, 4) == "Leído")
+
+
+SCRIPTS = {"counter": counter_script, "appearance": appearance_script, "peers": peers_script, "chat": chat_script}
 
 
 def main() -> int:
@@ -500,6 +710,17 @@ def main() -> int:
                 for b in beh:
                     failures.append(("A/B", (f"{step}: {b}", False, "")))
         report["ab"] = diffs
+        ia, ib = runs["compose"].ime, runs["rust"].ime
+        if ia or ib:
+            report["ime"] = {"compose": ia, "rust": ib}
+            for step in ia:
+                if step.startswith("~"):
+                    continue
+                if step in ib and ia[step] != ib[step]:
+                    keys = [k for k in IME_KEYS if ia[step].get(k) != ib[step].get(k)]
+                    diffs.setdefault(step, {"behaviour": [], "geometry": []})["behaviour"].extend(
+                        f"teclado.{k}: A={ia[step].get(k)!r} B={ib[step].get(k)!r}" for k in keys)
+                    failures.extend(("A/B", (f"{step}: teclado.{k}", False, "")) for k in keys)
         fa, fb = runs["compose"].measures.get("fling_px"), runs["rust"].measures.get("fling_px")
         if fa and fb:
             ma, mb = sorted(fa)[len(fa) // 2], sorted(fb)[len(fb) // 2]

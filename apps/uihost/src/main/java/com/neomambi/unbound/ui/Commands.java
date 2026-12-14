@@ -39,6 +39,7 @@ public final class Commands {
     public static final int KIND_SWITCH = 12;
     public static final int KIND_RADIO = 14;
     public static final int KIND_SPACER = 13;
+    public static final int KIND_TEXT_FIELD = 15;
 
     /** Receptor de las órdenes decodificadas, en orden. */
     public interface Sink {
@@ -176,6 +177,9 @@ public final class Commands {
         public static final int LIVE_REGION = 12;
         public static final int TEST_TAG = 13;
         public static final int SELECTABLE_GROUP = 14;
+        public static final int HINT = 15;
+        public static final int KEYBOARD = 16;
+        public static final int IME_HANDLER = 17;
 
         private int mask;
         public String text;
@@ -197,6 +201,12 @@ public final class Commands {
         public boolean liveRegion;
         public String testTag;
         public boolean selectableGroup;
+        /** Texto de ayuda de un campo vacío ({@code placeholder}). */
+        public String hint;
+        /** Opciones del teclado; ver {@link Keyboard}. */
+        public int keyboard;
+        /** La app atiende la tecla de acción. */
+        public boolean imeHandler;
 
         public boolean has(int tag) {
             return (mask & (1 << tag)) != 0;
@@ -208,6 +218,39 @@ public final class Commands {
 
         void set(int tag) {
             mask |= 1 << tag;
+        }
+    }
+
+    /**
+     * Opciones del teclado empaquetadas como {@code KeyboardOptions::to_bits}:
+     * mayúsculas (bits 0-1, {@code KeyboardCapitalization}), autocorrección
+     * (bit 2), tipo de teclado (bits 3-6, códigos de {@code KeyboardType}),
+     * acción (bits 7-9, códigos de {@code ImeAction}) y una línea (bit 10).
+     */
+    public static final class Keyboard {
+        /** Lo de Compose por defecto: autocorrección, texto, acción por defecto. */
+        public static final int DEFAULT = 1 << 2 | 1 << 3 | 1 << 7;
+
+        private Keyboard() {}
+
+        public static int capitalization(int k) {
+            return k & 3;
+        }
+
+        public static boolean autoCorrect(int k) {
+            return (k & (1 << 2)) != 0;
+        }
+
+        public static int type(int k) {
+            return (k >>> 3) & 0xf;
+        }
+
+        public static int imeAction(int k) {
+            return (k >>> 7) & 7;
+        }
+
+        public static boolean singleLine(int k) {
+            return (k & (1 << 10)) != 0;
         }
     }
 
@@ -366,6 +409,14 @@ public final class Commands {
                     case Props.LIVE_REGION -> p.liveRegion = bool();
                     case Props.TEST_TAG -> p.testTag = optString();
                     case Props.SELECTABLE_GROUP -> p.selectableGroup = bool();
+                    case Props.HINT -> p.hint = optString();
+                    case Props.IME_HANDLER -> p.imeHandler = bool();
+                    case Props.KEYBOARD -> {
+                        p.keyboard = i32();
+                        if ((p.keyboard >>> 11) != 0 || Keyboard.type(p.keyboard) < 1 || Keyboard.type(p.keyboard) > 9) {
+                            throw new FormatException("teclado " + p.keyboard);
+                        }
+                    }
                     default -> throw new FormatException("propiedad " + tag);
                 }
                 p.set(tag);

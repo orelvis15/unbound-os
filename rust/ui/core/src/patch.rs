@@ -66,6 +66,9 @@ mod tag {
     pub const LIVE_REGION: u8 = 12;
     pub const TEST_TAG: u8 = 13;
     pub const SELECTABLE_GROUP: u8 = 14;
+    pub const HINT: u8 = 15;
+    pub const KEYBOARD: u8 = 16;
+    pub const IME_HANDLER: u8 = 17;
 }
 
 /// Codifica un lote.
@@ -204,6 +207,18 @@ fn put_props(w: &mut Vec<u8>, props: &[Prop]) {
             }
             Prop::SelectableGroup(b) => {
                 w.push(tag::SELECTABLE_GROUP);
+                w.push(u8::from(*b));
+            }
+            Prop::Hint(s) => {
+                w.push(tag::HINT);
+                put_opt_str(w, s);
+            }
+            Prop::Keyboard(k) => {
+                w.push(tag::KEYBOARD);
+                w.extend_from_slice(&k.to_bits().to_le_bytes());
+            }
+            Prop::ImeHandler(b) => {
+                w.push(tag::IME_HANDLER);
                 w.push(u8::from(*b));
             }
         }
@@ -351,6 +366,15 @@ impl<'a> Reader<'a> {
                 tag::LIVE_REGION => Prop::LiveRegion(self.bool()?),
                 tag::TEST_TAG => Prop::TestTag(self.opt_string()?),
                 tag::SELECTABLE_GROUP => Prop::SelectableGroup(self.bool()?),
+                tag::HINT => Prop::Hint(self.opt_string()?),
+                tag::IME_HANDLER => Prop::ImeHandler(self.bool()?),
+                tag::KEYBOARD => {
+                    let v = self.u32()?;
+                    Prop::Keyboard(
+                        crate::props::KeyboardOptions::from_bits(v)
+                            .ok_or(DecodeError("teclado"))?,
+                    )
+                }
                 _ => return Err(DecodeError("prop")),
             });
         }
@@ -398,6 +422,15 @@ pub(crate) mod tests {
                         Prop::TestTag(Some("add".into())),
                         Prop::Description(None),
                         Prop::MaxLines(2),
+                        Prop::Hint(Some("Escribe…".into())),
+                        Prop::Keyboard(crate::props::KeyboardOptions {
+                            capitalization: crate::props::Capitalization::Sentences,
+                            auto_correct: false,
+                            keyboard_type: crate::props::KeyboardType::Email,
+                            ime_action: crate::props::ImeAction::Send,
+                            single_line: true,
+                        }),
+                        Prop::ImeHandler(true),
                     ],
                 },
                 Patch::Order {

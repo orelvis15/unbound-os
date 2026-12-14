@@ -15,6 +15,7 @@ import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
+import android.view.WindowManager;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Button;
 import android.widget.Switch;
@@ -62,6 +63,8 @@ public final class UnboundHost implements Commands.Sink {
         int backgroundRole = -1;
         /** Contenedor de opciones de selección única. */
         boolean selectableGroup;
+        /** La app atiende la tecla de acción de este campo. */
+        boolean imeHandler;
 
         Node(long id, int kind, View view, NodeLayout container) {
             this.id = id;
@@ -206,6 +209,12 @@ public final class UnboundHost implements Commands.Sink {
             return;
         }
         View v = n.view;
+        if (v instanceof TextFieldView) {
+            // El texto lo cambia el teclado sin pasar por el anfitrión, y
+            // TextView no pide nueva medida con un tamaño fijo: sin esto,
+            // View.measure devolvería la medida en caché.
+            v.forceLayout();
+        }
         v.measure(spec(minW, maxW), spec(minH, maxH));
         measureOut[0] = clamp(v.getMeasuredWidth(), minW, maxW);
         measureOut[1] = clamp(v.getMeasuredHeight(), minH, maxH);
@@ -226,6 +235,9 @@ public final class UnboundHost implements Commands.Sink {
             return 0;
         }
         View v = n.view;
+        if (v instanceof TextFieldView) {
+            v.forceLayout();
+        }
         int unspecified = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED);
         if (which < 2) {
             v.measure(unspecified, spec(0, value));
@@ -408,6 +420,16 @@ public final class UnboundHost implements Commands.Sink {
 
     /** De borde a borde: la raíz se aparta de barras, recorte y teclado. */
     private void installInsets() {
+        // Sin modo declarado, el sistema elegiría desplazar la ventana
+        // (adjustPan) y el hueco del teclado se contaría dos veces. Como pide
+        // la guía de Compose para imePadding: adjustResize, que de borde a
+        // borde solo entrega los márgenes del teclado.
+        android.view.Window w = activity.getWindow();
+        if ((w.getAttributes().softInputMode & WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST)
+                == WindowManager.LayoutParams.SOFT_INPUT_ADJUST_UNSPECIFIED) {
+            w.setSoftInputMode((w.getAttributes().softInputMode & ~WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST)
+                    | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        }
         if (Build.VERSION.SDK_INT >= 30) {
             activity.getWindow().setDecorFitsSystemWindows(false);
             // El controlador de barras necesita la vista de decoración creada.
@@ -455,7 +477,10 @@ public final class UnboundHost implements Commands.Sink {
     /** Vuelve a aplicar el tema a un nodo ya creado. */
     private void restyle(Node n) {
         n.view.forceLayout();
-        if (n.view instanceof TextView tv) {
+        if (n.view instanceof TextFieldView tf) {
+            // Sin setText: perdería la composición del teclado.
+            tf.applyTheme(theme);
+        } else if (n.view instanceof TextView tv) {
             theme.text(tv, n.style);
             tv.setText(theme.styled(tv, n.text, n.style));
             if (n.kind == Commands.KIND_BUTTON) {
@@ -541,6 +566,7 @@ public final class UnboundHost implements Commands.Sink {
                 s.setMinHeight(theme.dp(48));
                 view = s;
             }
+            case Commands.KIND_TEXT_FIELD -> view = new TextFieldView(activity, theme);
             case Commands.KIND_RADIO -> {
                 android.widget.RadioButton r = new android.widget.RadioButton(activity);
                 theme.text(r, Theme.BODY);
@@ -769,6 +795,17 @@ public final class UnboundHost implements Commands.Sink {
                     }
                 }
             });
+            case Commands.KIND_TEXT_FIELD -> ((TextFieldView) n.view).setListener(new TextFieldView.Listener() {
+                @Override
+                public void textChanged(TextFieldView v, String text) {
+                    fieldChanged(n, v, text);
+                }
+
+                @Override
+                public boolean imeAction(TextFieldView v, int actionId) {
+                    return fieldAction(n, v, actionId);
+                }
+            });
             default -> {}
         }
         n.view.setAccessibilityDelegate(new View.AccessibilityDelegate() {
@@ -886,7 +923,11 @@ public final class UnboundHost implements Commands.Sink {
 
     private void apply(Node n, Commands.Props p) {
         View v = n.view;
-        TextView tv = v instanceof TextView t ? t : null;
+        if (v instanceof TextFieldView tf) {
+            applyField(n, tf, p);
+        }
+        // Un campo no pasa por el texto con estilo de las etiquetas.
+        TextView tv = v instanceof TextView t && !(v instanceof TextFieldView) ? t : null;
         boolean restyle = false;
         if (p.has(Commands.Props.TEXT)) {
             n.text = p.text;
@@ -997,6 +1038,71 @@ public final class UnboundHost implements Commands.Sink {
                     ? View.IMPORTANT_FOR_ACCESSIBILITY_YES
                     : View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
         }
+    }
+
+    private void applyField(Node n, TextFieldView tf, Commands.Props p) {
+        if (p.has(Commands.Props.TEXT)) {
+            n.text = p.text;
+            if (tf.isDispatching()) {
+                // La app cambió lo escrito mientras se le avisaba: se pone en
+                // el siguiente turno, como la recomposición de Compose.
+                main.post(() -> reconcileField(n, tf));
+            } else {
+                tf.setValue(p.text);
+            }
+        }
+        if (p.has(Commands.Props.HINT)) {
+            tf.setPlaceholder(p.hint);
+        }
+        if (p.has(Commands.Props.KEYBOARD)) {
+            tf.setKeyboard(p.keyboard);
+        }
+        if (p.has(Commands.Props.MAX_LINES)) {
+            tf.setMaxLinesValue(p.maxLines);
+        }
+        if (p.has(Commands.Props.IME_HANDLER)) {
+            n.imeHandler = p.imeHandler;
+        }
+    }
+
+    /** Lo mostrado vuelve a ser el valor de la app (componente controlado). */
+    private void reconcileField(Node n, TextFieldView tf) {
+        if (nodes.get(n.id) == n) {
+            tf.setValue(n.text);
+        }
+    }
+
+    /** La persona escribió: la app decide el valor. */
+    private void fieldChanged(Node n, TextFieldView tf, String text) {
+        if (handle == 0 || applying || text.equals(n.text)) {
+            return;
+        }
+        Trace.beginSection("unbound:text");
+        try {
+            run(NativeUi.textChanged(handle, n.id, TextFieldView.utf8(text)));
+        } finally {
+            Trace.endSection();
+        }
+        // Si la app no aceptó el cambio, no llega texto nuevo: se vuelve al suyo.
+        if (!text.equals(n.text)) {
+            main.post(() -> reconcileField(n, tf));
+        }
+    }
+
+    /**
+     * Tecla de acción, como {@code KeyboardActionRunner}: la de la app si es
+     * la acción configurada y la atiende; si no, la de {@code TextView}
+     * (Siguiente y Anterior mueven el foco, Hecho oculta el teclado), que es la
+     * acción por defecto de Compose.
+     */
+    private boolean fieldAction(Node n, TextFieldView tf, int actionId) {
+        int configured = Commands.Keyboard.imeAction(tf.keyboard());
+        boolean appAction = configured != 0 && configured != 1 && TextFieldView.imeActionOf(actionId) == configured;
+        if (!appAction || !n.imeHandler || handle == 0) {
+            return false;
+        }
+        event(n, NativeUi.EVENT_IME_ACTION, false);
+        return true;
     }
 
     private void applyBackground(Node n) {

@@ -18,7 +18,7 @@ el uso con personas expuestas.
 | Fuzzing del clasificador de paquetes | 60 s, 10,5 M entradas, sin fallos | `cargo +nightly fuzz run classify` |
 | Tor real desde el host (`tor_live`) | arranque 30 s; todos los sockets por `protect()`; con `protect=false` no arranca | `cargo test -- --ignored tor_live` |
 | Detector de fugas | 8/8 | `python3 -I tests/lab/test_leakcheck.py` |
-| Interfaz en Rust (Parte II): núcleo `unbound-ui`, motor de colocación contra Compose (3.183 casos del oráculo, 177 pruebas portadas de androidx), puente JNI, apps UI-1 y APP-1 a APP-3 (lista de 10 000 pares) | todas pasan; ver `docs/RUST-NATIVO.md` | `cd rust && cargo test -p unbound-ui -p unbound-ui-layout -p unbound-ui-android -p unbound-app-counter -p unbound-app-settings -p unbound-app-appearance -p unbound-app-peers` |
+| Interfaz en Rust (Parte II): núcleo `unbound-ui`, motor de colocación contra Compose (3.183 casos del oráculo, 177 pruebas portadas de androidx), puente JNI, apps UI-1 y APP-1 a APP-4 (lista de 10 000 pares, conversación con campo de texto) | todas pasan; ver `docs/RUST-NATIVO.md` | `cd rust && cargo test -p unbound-ui -p unbound-ui-layout -p unbound-ui-android -p unbound-app-counter -p unbound-app-settings -p unbound-app-appearance -p unbound-app-peers -p unbound-app-chat` |
 | Anfitrión Java de la interfaz, textos de estado y formato de estado compartidos con Rust | todas pasan | `cd apps && ./gradlew :uihost:testDebugUnitTest :common:testDebugUnitTest :ui-settings:testDebugUnitTest` |
 
 ## 2. Emulador (Android 15, `google_apis` arm64, Android Emulator 37.2, Mac Apple Silicon)

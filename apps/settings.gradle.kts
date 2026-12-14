@@ -27,6 +27,7 @@ include(":ui-counter")
 include(":ui-settings")
 include(":ui-appearance")
 include(":ui-peers")
+include(":ui-chat")
 // Aplicaciones del sistema.
 include(":tunnel")
 include(":settings")

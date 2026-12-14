@@ -77,6 +77,8 @@ pub enum Kind {
     Spacer = 13,
     /// Opción de un grupo de selección única (`RadioButton` + `selectable`).
     Radio = 14,
+    /// Campo de texto editable (`OutlinedTextField`).
+    TextField = 15,
 }
 
 impl Kind {
@@ -99,7 +101,128 @@ impl Kind {
             12 => Kind::Switch,
             13 => Kind::Spacer,
             14 => Kind::Radio,
+            15 => Kind::TextField,
             _ => return None,
+        })
+    }
+}
+
+/// Mayúsculas automáticas del teclado (`KeyboardCapitalization`).
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash, Default)]
+#[repr(u8)]
+pub enum Capitalization {
+    #[default]
+    None = 0,
+    Characters = 1,
+    Words = 2,
+    Sentences = 3,
+}
+
+/// Tipo de teclado (`KeyboardType`, con sus mismos códigos).
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash, Default)]
+#[repr(u8)]
+pub enum KeyboardType {
+    #[default]
+    Text = 1,
+    Ascii = 2,
+    Number = 3,
+    Phone = 4,
+    Uri = 5,
+    Email = 6,
+    Password = 7,
+    NumberPassword = 8,
+    Decimal = 9,
+}
+
+/// Acción de la tecla de acción del teclado (`ImeAction`, con sus mismos
+/// códigos).
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash, Default)]
+#[repr(u8)]
+pub enum ImeAction {
+    #[default]
+    Default = 1,
+    None = 0,
+    Go = 2,
+    Search = 3,
+    Send = 4,
+    Previous = 5,
+    Next = 6,
+    Done = 7,
+}
+
+/// Opciones del teclado de un campo de texto (`KeyboardOptions` más
+/// `singleLine`). Por defecto, como Compose: sin mayúsculas, con
+/// autocorrección, teclado de texto, acción por defecto y varias líneas.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+pub struct KeyboardOptions {
+    pub capitalization: Capitalization,
+    pub auto_correct: bool,
+    pub keyboard_type: KeyboardType,
+    pub ime_action: ImeAction,
+    pub single_line: bool,
+}
+
+impl Default for KeyboardOptions {
+    fn default() -> Self {
+        KeyboardOptions {
+            capitalization: Capitalization::None,
+            auto_correct: true,
+            keyboard_type: KeyboardType::Text,
+            ime_action: ImeAction::Default,
+            single_line: false,
+        }
+    }
+}
+
+impl KeyboardOptions {
+    /// Bits del formato de parches: mayúsculas (2), autocorrección (1), tipo
+    /// de teclado (4), acción (3) y una línea (1).
+    pub fn to_bits(self) -> u32 {
+        self.capitalization as u32
+            | (self.auto_correct as u32) << 2
+            | (self.keyboard_type as u32) << 3
+            | (self.ime_action as u32) << 7
+            | (self.single_line as u32) << 10
+    }
+
+    pub fn from_bits(v: u32) -> Option<KeyboardOptions> {
+        if v >> 11 != 0 {
+            return None;
+        }
+        let capitalization = match v & 3 {
+            0 => Capitalization::None,
+            1 => Capitalization::Characters,
+            2 => Capitalization::Words,
+            _ => Capitalization::Sentences,
+        };
+        let keyboard_type = match (v >> 3) & 0xf {
+            1 => KeyboardType::Text,
+            2 => KeyboardType::Ascii,
+            3 => KeyboardType::Number,
+            4 => KeyboardType::Phone,
+            5 => KeyboardType::Uri,
+            6 => KeyboardType::Email,
+            7 => KeyboardType::Password,
+            8 => KeyboardType::NumberPassword,
+            9 => KeyboardType::Decimal,
+            _ => return None,
+        };
+        let ime_action = match (v >> 7) & 7 {
+            0 => ImeAction::None,
+            1 => ImeAction::Default,
+            2 => ImeAction::Go,
+            3 => ImeAction::Search,
+            4 => ImeAction::Send,
+            5 => ImeAction::Previous,
+            6 => ImeAction::Next,
+            _ => ImeAction::Done,
+        };
+        Some(KeyboardOptions {
+            capitalization,
+            auto_correct: v & (1 << 2) != 0,
+            keyboard_type,
+            ime_action,
+            single_line: v & (1 << 10) != 0,
         })
     }
 }
@@ -415,6 +538,14 @@ pub struct Props {
     /// Grupo de opciones de selección única (`Modifier.selectableGroup()`):
     /// TalkBack anuncia la posición («1 de 3»).
     pub selectable_group: bool,
+    /// Texto de ayuda de un campo vacío (`placeholder`).
+    pub hint: Option<String>,
+    /// Teclado de un campo de texto.
+    pub keyboard: KeyboardOptions,
+    /// La app atiende la tecla de acción del teclado (`keyboardActions`); si
+    /// no, el anfitrión hace la acción por defecto de Compose (Siguiente y
+    /// Anterior mueven el foco, Hecho oculta el teclado).
+    pub ime_handler: bool,
 }
 
 impl Default for Props {
@@ -434,6 +565,9 @@ impl Default for Props {
             live_region: false,
             test_tag: None,
             selectable_group: false,
+            hint: None,
+            keyboard: KeyboardOptions::default(),
+            ime_handler: false,
         }
     }
 }
@@ -455,6 +589,9 @@ pub enum Prop {
     LiveRegion(bool),
     TestTag(Option<String>),
     SelectableGroup(bool),
+    Hint(Option<String>),
+    Keyboard(KeyboardOptions),
+    ImeHandler(bool),
 }
 
 impl Props {
@@ -508,6 +645,15 @@ impl Props {
         if self.selectable_group != old.selectable_group {
             out.push(Prop::SelectableGroup(self.selectable_group));
         }
+        if self.hint != old.hint {
+            out.push(Prop::Hint(self.hint.clone()));
+        }
+        if self.keyboard != old.keyboard {
+            out.push(Prop::Keyboard(self.keyboard));
+        }
+        if self.ime_handler != old.ime_handler {
+            out.push(Prop::ImeHandler(self.ime_handler));
+        }
         out
     }
 }
@@ -536,6 +682,33 @@ mod tests {
     }
 
     #[test]
+    fn keyboard_options_round_trip() {
+        let all = [
+            KeyboardOptions::default(),
+            KeyboardOptions {
+                capitalization: Capitalization::Sentences,
+                auto_correct: false,
+                keyboard_type: KeyboardType::Email,
+                ime_action: ImeAction::Send,
+                single_line: true,
+            },
+            KeyboardOptions {
+                capitalization: Capitalization::Words,
+                auto_correct: true,
+                keyboard_type: KeyboardType::Decimal,
+                ime_action: ImeAction::None,
+                single_line: false,
+            },
+        ];
+        for k in all {
+            assert_eq!(KeyboardOptions::from_bits(k.to_bits()), Some(k));
+        }
+        // Tipo 0 (sin especificar) y bits de más no son válidos.
+        assert_eq!(KeyboardOptions::from_bits(0), None);
+        assert_eq!(KeyboardOptions::from_bits(1 << 11 | 1 << 3), None);
+    }
+
+    #[test]
     fn kind_codes_round_trip() {
         for k in [
             Kind::Column,
@@ -547,6 +720,7 @@ mod tests {
             Kind::Switch,
             Kind::Spacer,
             Kind::Radio,
+            Kind::TextField,
         ] {
             assert_eq!(Kind::from_u8(k as u8), Some(k));
         }

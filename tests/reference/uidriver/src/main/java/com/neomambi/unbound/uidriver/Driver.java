@@ -88,6 +88,9 @@ public final class Driver extends Instrumentation {
                         case "clearFocus" -> AccessibilityNodeInfo.ACTION_CLEAR_ACCESSIBILITY_FOCUS;
                         case "scrollForward" -> AccessibilityNodeInfo.ACTION_SCROLL_FORWARD;
                         case "scrollBackward" -> AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD;
+                        case "setText" -> AccessibilityNodeInfo.ACTION_SET_TEXT;
+                        case "imeEnter" -> Build.VERSION.SDK_INT >= 30
+                                ? AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.getId() : 0;
                         default -> 0;
                     };
                     AccessibilityNodeInfo n = find(root, res);
@@ -95,7 +98,15 @@ public final class Driver extends Instrumentation {
                         code = Activity.RESULT_CANCELED;
                         out.putString("error", n == null ? "no existe " + res : "acción desconocida " + name);
                     } else {
-                        boolean ok = n.performAction(id);
+                        Bundle actionArgs = null;
+                        if (id == AccessibilityNodeInfo.ACTION_SET_TEXT) {
+                            // Texto en base64 para que sobreviva a la línea de órdenes.
+                            actionArgs = new Bundle();
+                            actionArgs.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,
+                                    new String(android.util.Base64.decode(args.getString("b64", ""),
+                                            android.util.Base64.DEFAULT), java.nio.charset.StandardCharsets.UTF_8));
+                        }
+                        boolean ok = actionArgs == null ? n.performAction(id) : n.performAction(id, actionArgs);
                         out.putString("done", Boolean.toString(ok));
                         try {
                             ua.waitForIdle(200, 5000);
@@ -211,6 +222,9 @@ public final class Driver extends Instrumentation {
         boolean click = false;
         boolean forward = false;
         boolean backward = false;
+        boolean setText = false;
+        boolean setSelection = false;
+        boolean imeEnter = false;
         for (AccessibilityNodeInfo.AccessibilityAction a : n.getActionList()) {
             int id = a.getId();
             if (id == AccessibilityNodeInfo.ACTION_CLICK) {
@@ -219,7 +233,29 @@ public final class Driver extends Instrumentation {
                 forward = true;
             } else if (id == AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) {
                 backward = true;
+            } else if (id == AccessibilityNodeInfo.ACTION_SET_TEXT) {
+                setText = true;
+            } else if (id == AccessibilityNodeInfo.ACTION_SET_SELECTION) {
+                setSelection = true;
+            } else if (Build.VERSION.SDK_INT >= 30
+                    && id == AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.getId()) {
+                imeEnter = true;
             }
+        }
+        if (n.isEditable()) {
+            // Lo propio de un campo de texto, como lo lee TalkBack.
+            field(sb, "editable", true);
+            field(sb, "hint", Build.VERSION.SDK_INT >= 26 ? str(n.getHintText()) : null);
+            field(sb, "showingHint", Build.VERSION.SDK_INT >= 26 && n.isShowingHintText());
+            field(sb, "multiLine", n.isMultiLine());
+            field(sb, "inputType", n.getInputType());
+            field(sb, "maxTextLength", n.getMaxTextLength());
+            field(sb, "sel", n.getTextSelectionStart() + "," + n.getTextSelectionEnd());
+            field(sb, "focused", n.isFocused());
+            field(sb, "stateDesc", Build.VERSION.SDK_INT >= 30 ? str(n.getStateDescription()) : null);
+            field(sb, "setText", setText);
+            field(sb, "setSelection", setSelection);
+            field(sb, "imeEnter", imeEnter);
         }
         field(sb, "actionClick", click);
         field(sb, "scrollable", n.isScrollable());

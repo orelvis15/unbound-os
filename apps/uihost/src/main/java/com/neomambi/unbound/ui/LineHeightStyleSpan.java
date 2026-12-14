@@ -49,6 +49,16 @@ final class LineHeightStyleSpan implements LineHeightSpan.WithDensity {
         this.endIndex = endIndex;
     }
 
+    /**
+     * Para un texto editable: la primera y la última línea son las de donde
+     * esté el span en cada momento (cubre todo el texto). Como Compose crea
+     * spans nuevos en cada maquetación, el campo pone uno nuevo en cada
+     * cambio de texto y así las métricas se calculan de nuevo.
+     */
+    static LineHeightStyleSpan editable(float lineHeightPx) {
+        return new LineHeightStyleSpan(lineHeightPx, -1, -1);
+    }
+
     @Override
     public void chooseHeight(CharSequence text, int start, int end, int spanstartv, int lineHeight,
             Paint.FontMetricsInt fm) {
@@ -62,8 +72,14 @@ final class LineHeightStyleSpan implements LineHeightSpan.WithDensity {
         if (currentHeight <= 0) {
             return;
         }
-        boolean isFirstLine = start == startIndex;
-        boolean isLastLine = end == endIndex;
+        int first = startIndex;
+        int last = endIndex;
+        if (first < 0 && text instanceof android.text.Spanned s) {
+            first = s.getSpanStart(this);
+            last = s.getSpanEnd(this);
+        }
+        boolean isFirstLine = start == first;
+        boolean isLastLine = end == last;
         if (firstAscent == Integer.MIN_VALUE) {
             calculateTargetMetrics(fm);
         }

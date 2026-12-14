@@ -246,9 +246,29 @@ pub fn event<'local>(
         let kind = match kind {
             1 => EventKind::Click,
             2 => EventKind::Toggle(value),
+            3 => EventKind::ImeAction,
             _ => return Ok(JByteArray::default()),
         };
         with_window(env, handle, |w| w.event(target as u64, kind))
+    })
+    .resolve::<LogErrorAndDefault>()
+}
+
+/// Texto nuevo de un campo, en UTF-8 (el anfitrión lo convierte desde
+/// UTF-16; un sustituto suelto llega como U+FFFD).
+pub fn text_changed<'local>(
+    mut env: EnvUnowned<'local>,
+    handle: jlong,
+    target: jlong,
+    text: JByteArray<'local>,
+) -> JByteArray<'local> {
+    env.with_env(|env| {
+        let Some(text) = read_bytes(env, &text).and_then(|b| String::from_utf8(b).ok()) else {
+            return Ok(JByteArray::default());
+        };
+        with_window(env, handle, |w| {
+            w.event(target as u64, EventKind::TextChanged(text))
+        })
     })
     .resolve::<LogErrorAndDefault>()
 }
@@ -453,6 +473,17 @@ macro_rules! export_app {
             handle: $crate::jni::sys::jlong,
         ) -> $crate::jni::objects::JByteArray<'local> {
             $crate::glue::take(env, handle)
+        }
+
+        #[unsafe(no_mangle)]
+        pub extern "system" fn Java_com_neomambi_unbound_ui_NativeUi_textChanged<'local>(
+            env: $crate::jni::EnvUnowned<'local>,
+            _class: $crate::jni::objects::JClass<'local>,
+            handle: $crate::jni::sys::jlong,
+            target: $crate::jni::sys::jlong,
+            text: $crate::jni::objects::JByteArray<'local>,
+        ) -> $crate::jni::objects::JByteArray<'local> {
+            $crate::glue::text_changed(env, handle, target, text)
         }
 
         #[unsafe(no_mangle)]

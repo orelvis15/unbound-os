@@ -20,6 +20,8 @@ pub enum Role {
     None,
     /// Lista con desplazamiento (`LazyColumn`).
     List,
+    /// Campo de texto editable.
+    TextField,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -59,6 +61,7 @@ impl<M: Clone + 'static> Tree<M> {
             Kind::Radio => Role::RadioButton,
             Kind::Spacer => Role::None,
             Kind::LazyColumn => Role::List,
+            Kind::TextField => Role::TextField,
         };
         SemanticsNode {
             id,
