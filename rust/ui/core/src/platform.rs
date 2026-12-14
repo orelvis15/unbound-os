@@ -130,6 +130,61 @@ impl Document {
     }
 }
 
+/// Abre una pantalla para recibir su resultado, como
+/// `rememberLauncherForActivityResult(StartActivityForResult())`. La app no
+/// da el `Intent`: elige por nombre uno de los que declara su actividad
+/// (`UnboundActivity.launchers()`), así no puede abrir cualquier pantalla.
+/// Argumentos de [`launch`]. Responde `Ok` vacío si se abrió y
+/// `Unavailable` si el nombre no está declarado o nadie lo atiende.
+///
+/// El resultado llega por [`ACTIVITY_RESULT`], aunque la actividad se
+/// recree o el proceso muera mientras la otra pantalla está delante
+/// (`ActivityResults.java`).
+pub const LAUNCH: &str = "unbound.activity.launch";
+/// Fuente con el resultado de cada [`LAUNCH`]; lo decodifica
+/// [`ActivityResult::decode`].
+pub const ACTIVITY_RESULT: &str = "unbound.activity.result";
+
+/// Argumentos de [`LAUNCH`]: `1 nombre:utf8`.
+pub fn launch(name: &str) -> Vec<u8> {
+    let mut v = Vec::with_capacity(1 + name.len());
+    v.push(1);
+    v.extend_from_slice(name.as_bytes());
+    v
+}
+
+/// `Activity.RESULT_OK`.
+pub const RESULT_OK: i32 = -1;
+/// `Activity.RESULT_CANCELED`.
+pub const RESULT_CANCELED: i32 = 0;
+
+/// Resultado de una pantalla abierta con [`LAUNCH`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ActivityResult {
+    /// Nombre con que se abrió.
+    pub name: String,
+    /// `resultCode` de `onActivityResult` ([`RESULT_OK`], [`RESULT_CANCELED`]…).
+    pub code: i32,
+}
+
+impl ActivityResult {
+    /// `1 código:i32 nombre:utf8`.
+    pub fn decode(b: &[u8]) -> Option<ActivityResult> {
+        let (&[1, a, c, d, e], name) = b.split_first_chunk::<5>()? else {
+            return None;
+        };
+        Some(ActivityResult {
+            name: std::str::from_utf8(name).ok()?.to_string(),
+            code: i32::from_le_bytes([a, c, d, e]),
+        })
+    }
+
+    /// La pantalla terminó con `RESULT_OK`.
+    pub fn ok(&self) -> bool {
+        self.code == RESULT_OK
+    }
+}
+
 /// Pide permisos de ejecución, como
 /// `rememberLauncherForActivityResult(RequestMultiplePermissions())`.
 /// Argumentos de [`request_permissions`]. Responde `Ok([1, 0])` si ya estaban
@@ -375,6 +430,28 @@ mod tests {
     }
 
     /// Mismos bytes que `BuiltinActions.clipboardText`.
+    #[test]
+    fn launch_layout_matches_activity_results() {
+        // ActivityResultsTest.launchArgumentsAreVersionAndName
+        assert_eq!(launch("consent"), b"\x01consent");
+        // ActivityResultsTest.resultIsCodeThenName
+        let r = ActivityResult::decode(&[1, 0xff, 0xff, 0xff, 0xff, b'v', b'p', b'n']).unwrap();
+        assert_eq!(
+            r,
+            ActivityResult {
+                name: "vpn".into(),
+                code: RESULT_OK
+            }
+        );
+        assert!(r.ok());
+        let r = ActivityResult::decode(&[1, 0, 0, 0, 0, b'v']).unwrap();
+        assert_eq!(r.code, RESULT_CANCELED);
+        assert!(!r.ok());
+        assert_eq!(ActivityResult::decode(&[2, 0, 0, 0, 0, b'v']), None);
+        assert_eq!(ActivityResult::decode(&[1, 0, 0, 0]), None);
+        assert_eq!(ActivityResult::decode(&[1, 0, 0, 0, 0, 0xff]), None);
+    }
+
     #[test]
     fn clipboard_text_layout_matches_builtin_actions() {
         assert_eq!(clipboard_text("\x01ñ".as_bytes()), Some("ñ".to_string()));

@@ -31,7 +31,10 @@ public class UnboundActivity extends Activity {
         System.loadLibrary(libraryName());
         byte[] state = saved != null ? saved.getByteArray(STATE_KEY) : null;
         Documents.restore(saved);
-        host = new UnboundHost(this, state, sources(), actions(), images());
+        ActivityResults.restore(saved);
+        Map<String, PlatformAction> acts = new java.util.HashMap<>(actions());
+        acts.putIfAbsent(ActivityResults.LAUNCH, ActivityResults.launchAction(launchers()));
+        host = new UnboundHost(this, state, sources(), acts, images());
         setContentView(host.rootView());
     }
 
@@ -45,6 +48,15 @@ public class UnboundActivity extends Activity {
      * genéricas ({@code unbound.toast}, {@code unbound.clipboard.copy}).
      */
     protected Map<String, PlatformAction> actions() {
+        return Map.of();
+    }
+
+    /**
+     * Pantallas que la app puede abrir por nombre para recibir su resultado
+     * ({@code unbound.activity.launch}, ver {@link ActivityResults}). Solo
+     * estas: la biblioteca nativa no construye {@code Intent}.
+     */
+    protected Map<String, java.util.function.Function<Activity, android.content.Intent>> launchers() {
         return Map.of();
     }
 
@@ -68,7 +80,8 @@ public class UnboundActivity extends Activity {
     @Override
     @SuppressWarnings("deprecation")
     protected void onActivityResult(int requestCode, int resultCode, android.content.Intent data) {
-        if (!Documents.onActivityResult(this, requestCode, resultCode, data)) {
+        if (!Documents.onActivityResult(this, requestCode, resultCode, data)
+                && !ActivityResults.onActivityResult(requestCode, resultCode)) {
             super.onActivityResult(requestCode, resultCode, data);
         }
     }
@@ -125,6 +138,7 @@ public class UnboundActivity extends Activity {
     protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
         Documents.save(out);
+        ActivityResults.save(out);
         byte[] state = host != null ? host.save() : null;
         if (state != null) {
             out.putByteArray(STATE_KEY, state);

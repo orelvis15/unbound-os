@@ -149,6 +149,7 @@ public final class UnboundHost implements Commands.Sink {
         java.util.HashMap<String, PlatformSource> all = new java.util.HashMap<>(sources);
         all.put(NewIntents.SOURCE, newIntents);
         all.put(Documents.SOURCE, Documents.INSTANCE);
+        all.put(ActivityResults.SOURCE, ActivityResults.INSTANCE);
         all.put(Permissions.SOURCE, Permissions.INSTANCE);
         all.put(Formats.SOURCE, new Formats());
         this.sources = all;
