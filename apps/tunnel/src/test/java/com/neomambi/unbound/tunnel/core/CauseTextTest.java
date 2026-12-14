@@ -26,4 +26,17 @@ public class CauseTextTest {
         assertEquals("", TunnelStatus.describeCause(null));
         assertEquals("", TunnelStatus.describeCause(""));
     }
+    @Test
+    public void lastFailureIsShownOnlyWhileNotConnected() {
+        String t = TunnelStatus.describeWithLastFailure(
+                TunnelStatus.STATE_CONNECTING, "bootstrap 0%", "bootstrap-timeout");
+        assertTrue(t, t.startsWith("Conectando con Tor"));
+        assertTrue(t, t.contains("\nÚltimo fallo: "));
+        assertTrue(t, t.endsWith("(bootstrap-timeout)"));
+        assertEquals(TunnelStatus.describeCause("verified"), TunnelStatus.describeWithLastFailure(
+                TunnelStatus.STATE_READY_TOR, "verified", "bootstrap-timeout"));
+        assertEquals("sin repetir la misma causa", TunnelStatus.describeCause("bootstrap-timeout"),
+                TunnelStatus.describeWithLastFailure(TunnelStatus.STATE_BLOCKED, "bootstrap-timeout", "bootstrap-timeout"));
+        assertEquals("sin red", TunnelStatus.describeWithLastFailure(TunnelStatus.STATE_BLOCKED, "sin red", ""));
+    }
 }

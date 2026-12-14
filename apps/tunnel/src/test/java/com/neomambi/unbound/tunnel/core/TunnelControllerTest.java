@@ -195,4 +195,34 @@ public class TunnelControllerTest {
             assertEquals(STATE_CONNECTING, c.state());
         }
     }
+    @Test
+    public void lastFailureSurvivesRetriesUntilReadyOrModeChange() {
+        c.start(MODE_TOR, true);
+        assertEquals("", c.lastFailure());
+        long g = c.generation();
+        c.onEngineState(g, STATE_BLOCKED, "bootstrap-timeout");
+        assertEquals("bootstrap-timeout", c.lastFailure());
+        assertEquals("bootstrap-timeout", c.cause());
+        c.onRetry();
+        assertEquals(STATE_CONNECTING, c.state());
+        assertEquals("el aviso sigue durante el reintento", "bootstrap-timeout", c.lastFailure());
+        c.onEngineState(c.generation(), STATE_CONNECTING, "bootstrap 10%");
+        assertEquals("bootstrap-timeout", c.lastFailure());
+        c.onEngineState(c.generation(), STATE_READY_TOR, "verified");
+        assertEquals("", c.lastFailure());
+
+        c.onEngineState(c.generation(), STATE_BLOCKED, "verify-timeout");
+        assertEquals("verify-timeout", c.lastFailure());
+        c.setMode(MODE_VPN);
+        assertEquals("un cambio de modo explícito limpia el aviso", "", c.lastFailure());
+    }
+
+    @Test
+    public void lateEventsDoNotTouchLastFailure() {
+        c.start(MODE_TOR, true);
+        long old = c.generation();
+        c.onNetworkChanged();
+        c.onEngineState(old, STATE_BLOCKED, "bootstrap-failed");
+        assertEquals("", c.lastFailure());
+    }
 }
