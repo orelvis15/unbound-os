@@ -29,6 +29,8 @@ import com.neomambi.unbound.meshcore.MeshConfig;
 import com.neomambi.unbound.meshcore.MeshException;
 import com.neomambi.unbound.meshcore.MeshListener;
 import com.neomambi.unbound.meshcore.MeshNode;
+import com.neomambi.unbound.meshcore.MeshNodeApi;
+import com.neomambi.unbound.meshcore.NativeMeshNode;
 import com.neomambi.unbound.meshcore.crypto.RandomSource;
 import com.neomambi.unbound.meshcore.store.FileStore;
 import com.neomambi.unbound.meshcore.transport.Transport;
@@ -59,7 +61,7 @@ public final class MeshService extends Service {
 
     private HandlerThread thread;
     private Handler handler;
-    private MeshNode node;
+    private MeshNodeApi node;
     private MessageLog log;
     private final List<Transport> transports = new ArrayList<>();
     private final RemoteCallbackList<IUnboundMeshListener> listeners = new RemoteCallbackList<>();
@@ -83,7 +85,7 @@ public final class MeshService extends Service {
         return instance;
     }
 
-    MeshNode node() {
+    MeshNodeApi node() {
         return node;
     }
 
@@ -106,8 +108,13 @@ public final class MeshService extends Service {
             if (nick != null) {
                 cfg.nickname(nick);
             }
-            node = new MeshNode(cfg, new FileStore(dir.toPath()), Clock.SYSTEM,
-                    RandomSource.secure());
+            // Protocolo en Rust (libunbound_mesh) o en Java, con la misma API y
+            // los mismos ficheros: -Punbound.nativeMesh=true.
+            FileStore store = new FileStore(dir.toPath());
+            node = BuildConfig.NATIVE_MESH && NativeMeshNode.isAvailable()
+                    ? new NativeMeshNode(cfg, store, Clock.SYSTEM, RandomSource.secure())
+                    : new MeshNode(cfg, store, Clock.SYSTEM, RandomSource.secure());
+            Log.i(TAG, "protocolo de malla " + (node instanceof NativeMeshNode ? "rust" : "java"));
             log = new MessageLog(new File(getNoBackupFilesDir(), "history"));
         } catch (IOException e) {
             Log.e(TAG, "no se pudo abrir el almacén de la malla");
@@ -157,6 +164,7 @@ public final class MeshService extends Service {
                 t.stop();
             }
             node.shutdown();
+            node.close();
         }
         listeners.kill();
         thread.quitSafely();
@@ -299,7 +307,7 @@ public final class MeshService extends Service {
         }
     }
 
-    private MeshNode requireNode() {
+    private MeshNodeApi requireNode() {
         if (node == null) {
             throw new IllegalStateException("STORAGE: almacén no disponible");
         }

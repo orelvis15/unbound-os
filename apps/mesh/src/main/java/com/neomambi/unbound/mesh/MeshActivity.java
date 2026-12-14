@@ -27,6 +27,7 @@ import android.widget.Toast;
 
 import com.neomambi.unbound.common.IUnboundMesh;
 import com.neomambi.unbound.meshcore.MeshNode;
+import com.neomambi.unbound.meshcore.MeshNodeApi;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -76,7 +77,7 @@ public final class MeshActivity extends Activity {
         findViewById(R.id.add_text).setOnClickListener(v -> pasteCard());
         findViewById(R.id.purge).setOnClickListener(v -> confirmPurge());
         discovery.setOnClickListener(v -> {
-            MeshNode n = node();
+            MeshNodeApi n = node();
             if (n != null) {
                 discoveryUntil = System.currentTimeMillis() + DISCOVERY_DURATION;
                 n.setDiscoveryEnabled(true, discoveryUntil);
@@ -84,7 +85,7 @@ public final class MeshActivity extends Activity {
             }
         });
         relay.setOnCheckedChangeListener((b, checked) -> {
-            MeshNode n = node();
+            MeshNodeApi n = node();
             if (n != null && !updating) {
                 n.allowRelay(checked, RELAY_QUOTA, System.currentTimeMillis() + RELAY_DURATION);
                 refresh();
@@ -115,7 +116,7 @@ public final class MeshActivity extends Activity {
         }
     };
 
-    private MeshNode node() {
+    private MeshNodeApi node() {
         MeshService s = MeshService.instance();
         return s == null ? null : s.node();
     }
@@ -158,7 +159,7 @@ public final class MeshActivity extends Activity {
     // ------------------------------------------------------------ estado
 
     private void refresh() {
-        MeshNode n = node();
+        MeshNodeApi n = node();
         if (n == null) {
             status.setText(R.string.service_unavailable);
             return;
@@ -242,7 +243,7 @@ public final class MeshActivity extends Activity {
     // ------------------------------------------------------------ tarjetas
 
     private void showQr() {
-        MeshNode n = node();
+        MeshNodeApi n = node();
         if (n == null) {
             return;
         }
@@ -260,7 +261,7 @@ public final class MeshActivity extends Activity {
     }
 
     private void copyCard() {
-        MeshNode n = node();
+        MeshNodeApi n = node();
         if (n == null) {
             return;
         }
@@ -354,7 +355,7 @@ public final class MeshActivity extends Activity {
     }
 
     private void add(String url, boolean asNew) {
-        MeshNode n = node();
+        MeshNodeApi n = node();
         if (n == null) {
             return;
         }
@@ -390,7 +391,7 @@ public final class MeshActivity extends Activity {
         }
     }
 
-    private static int contactCount(MeshNode n) {
+    private static int contactCount(MeshNodeApi n) {
         try {
             return new JSONArray(n.listContactsJson()).length();
         } catch (JSONException e) {
@@ -405,7 +406,7 @@ public final class MeshActivity extends Activity {
                 .setTitle(R.string.confirm_identity)
                 .setMessage(getString(R.string.confirm_identity_text, nick, group(newFingerprint)))
                 .setPositiveButton(R.string.confirm_identity, (d, w) -> {
-                    MeshNode n = node();
+                    MeshNodeApi n = node();
                     if (n != null) {
                         n.confirmIdentityChange(id);
                         refresh();
@@ -434,7 +435,7 @@ public final class MeshActivity extends Activity {
         new AlertDialog.Builder(this)
                 .setMessage(R.string.purge_confirm)
                 .setPositiveButton(R.string.yes, (d, w) -> {
-                    MeshNode n = node();
+                    MeshNodeApi n = node();
                     if (n != null) {
                         n.purgeQueue();
                         refresh();

@@ -16,6 +16,13 @@ android {
         targetSdk = 37
         versionCode = rootProject.extra["unboundVersionCode"] as Int
         versionName = rootProject.extra["unboundVersionName"] as String
+        // Protocolo de malla en Rust (rust/mesh, libunbound_mesh) en lugar de
+        // Java: -Punbound.nativeMesh=true. Java sigue por defecto hasta validarlo.
+        buildConfigField(
+            "boolean",
+            "NATIVE_MESH",
+            (project.findProperty("unbound.nativeMesh")?.toString() == "true").toString(),
+        )
     }
 
     buildFeatures {

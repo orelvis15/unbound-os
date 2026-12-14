@@ -19,6 +19,13 @@ android {
         targetSdk = 37
         versionCode = rootProject.extra["unboundVersionCode"] as Int
         versionName = rootProject.extra["unboundVersionName"] as String
+        // Lógica de control en Rust (libunboundnet) en lugar de Java:
+        // -Punbound.nativeCore=true. Java sigue por defecto hasta validar Rust.
+        buildConfigField(
+            "boolean",
+            "NATIVE_CORE",
+            (project.findProperty("unbound.nativeCore")?.toString() == "true").toString(),
+        )
         if (!abiSplits) {
             ndk {
                 abiFilters += unboundAbis

@@ -9,7 +9,7 @@ import android.os.Looper;
 import android.util.Log;
 
 import com.neomambi.unbound.meshcore.MeshException;
-import com.neomambi.unbound.meshcore.MeshNode;
+import com.neomambi.unbound.meshcore.MeshNodeApi;
 
 import java.nio.charset.StandardCharsets;
 
@@ -52,7 +52,7 @@ public final class LabMeshActivity extends Activity {
             Log.i(TAG, "error servicio no disponible");
             return;
         }
-        MeshNode node = svc.node();
+        MeshNodeApi node = svc.node();
         String cmd = String.valueOf(intent.getStringExtra("cmd"));
         try {
             switch (cmd) {

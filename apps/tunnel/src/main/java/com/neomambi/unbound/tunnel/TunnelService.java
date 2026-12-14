@@ -102,6 +102,7 @@ public final class TunnelService extends VpnService {
         handler = new Handler(thread.getLooper());
         // Java o Rust según Core.USE_NATIVE (mismo comportamiento).
         controller = Core.newController(env, random::nextDouble);
+        Log.i(TAG, "lógica de control " + (Core.nativeActive() ? "rust" : "java"));
         startForegroundCompat();
         handler.post(() -> {
             lockdown = Lockdown.apply(this) || systemLockdown();

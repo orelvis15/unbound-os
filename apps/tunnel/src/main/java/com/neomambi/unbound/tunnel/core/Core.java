@@ -19,8 +19,8 @@ import java.util.function.DoubleSupplier;
  */
 public final class Core {
 
-    /** Interruptor: false = Java, true = Rust (libunboundnet). */
-    public static final boolean USE_NATIVE = false;
+    /** Interruptor: false = Java, true = Rust (libunboundnet); {@code -Punbound.nativeCore=true}. */
+    public static final boolean USE_NATIVE = com.neomambi.unbound.tunnel.BuildConfig.NATIVE_CORE;
 
     private Core() {}
 
