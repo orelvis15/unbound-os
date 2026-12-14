@@ -4,6 +4,7 @@ import android.accessibilityservice.AccessibilityServiceInfo;
 import android.app.Activity;
 import android.app.Instrumentation;
 import android.app.UiAutomation;
+import android.content.Context;
 import android.graphics.Rect;
 import android.os.Build;
 import android.os.Bundle;
@@ -48,6 +49,55 @@ public final class Driver extends Instrumentation {
             // Compose dejaría de emitir eventos semánticos.
             UiAutomation ua = getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES);
             String cmd = args.getString("cmd", "dump");
+            if (cmd.equals("leak")) {
+                // R-05: enlaza el control del túnel (este driver va firmado
+                // como Unbound) y pasa el binder a la app intrusa, como una
+                // filtración. Mantiene el enlace unos segundos para que lo use.
+                Context c = getContext();
+                java.util.concurrent.atomic.AtomicReference<android.os.IBinder> got =
+                        new java.util.concurrent.atomic.AtomicReference<>();
+                java.util.concurrent.CountDownLatch connected = new java.util.concurrent.CountDownLatch(1);
+                android.content.ServiceConnection conn = new android.content.ServiceConnection() {
+                    @Override
+                    public void onServiceConnected(android.content.ComponentName n, android.os.IBinder b) {
+                        got.set(b);
+                        connected.countDown();
+                    }
+
+                    @Override
+                    public void onServiceDisconnected(android.content.ComponentName n) {}
+                };
+                android.content.Intent bind = new android.content.Intent("com.neomambi.unbound.action.BIND_TUNNEL")
+                        .setPackage("com.neomambi.unbound.tunnel");
+                String result;
+                try {
+                    if (!c.bindService(bind, conn, Context.BIND_AUTO_CREATE)) {
+                        result = "not-bound";
+                    } else if (!connected.await(8, java.util.concurrent.TimeUnit.SECONDS)) {
+                        result = "no-connection";
+                    } else {
+                        Bundle extras = new Bundle();
+                        extras.putBinder("binder", got.get());
+                        c.sendBroadcast(new android.content.Intent("com.neomambi.unbound.ref.intruder.BINDER")
+                                .setPackage(args.getString("to", "com.neomambi.unbound.ref.intruder"))
+                                .putExtras(extras));
+                        Thread.sleep(6000);
+                        result = "sent";
+                    }
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    result = "interrupted";
+                } finally {
+                    try {
+                        c.unbindService(conn);
+                    } catch (IllegalArgumentException ignored) {
+                        // no llegó a enlazar
+                    }
+                }
+                out.putString("leak", result);
+                finish(code, out);
+                return;
+            }
             if (cmd.equals("badged")) {
                 // getUserBadgedLabel de una etiqueta para un perfil: lo que
                 // Launcher3 pone como contentDescription (BaseIconCache).

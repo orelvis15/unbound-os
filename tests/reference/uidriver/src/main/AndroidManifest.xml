@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Solo para R-05 (orden leak): el driver va firmado con la clave de
+         laboratorio de Unbound y enlaza el control del túnel. -->
+    <uses-permission android:name="com.neomambi.unbound.permission.CONTROL" />
+    <queries>
+        <package android:name="com.neomambi.unbound.tunnel" />
+    </queries>
+
     <application android:label="Unbound UI driver" />
 
     <!-- am instrument -w -e cmd dump com.neomambi.unbound.uidriver/.Driver -->

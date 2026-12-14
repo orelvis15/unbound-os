@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- El mismo nombre que el permiso de firma de Unbound, como normal. -->
+    <permission
+        android:name="com.neomambi.unbound.permission.CONTROL"
+        android:protectionLevel="normal" />
+</manifest>

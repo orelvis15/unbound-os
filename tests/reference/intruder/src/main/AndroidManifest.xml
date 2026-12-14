@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- De firma en Unbound: a esta app no se le concede. -->
+    <uses-permission android:name="com.neomambi.unbound.permission.CONTROL" />
+
+    <queries>
+        <package android:name="com.neomambi.unbound.tunnel" />
+        <package android:name="com.neomambi.unbound.mesh" />
+    </queries>
+
+    <application android:label="Intrusa (R-05)" />
+
+    <!-- am instrument -w -e cmd bind -e target tunnel com.neomambi.unbound.ref.intruder/.Intruder -->
+    <instrumentation
+        android:name=".Intruder"
+        android:targetPackage="${applicationId}" />
+</manifest>
