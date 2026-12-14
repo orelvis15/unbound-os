@@ -20,10 +20,12 @@
             android:id="@+id/status_label"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:accessibilityLiveRegion="polite"
+            android:text="@string/status_unverified"
             android:textAppearance="@android:style/TextAppearance.DeviceDefault.Large"
             android:textStyle="bold" />
 
-        <TextView android:id="@+id/status_cause" android:layout_width="match_parent" android:layout_height="wrap_content" />
+        <TextView android:id="@+id/status_cause" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/status_waiting" />
         <TextView android:id="@+id/status_counters" android:layout_width="match_parent" android:layout_height="wrap_content" />
         <TextView android:id="@+id/status_isolation" android:layout_width="match_parent" android:layout_height="wrap_content" />
 

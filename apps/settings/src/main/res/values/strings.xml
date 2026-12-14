@@ -39,6 +39,8 @@
     <string name="import_invalid">Archivo no válido.</string>
     <string name="not_configured">Modo guardado, pero sin configuración VPN: el tráfico sigue bloqueado.</string>
     <string name="needs_consent">Hace falta autorizar la VPN de Unbound.</string>
+    <string name="status_unverified">Sin verificar</string>
+    <string name="status_waiting">Conectando con el servicio de túnel…</string>
     <string name="tunnel_missing">El servicio de túnel no está disponible.</string>
     <string name="mesh_title">Malla local</string>
     <string name="mesh_open">Abrir mensajes locales</string>

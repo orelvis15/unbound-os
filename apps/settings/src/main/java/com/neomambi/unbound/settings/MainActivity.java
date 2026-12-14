@@ -128,7 +128,26 @@ public final class MainActivity extends Activity implements TunnelClient.Callbac
 
     @Override
     public void onStatus(TunnelStatus status) {
-        ui.post(() -> render(status));
+        // TunnelClient ya entrega en el hilo principal y descarta lo atrasado.
+        render(status);
+    }
+
+    @Override
+    public void onLost() {
+        showUnverified();
+    }
+
+    /** Sin servicio: nada de lo mostrado está comprobado (Parte II §25). */
+    private void showUnverified() {
+        label.setText(R.string.status_unverified);
+        cause.setText(R.string.tunnel_missing);
+        counters.setVisibility(View.GONE);
+        isolation.setVisibility(View.GONE);
+        warning.setVisibility(View.GONE);
+        openVpnSettings.setVisibility(View.GONE);
+        updatingRadios = true;
+        modes.clearCheck();
+        updatingRadios = false;
     }
 
     private void pollStatus() {
@@ -139,12 +158,17 @@ public final class MainActivity extends Activity implements TunnelClient.Callbac
         try {
             render(s.getStatus());
         } catch (RemoteException e) {
-            label.setText(R.string.tunnel_missing);
+            showUnverified();
         }
     }
 
     private void render(TunnelStatus st) {
+        if (st == null) {
+            showUnverified();
+            return;
+        }
         label.setText(TunnelStatus.label(st.state));
+        counters.setVisibility(View.VISIBLE);
         cause.setText(TunnelStatus.describeWithLastFailure(st.state, st.cause, st.lastFailure));
         counters.setText(getString(R.string.status_counters,
                 Formatter.formatShortFileSize(this, st.bytesIn),
