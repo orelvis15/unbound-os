@@ -26,3 +26,4 @@ include(":appearance-compose")
 // Agente de pruebas por accesibilidad (UiAutomation), solo laboratorio.
 include(":uidriver")
 include(":uireader")
+include(":uiime")
