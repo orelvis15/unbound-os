@@ -195,6 +195,10 @@ dependencies = [
 [[package]]
 name = "unbound-app-settings"
 version = "0.1.0"
+dependencies = [
+ "unbound-ui",
+ "unbound-ui-android",
+]
 
 [[package]]
 name = "unbound-mesh"

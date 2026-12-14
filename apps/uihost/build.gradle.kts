@@ -11,6 +11,7 @@ android {
 
     defaultConfig {
         minSdk = rootProject.extra["unboundMinSdk"] as Int
+        consumerProguardFiles("consumer-rules.pro")
     }
 
     buildFeatures {

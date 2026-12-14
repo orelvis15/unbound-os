@@ -1,0 +1,110 @@
+{
+  "serial": "emulator-5570",
+  "checks": [
+    {
+      "check": "B recibe una instantánea del túnel",
+      "ok": true,
+      "detail": "{\"state\": \"Bloqueado\", \"cause\": \"sin consentimiento VPN\", \"counters\": \"Recibido 0 B · Enviado 0 B · Descartado 0 paquetes\", \"isolation\": null, \"warning\": \"El motor de red no está instalado: el tráfico permanece bloqueado.\", \"mode\": \"Bloquear todo\"}"
+    },
+    {
+      "check": "paridad state",
+      "ok": true,
+      "detail": "A='Bloqueado' B='Bloqueado'"
+    },
+    {
+      "check": "paridad cause",
+      "ok": true,
+      "detail": "A='sin consentimiento VPN' B='sin consentimiento VPN'"
+    },
+    {
+      "check": "paridad counters",
+      "ok": true,
+      "detail": "A='Recibido 0 B · Enviado 0 B · Descartado 0 paquetes' B='Recibido 0 B · Enviado 0 B · Descartado 0 paquetes'"
+    },
+    {
+      "check": "paridad isolation",
+      "ok": true,
+      "detail": "A=None B=None"
+    },
+    {
+      "check": "paridad warning",
+      "ok": true,
+      "detail": "A='El motor de red no está instalado: el tráfico permanece bloqueado.' B='El motor de red no está instalado: el tráfico permanece bloqueado.'"
+    },
+    {
+      "check": "paridad mode",
+      "ok": true,
+      "detail": "A='Bloquear todo' B='Bloquear todo'"
+    },
+    {
+      "check": "indicador como región viva polite",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "título como encabezado",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "el túnel corre",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "pérdida de la vinculación registrada",
+      "ok": true,
+      "detail": "[(1, 'conectada'), (1, 'perdida'), (1, 'perdida'), (2, 'conectada')]"
+    },
+    {
+      "check": "reconexión con época nueva",
+      "ok": true,
+      "detail": "[(1, 'conectada'), (1, 'perdida'), (1, 'perdida'), (2, 'conectada')]"
+    },
+    {
+      "check": "estado verificado de nuevo tras reconectar",
+      "ok": true,
+      "detail": "1.5 s"
+    },
+    {
+      "check": "«Sin verificar» al perder el servicio",
+      "ok": true,
+      "detail": "0.5 s"
+    },
+    {
+      "check": "causa: servicio no disponible",
+      "ok": true,
+      "detail": "'El servicio de túnel no está disponible.'"
+    },
+    {
+      "check": "sin cifras ni avisos no verificados",
+      "ok": true,
+      "detail": "{\"state\": \"Sin verificar\", \"cause\": \"El servicio de túnel no está disponible.\", \"counters\": null, \"isolation\": null, \"warning\": null, \"mode\": null}"
+    },
+    {
+      "check": "sigue «Sin verificar» (nada atrasado lo revierte)",
+      "ok": true,
+      "detail": "'Sin verificar'"
+    },
+    {
+      "check": "tras rotar vuelve a leer el servicio",
+      "ok": true,
+      "detail": "0.5 s"
+    },
+    {
+      "check": "proceso de B eliminado en segundo plano",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "tras recrear el proceso vuelve a leer el servicio",
+      "ok": true,
+      "detail": "0.7 s"
+    },
+    {
+      "check": "paridad tras todo el recorrido",
+      "ok": true,
+      "detail": "A={'state': 'Bloqueado', 'cause': 'sin consentimiento VPN', 'counters': 'Recibido 0 B · Enviado 0 B · Descartado 0 paquetes', 'isolation': None, 'warning': 'El motor de red no está instalado: el tráfico permanece bloqueado.', 'mode': 'Bloquear todo'} B={'state': 'Bloqueado', 'cause': 'sin consentimiento VPN', 'counters': 'Recibido 0 B · Enviado 0 B · Descartado 0 paquetes', 'isolation': None, 'warning': 'El motor de red no está instalado: el tráfico permanece bloqueado.', 'mode': 'Bloquear todo'}"
+    }
+  ]
+}

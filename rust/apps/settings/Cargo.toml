@@ -10,3 +10,5 @@ publish.workspace = true
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
+unbound-ui = { path = "../../ui/core" }
+unbound-ui-android = { path = "../../ui/android" }

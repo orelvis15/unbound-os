@@ -17,6 +17,9 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
+            // Laboratorio: firma de depuración para medir la versión release en
+            // el emulador (tests/perf). La ROM firma con sus propias claves.
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 

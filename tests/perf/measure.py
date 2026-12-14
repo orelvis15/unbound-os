@@ -11,8 +11,12 @@ Para cada variante (A = referencia oficial, B = unbound-ui en Rust):
 - fotogramas al tocar repetidamente (`dumpsys gfxinfo`: totales, con tirones,
   percentiles 50/90/95/99).
 
-Cada medida se repite N veces y se informa la mediana. Escribe un CSV y un
-resumen en Markdown en tests/perf/results/.
+Cada medida se repite N veces y se informa la mediana. Los arranques en frío
+se intercalan (A, B, A, B…) para que un cambio de carga del Mac afecte por
+igual a las dos variantes. Se anota la carga del Mac al empezar y al terminar:
+con más de 0,5 procesos listos por núcleo los tiempos no son comparables con
+otras tandas (la memoria y el tamaño sí). Escribe un CSV y un resumen en
+Markdown en tests/perf/results/.
 
 Uso:
     python3 tests/perf/measure.py --serial emulator-5570 [--runs 10] [--variants compose,rust]
@@ -23,6 +27,7 @@ from __future__ import annotations
 import argparse
 import csv
 import datetime as dt
+import os
 import re
 import statistics
 import sys
@@ -34,18 +39,40 @@ from device import REPO, VARIANTS, Device, Variant  # noqa: E402
 from semantics import tagged  # noqa: E402
 
 
-def cold_start(dev: Device, v: Variant, runs: int) -> list[int]:
-    times = []
-    for i in range(runs + 1):
-        dev.sh(f"am force-stop {v.package}")
-        time.sleep(0.8)
-        out = dev.sh(f"am start -W -S -n {v.activity}")
-        m = re.search(r"TotalTime: (\d+)", out)
-        if m and i > 0:  # la primera calienta cachés del sistema
-            times.append(int(m.group(1)))
-        time.sleep(1.2)
+def cold_start_once(dev: Device, v: Variant) -> int | None:
     dev.sh(f"am force-stop {v.package}")
+    time.sleep(0.8)
+    out = dev.sh(f"am start -W -S -n {v.activity}")
+    m = re.search(r"TotalTime: (\d+)", out)
+    time.sleep(1.2)
+    dev.sh(f"am force-stop {v.package}")
+    return int(m.group(1)) if m else None
+
+
+def cold_starts(dev: Device, variants: list[Variant], runs: int) -> list[list[int]]:
+    """Arranques intercalados; la primera vuelta solo calienta cachés del sistema."""
+    times: list[list[int]] = [[] for _ in variants]
+    for i in range(runs + 1):
+        order = list(enumerate(variants))
+        if i % 2:
+            order.reverse()
+        for k, v in order:
+            t = cold_start_once(dev, v)
+            if t is not None and i > 0:
+                times[k].append(t)
     return times
+
+
+def host_load() -> float:
+    """Procesos listos por núcleo en el Mac (media de 1 minuto)."""
+    return os.getloadavg()[0] / (os.cpu_count() or 1)
+
+
+def wait_idle(limit: float, max_wait: int) -> None:
+    deadline = time.time() + max_wait
+    while host_load() > limit and time.time() < deadline:
+        print(f"   esperando a que baje la carga del Mac ({host_load():.2f}/núcleo)…")
+        time.sleep(30)
 
 
 MEM_KEYS = {
@@ -73,12 +100,16 @@ def memory(dev: Device, v: Variant, runs: int) -> dict[str, list[int]]:
     return vals
 
 
-def frames(dev: Device, v: Variant, taps: int) -> dict[str, float]:
+# Control que se pulsa para medir fotogramas (las pantallas de solo lectura no tienen).
+TAP_TARGET = {"counter": "add"}
+
+
+def frames(dev: Device, v: Variant, taps: int, target: str) -> dict[str, float]:
     dev.sh(f"am force-stop {v.package}")
     dev.sh(f"am start -W -n {v.activity}")
     time.sleep(2.0)
     s = tagged(dev.dump(), dev.density())
-    x, y, w, h = s["add"]["box_dp"]
+    x, y, w, h = s[target]["box_dp"]
     den = dev.density()
     cx, cy = round((x + w / 2) * den), round((y + h / 2) * den)
     dev.sh(f"dumpsys gfxinfo {v.package} reset")
@@ -111,6 +142,8 @@ def main() -> int:
     ap.add_argument("--taps", type=int, default=30)
     ap.add_argument("--no-install", action="store_true")
     ap.add_argument("--out", type=Path, default=REPO / "tests/perf/results")
+    ap.add_argument("--wait-idle", type=int, default=0, metavar="S",
+                    help="esperar hasta S segundos a que el Mac baje de 0,5 de carga por núcleo")
     a = ap.parse_args()
 
     dev = Device(a.serial)
@@ -128,25 +161,32 @@ def main() -> int:
             "median": statistics.median(vals), "min": min(vals), "max": max(vals),
         })
 
-    for name in a.variants.split(","):
-        v = VARIANTS[a.app][name]
-        print(f"== {name}")
+    names = a.variants.split(",")
+    vs = [VARIANTS[a.app][n] for n in names]
+    if a.wait_idle:
+        wait_idle(0.5, a.wait_idle)
+    load_start = host_load()
+    for name, v in zip(names, vs):
         if not a.no_install:
             dev.install(v.apk)
         add(name, "apk_bytes", v.apk.stat().st_size, "B")
-        for mode in ("verify", "speed"):
+    for mode in ("verify", "speed"):
+        for v in vs:
             dev.sh(f"cmd package compile -m {mode} -f {v.package}")
-            t = cold_start(dev, v, a.runs)
-            print(f"   arranque en frío ({mode}): mediana {statistics.median(t)} ms {t}")
+        for name, t in zip(names, cold_starts(dev, vs, a.runs)):
+            print(f"== {name}: arranque en frío ({mode}): mediana {statistics.median(t)} ms {t}")
             add(name, f"cold_start_{mode}_ms", t, "ms")
+    for name, v in zip(names, vs):
         mem = memory(dev, v, max(3, a.runs // 2))
         for k, vals in mem.items():
             add(name, k, vals, "kB")
-        print(f"   PSS total: mediana {statistics.median(mem['pss_total_kb'])} kB")
-        fr = frames(dev, v, a.taps)
-        for k, val in fr.items():
-            add(name, k, val, "ms" if k.endswith("_ms") else "")
-        print(f"   fotogramas: {fr}")
+        print(f"== {name}: PSS total: mediana {statistics.median(mem['pss_total_kb'])} kB")
+        if a.app in TAP_TARGET:
+            fr = frames(dev, v, a.taps, TAP_TARGET[a.app])
+            for k, val in fr.items():
+                add(name, k, val, "ms" if k.endswith("_ms") else "")
+            print(f"== {name}: fotogramas: {fr}")
+    load_end = host_load()
 
     a.out.mkdir(parents=True, exist_ok=True)
     stamp = f"{dt.datetime.now():%Y%m%d-%H%M%S}"
@@ -155,7 +195,14 @@ def main() -> int:
         w = csv.DictWriter(f, fieldnames=["variant", "metric", "unit", "n", "median", "min", "max"])
         w.writeheader()
         w.writerows(rows)
+        w.writerow({"variant": "host", "metric": "load_per_cpu", "unit": "", "n": 2,
+                    "median": round((load_start + load_end) / 2, 2),
+                    "min": round(min(load_start, load_end), 2), "max": round(max(load_start, load_end), 2)})
+    busy = max(load_start, load_end) > 0.5
     md = [f"# Medidas {a.app} — {avd} (API {sdk}), {dt.date.today()}", "",
+          f"Carga del Mac: {load_start:.2f} → {load_end:.2f} procesos listos por núcleo."
+          + (" **Tiempos no comparables con otras tandas** (Mac cargado); memoria y tamaño sí."
+             if busy else ""), "",
           "| Métrica | " + " | ".join(a.variants.split(",")) + " |",
           "|---|" + "---|" * len(a.variants.split(","))]
     metrics = list(dict.fromkeys(r["metric"] for r in rows))

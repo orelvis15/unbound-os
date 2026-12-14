@@ -46,6 +46,25 @@ VARIANTS = {
             "UnboundUi",
         ),
     },
+    "status": {
+        # A: la pantalla de estado actual (Java, apps/settings): oráculo de
+        # comportamiento de APP-1.
+        "java": Variant(
+            "java",
+            "com.neomambi.unbound.settings",
+            "com.neomambi.unbound.settings/.MainActivity",
+            REPO / "apps/settings/build/outputs/apk/release/settings-release.apk",
+            "UnboundSettings",
+        ),
+        # B: rust/apps/settings sobre unbound-ui.
+        "rust": Variant(
+            "rust",
+            "com.neomambi.unbound.settingsui",
+            "com.neomambi.unbound.settingsui/com.neomambi.unbound.settings.ui.StatusActivity",
+            REPO / "apps/ui-settings/build/outputs/apk/release/ui-settings-release.apk",
+            "UnboundStatus",
+        ),
+    },
 }
 
 
