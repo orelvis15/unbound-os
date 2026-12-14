@@ -108,6 +108,15 @@ for abi in "${abis[@]}"; do
     out="$jni_libs/$abi/libunboundnet.so"
     exported="$("$toolchain/bin/llvm-readelf" --dyn-syms --wide "$out" | grep -c 'Java_com_neomambi_unbound_tunnel_engine_NativeEngine_' || true)"
     [[ "$exported" -ge 8 ]] || die "$abi: solo $exported símbolos JNI exportados"
+    # Lógica de control portada (NativeCore); las funciones de diagnóstico son
+    # solo para las pruebas en el anfitrión y no deben llegar a la APK.
+    syms="$("$toolchain/bin/llvm-readelf" --dyn-syms --wide "$out")"
+    core="$(grep -c 'Java_com_neomambi_unbound_tunnel_core_NativeCore_' <<<"$syms" || true)"
+    [[ "$core" -ge 19 ]] || die "$abi: solo $core símbolos NativeCore exportados"
+    if grep -q 'NativeDiagnostics_' <<<"$syms"; then
+        die "$abi: la biblioteca incluye las funciones de diagnóstico"
+    fi
+    exported=$((exported + core))
     if "$toolchain/bin/llvm-readelf" --program-headers --wide "$out" | awk '$1=="LOAD" && $NF!="0x4000" {bad=1} END {exit !bad}'; then
         die "$abi: algún segmento LOAD no está alineado a 16 KB"
     fi

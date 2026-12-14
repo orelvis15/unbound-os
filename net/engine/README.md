@@ -6,7 +6,9 @@ proceso) o por **WireGuard** (gotatun). Si no puede, **no los envía**: el
 modo por defecto, y el destino de cualquier error, es BLOCK.
 
 La política pura (rutas, estados, generaciones, espera exponencial,
-clasificación de paquetes) está en `../policy` (`unbound-policy`).
+clasificación de paquetes) está en `../policy` (`unbound-policy`). La
+biblioteca exporta además, en `NativeCore`, la lógica de control de
+`apps/tunnel` portada a Rust (abajo).
 
 ## Contrato JNI
 
@@ -116,8 +118,10 @@ BLOCK con `stale-generation` y no abre sockets.
 | `tun-error` | Error de lectura irrecuperable en el descriptor. |
 
 Tras un fallo el motor se queda en BLOCKED; los reintentos con espera
-exponencial los decide el servicio Java (`unbound_policy::Backoff` es la
-implementación de referencia).
+exponencial los decide el controlador del servicio. `unbound_policy::Backoff`
+calcula exactamente lo mismo que `core/Backoff.java` (misma fórmula, mismo
+redondeo, misma espera para el mismo número aleatorio): la Java es la que se
+distribuye y por eso es la referencia.
 
 ## Estadísticas (`stats`)
 
@@ -203,6 +207,40 @@ contador se elige por la clase del paquete, no por el motivo.
 - `fs-mistrust` desactivado: los directorios están en el almacenamiento
   privado de la app, que Android aísla por UID/SELinux, y sus comprobaciones
   fallan con la jerarquía de `/data`.
+
+## Lógica de control (`NativeCore`)
+
+Clase `com.neomambi.unbound.tunnel.core.NativeCore`, misma biblioteca
+(`src/jni_core.rs`, sin `unsafe`). Las clases Java `Native*` de
+`apps/tunnel/.../core/` la envuelven con la misma API que las Java; `Core`
+elige entre las dos (`Core.USE_NATIVE`, hoy `false`).
+
+| Método | Comportamiento |
+|---|---|
+| `long ctlNew()` / `void ctlFree(long)` | Crea o libera un `TunnelController` en el registro. |
+| `void ctlStart(long, Env, DoubleSupplier, int mode, boolean up)`, `ctlSetMode(…, int)` | `start`/`setMode`. |
+| `void ctlEvent(long, Env, DoubleSupplier, int ev)` | Red disponible/perdida/cambiada, revocación, reintento, motor muerto (`EV_*`). |
+| `void ctlEngineState(long, Env, DoubleSupplier, long gen, int state, String cause)` | `onEngineState`. |
+| `long ctlLong(long, int field)` / `String ctlText(long, int field)` | Lectura del estado (`F_*`). |
+| `long backoffDelay(int attempt, double r)` | Espera del intento `attempt` con el aleatorio `r`. |
+| `String engineConfigTor(…)`, `String engineConfigVpn(…)` | JSON del motor, idéntico al de `EngineConfig`. |
+| `String[] bundleVerify(byte[] raw, String[] ids, byte[][] keys, long now)` | Verificación de un paquete firmado; resultado codificado que `NativeConfigBundle` convierte en `ConfigBundle` o `BundleException`. |
+| `Object[] bundleParseTrustedKeys(String[])` | Pares id / clave DER de las entradas `id:base64` válidas (P-256); `null` si una entrada es nula (`NullPointerException` en Java). |
+| `int procNetFind(…)`, `int procNetLookup(String root, int proto, byte[] local, int lport, byte[] remote, int rport)`, `byte[] procNetAddress(String)`, `long procNetPort(String)` | Atribución por `/proc/net`. |
+| `String describeCause(String)`, `String describeWithLastFailure(int, String, String)` | Texto de estado de la notificación. |
+
+- Cada entrada pasa por la política de errores de `jni` y por
+  `catch_unwind`: un pánico o un error es una excepción Java, nunca un
+  aborto. Una excepción lanzada por el `Env` o la fuente aleatoria sigue su
+  camino hasta quien llamó, como en Java. Un argumento nulo es
+  `NullPointerException`.
+- El `Env` y la fuente aleatoria se pasan en cada llamada y se invocan en el
+  mismo hilo: no se guardan referencias globales ni `JNIEnv`. El cerrojo de
+  cada controlador es reentrante, así que el `Env` puede leer el estado
+  desde `onStateChanged`.
+- Con la feature `diagnostics` (solo para las pruebas en el anfitrión;
+  `build-android.sh` comprueba que no llegue a la APK) se exportan además
+  las primitivas de Java que el puerto reproduce (`NativeDiagnostics`).
 
 ## Pruebas
 

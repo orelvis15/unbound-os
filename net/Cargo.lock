@@ -5297,6 +5297,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
 
 [[package]]
+name = "unbound-config"
+version = "0.1.0"
+dependencies = [
+ "ring",
+ "unbound-policy",
+]
+
+[[package]]
 name = "unbound-net"
 version = "0.1.0"
 dependencies = [
@@ -5310,6 +5318,7 @@ dependencies = [
  "ipstack",
  "jni",
  "libc",
+ "parking_lot",
  "rustls",
  "serde",
  "serde_json",
@@ -5318,6 +5327,7 @@ dependencies = [
  "tokio-util",
  "tor-rtcompat",
  "tracing-subscriber",
+ "unbound-config",
  "unbound-policy",
  "zeroize",
 ]

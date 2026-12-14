@@ -18,6 +18,8 @@ import java.util.Arrays;
  * del núcleo (little-endian en todos los Android: ARM y x86) y puertos en
  * hexadecimal normal. Los sockets de doble pila aparecen en tcp6 con la
  * dirección IPv4 mapeada ({@code ::ffff:a.b.c.d}).
+ *
+ * <p>{@link NativeProcNetOwner} es la misma búsqueda en Rust (net/policy).
  */
 public final class ProcNetOwner {
 
@@ -28,7 +30,13 @@ public final class ProcNetOwner {
     /** UID dueño de la conexión, o -1 si no aparece o no se puede leer. */
     public static int lookup(int ipProtocol, InetAddress local, int localPort,
                              InetAddress remote, int remotePort) {
-        String base = ipProtocol == 6 ? "/proc/net/tcp" : ipProtocol == 17 ? "/proc/net/udp" : null;
+        return lookup("/", ipProtocol, local, localPort, remote, remotePort);
+    }
+
+    /** Igual que {@link #lookup(int, InetAddress, int, InetAddress, int)} bajo otra raíz (pruebas). */
+    static int lookup(String root, int ipProtocol, InetAddress local, int localPort,
+                      InetAddress remote, int remotePort) {
+        String base = ipProtocol == 6 ? root + "proc/net/tcp" : ipProtocol == 17 ? root + "proc/net/udp" : null;
         if (base == null) {
             return -1;
         }

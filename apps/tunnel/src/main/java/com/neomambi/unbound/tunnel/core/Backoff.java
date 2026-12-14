@@ -6,7 +6,7 @@ import java.util.function.DoubleSupplier;
  * Espera exponencial entre 1 y 60 segundos con variación aleatoria (§5).
  * La variación es de ±20 % y nunca baja de 1 s ni supera 60 s.
  */
-public final class Backoff {
+public final class Backoff implements RetryDelay {
 
     public static final long MIN_MILLIS = 1_000;
     public static final long MAX_MILLIS = 60_000;

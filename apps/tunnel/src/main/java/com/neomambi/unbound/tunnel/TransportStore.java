@@ -3,6 +3,7 @@ package com.neomambi.unbound.tunnel;
 import android.content.Context;
 
 import com.neomambi.unbound.tunnel.core.ConfigBundle;
+import com.neomambi.unbound.tunnel.core.Core;
 import com.neomambi.unbound.tunnel.engine.NativeEngine;
 
 import org.json.JSONObject;
@@ -29,14 +30,14 @@ final class TransportStore {
     }
 
     Map<String, PublicKey> trustedKeys() {
-        return ConfigBundle.parseTrustedKeys(
+        return Core.parseTrustedKeys(
                 context.getResources().getStringArray(R.array.catalog_trusted_keys));
     }
 
     /** Importa un paquete tras verificarlo. Devuelve el error o null si es válido. */
     ConfigBundle.Error importBundle(byte[] raw) {
         try {
-            ConfigBundle.verify(raw, trustedKeys(), System.currentTimeMillis() / 1000);
+            Core.verifyBundle(raw, trustedKeys(), System.currentTimeMillis() / 1000);
         } catch (ConfigBundle.BundleException e) {
             return e.error;
         }
@@ -50,7 +51,7 @@ final class TransportStore {
             return null;
         }
         try {
-            return ConfigBundle.verify(raw, trustedKeys(), System.currentTimeMillis() / 1000);
+            return Core.verifyBundle(raw, trustedKeys(), System.currentTimeMillis() / 1000);
         } catch (ConfigBundle.BundleException e) {
             return null;
         }

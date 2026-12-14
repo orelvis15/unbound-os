@@ -2,6 +2,7 @@ package com.neomambi.unbound.tunnel.core;
 
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
+import java.security.InvalidKeyException;
 import java.security.KeyFactory;
 import java.security.PublicKey;
 import java.security.Signature;
@@ -35,13 +36,26 @@ import org.json.JSONObject;
  * ECDSA P-256 porque está disponible en todas las versiones de Android
  * soportadas sin bibliotecas adicionales. Las claves de confianza vienen de
  * un recurso superponible por producto: las claves de laboratorio solo
- * existen en la variante debug.
+ * existen en la variante debug. Solo se confía en claves P-256 en la
+ * codificación canónica (SubjectPublicKeyInfo de 91 octetos, punto sin
+ * comprimir): cualquier otra curva o codificación se descarta al cargarla y
+ * se rechaza al verificar.
+ *
+ * <p>{@link NativeConfigBundle} es la misma verificación en Rust
+ * (net/config); esta clase es el oráculo con el que se compara.
  */
 public final class ConfigBundle {
 
     public static final String FORMAT = "unbound-bundle/1";
     /** Tamaño máximo aceptado antes de analizar nada. */
     public static final int MAX_BYTES = 64 * 1024;
+
+    /** Prefijo DER de una clave P-256 (SubjectPublicKeyInfo, punto sin comprimir). */
+    private static final byte[] P256_SPKI_PREFIX = {
+        0x30, 0x59, 0x30, 0x13, 0x06, 0x07, 0x2a, (byte) 0x86, 0x48, (byte) 0xce, 0x3d, 0x02, 0x01,
+        0x06, 0x08, 0x2a, (byte) 0x86, 0x48, (byte) 0xce, 0x3d, 0x03, 0x01, 0x07, 0x03, 0x42, 0x00, 0x04,
+    };
+    private static final int P256_SPKI_LEN = 91;
 
     public enum Error { INVALID, UNKNOWN_KEY, BAD_SIGNATURE, EXPIRED, NOT_YET_VALID }
 
@@ -67,6 +81,22 @@ public final class ConfigBundle {
         public final int persistentKeepalive;
         /** Solo laboratorio: clave privada incluida en el paquete. */
         public final String labPrivateKey;
+
+        /** Proveedor ya verificado (lo usa {@link NativeConfigBundle}). */
+        WireGuardProvider(String name, String endpoint, String publicKey, String presharedKey,
+                          List<String> addresses, List<String> dns, List<String> allowedIps,
+                          int mtu, int persistentKeepalive, String labPrivateKey) {
+            this.name = name;
+            this.endpoint = endpoint;
+            this.publicKey = publicKey;
+            this.presharedKey = presharedKey;
+            this.addresses = addresses;
+            this.dns = dns;
+            this.allowedIps = allowedIps;
+            this.mtu = mtu;
+            this.persistentKeepalive = persistentKeepalive;
+            this.labPrivateKey = labPrivateKey;
+        }
 
         WireGuardProvider(JSONObject o) throws JSONException, BundleException {
             name = o.optString("name", "vpn");
@@ -101,6 +131,18 @@ public final class ConfigBundle {
     public final boolean torUseBridges;
     /** Bytes originales, para guardarlos cifrados y volver a verificarlos. */
     public final byte[] raw;
+
+    /** Catálogo ya verificado (lo usa {@link NativeConfigBundle}). */
+    ConfigBundle(String keyId, long issuedAt, long expiresAt, List<WireGuardProvider> wireguard,
+                 List<String> torBridges, boolean torUseBridges, byte[] raw) {
+        this.keyId = keyId;
+        this.issuedAt = issuedAt;
+        this.expiresAt = expiresAt;
+        this.wireguard = wireguard;
+        this.torBridges = torBridges;
+        this.torUseBridges = torUseBridges;
+        this.raw = raw.clone();
+    }
 
     private ConfigBundle(String keyId, JSONObject payload, byte[] raw) throws JSONException, BundleException {
         this.keyId = keyId;
@@ -153,6 +195,9 @@ public final class ConfigBundle {
             }
             byte[] payloadBytes = Base64.getDecoder().decode(outer.getString("payload"));
             byte[] signature = Base64.getDecoder().decode(outer.getString("signature"));
+            if (!isP256(key.getEncoded())) {
+                throw new InvalidKeyException("solo se admiten claves P-256");
+            }
             Signature verifier = Signature.getInstance("SHA256withECDSA");
             verifier.initVerify(key);
             verifier.update((FORMAT + "\n").getBytes(StandardCharsets.UTF_8));
@@ -178,7 +223,7 @@ public final class ConfigBundle {
 
     /**
      * Carga claves de confianza con formato {@code "key_id:base64(SPKI DER)"}.
-     * Las entradas mal formadas se ignoran.
+     * Las entradas mal formadas o que no son claves P-256 canónicas se ignoran.
      */
     public static Map<String, PublicKey> parseTrustedKeys(String[] entries) {
         Map<String, PublicKey> keys = new HashMap<>();
@@ -192,6 +237,9 @@ public final class ConfigBundle {
             }
             try {
                 byte[] der = Base64.getDecoder().decode(entry.substring(sep + 1).trim());
+                if (!isP256(der)) {
+                    continue;
+                }
                 PublicKey key = KeyFactory.getInstance("EC").generatePublic(new X509EncodedKeySpec(der));
                 keys.put(entry.substring(0, sep).trim(), key);
             } catch (GeneralSecurityException | IllegalArgumentException ignored) {
@@ -199,6 +247,19 @@ public final class ConfigBundle {
             }
         }
         return keys;
+    }
+
+    /** Clave P-256 en la codificación canónica (no comprueba que el punto esté en la curva). */
+    static boolean isP256(byte[] spki) {
+        if (spki == null || spki.length != P256_SPKI_LEN) {
+            return false;
+        }
+        for (int i = 0; i < P256_SPKI_PREFIX.length; i++) {
+            if (spki[i] != P256_SPKI_PREFIX[i]) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static String requireKey(String b64) throws BundleException {

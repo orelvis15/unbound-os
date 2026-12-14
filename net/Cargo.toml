@@ -2,10 +2,11 @@
 #
 # - policy: decisiones de política puras, sin dependencias (también se compila
 #   con Soong dentro del árbol AOSP).
+# - config: paquetes de configuración firmados y JSON del motor (ring).
 # - engine: libunboundnet.so (JNI, WireGuard con gotatun, Tor con Arti).
 [workspace]
 resolver = "2"
-members = ["policy", "engine"]
+members = ["policy", "config", "engine"]
 # El objetivo de fuzzing usa nightly y cargo-fuzz; queda fuera del workspace.
 exclude = ["policy/fuzz"]
 

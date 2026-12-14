@@ -10,7 +10,9 @@
 //! - **TOR**: Arti en proceso; TCP por flujos Tor, DNS virtual con IP
 //!   ficticias y resolución remota; UDP, QUIC, STUN e ICMP descartados.
 //!
-//! La política pura vive en [`unbound_policy`]. Ver `net/README.md` y
+//! La política pura vive en [`unbound_policy`] y la configuración firmada en
+//! [`unbound_config`]; [`jni_core`] las expone a `apps/tunnel` (control del
+//! túnel en Rust con paridad exacta con Java). Ver `net/README.md` y
 //! `net/engine/README.md` (esquema de `configJson`).
 
 pub mod callbacks;
@@ -20,6 +22,9 @@ pub mod dns;
 pub mod engine;
 pub mod io;
 pub mod jni_api;
+pub mod jni_core;
+#[cfg(feature = "diagnostics")]
+pub mod jni_diag;
 pub mod keys;
 pub mod stats;
 pub mod tor;

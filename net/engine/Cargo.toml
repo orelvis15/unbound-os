@@ -15,12 +15,19 @@ crate-type = ["cdylib", "rlib"]
 
 [features]
 default = []
+# Funciones de diagnóstico para las pruebas de paridad en la JVM
+# (NativeDiagnostics, solo en src/test de apps/tunnel). No van en el APK.
+diagnostics = []
 
 [dependencies]
 unbound-policy = { path = "../policy" }
+unbound-config = { path = "../config" }
 
 # Frontera JNI.
 jni = "0.22.4"
+# Mutex reentrante del controlador del túnel (el Env de Java lee el estado
+# desde dentro de un evento, como con `synchronized`). Ya llega por Arti.
+parking_lot = "0.12"
 
 # Asincronía y E/S.
 tokio = { version = "1.54", features = ["rt-multi-thread", "net", "time", "sync", "macros", "io-util"] }

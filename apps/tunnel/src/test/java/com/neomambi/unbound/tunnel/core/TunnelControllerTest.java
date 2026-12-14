@@ -10,9 +10,27 @@ import java.util.List;
 
 import org.junit.Before;
 import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.junit.runners.Parameterized;
 
-/** Reglas de §5 y casos NET-02, NET-03, NET-05 y NET-08 sobre la máquina de estados. */
+/**
+ * Reglas de §5 y casos NET-02, NET-03, NET-05 y NET-08 sobre la máquina de
+ * estados, contra Java y contra Rust.
+ */
+@RunWith(Parameterized.class)
 public class TunnelControllerTest {
+
+    @Parameterized.Parameters(name = "{0}")
+    public static List<Object[]> impls() {
+        return Impl.both();
+    }
+
+    private final Impl impl;
+
+    public TunnelControllerTest(Impl impl) {
+        this.impl = impl;
+        impl.check();
+    }
 
     /** Doble del servicio que registra el orden de operaciones. */
     static final class FakeEnv implements Env {
@@ -54,12 +72,12 @@ public class TunnelControllerTest {
     }
 
     private FakeEnv env;
-    private TunnelController c;
+    private TunnelControl c;
 
     @Before
     public void setUp() {
         env = new FakeEnv();
-        c = new TunnelController(env, new Backoff(() -> 0.5));
+        c = impl.controller(env, () -> 0.5);
     }
 
     @Test
