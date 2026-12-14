@@ -51,6 +51,13 @@ use crate::units::{Density, LayoutDirection, Rect, Size, round_f32};
 /// coordinadores de cada nodo (modificadores de diseño + 1). Protege la pila;
 /// Compose no tiene límite explícito pero desborda la pila mucho antes que la
 /// JVM se queje de otra cosa.
+///
+/// Medida y consultas intrínsecas son recursivas. Con el árbol al límite
+/// (512 niveles) el pase necesita unos 384 KiB de pila compilado en release
+/// (≈ 0,75 KiB por nivel, contando las intrínsecas) y unos 2 MiB en debug
+/// (≈ 4 KiB por nivel). Un hilo de Rust nuevo trae 2 MiB y el hilo principal
+/// de Android 8 MiB; quien llame desde hilos con menos pila (p. ej. hilos JNI
+/// adjuntos, ~1 MiB) debe tenerlo en cuenta.
 pub const MAX_DEPTH: usize = 512;
 
 /// `AlignmentLine.Unspecified`.
