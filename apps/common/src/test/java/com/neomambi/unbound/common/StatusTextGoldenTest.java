@@ -22,7 +22,7 @@ public class StatusTextGoldenTest {
     static final String[] CAUSES = {
         "", "mode-block", "stale-generation", "superseded", "network-changed", "handshake",
         "dns-probe", "tor-probe", "verified", "handshake-timeout", "wg-expired",
-        "bootstrap-timeout", "bootstrap-failed", "verify-timeout", "verify-failed",
+        "bootstrap-timeout", "bootstrap-failed", "tor-clock", "verify-timeout", "verify-failed",
         "pt-unsupported", "pt-unavailable", "pt-start", "pt-config", "pt-random",
         "verify-config", "tor-init", "tor-config", "tor-storage", "tor-runtime",
         "protect-failed", "socket-error", "tun-error", "bootstrap 0%", "bootstrap 44%",
@@ -43,7 +43,7 @@ public class StatusTextGoldenTest {
         for (String c : CAUSES) {
             out.add("cause\t0\t" + esc(c) + "\t\t" + esc(TunnelStatus.describeCause(c)));
         }
-        String[] lasts = {"", "bootstrap-timeout", "handshake-timeout", "desconocido-xyz", "verified"};
+        String[] lasts = {"", "bootstrap-timeout", "tor-clock", "handshake-timeout", "desconocido-xyz", "verified"};
         String[] nows = {"", "bootstrap 44%", "arrancando", "handshake", "bootstrap-timeout", "verified"};
         for (int state = 0; state <= 5; state++) {
             for (String now : nows) {

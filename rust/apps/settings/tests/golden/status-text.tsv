@@ -19,6 +19,7 @@ cause	0	handshake-timeout		El servidor VPN no responde; puede que la red lo bloq
 cause	0	wg-expired		La configuración VPN caducó. Importa una nueva. (wg-expired)
 cause	0	bootstrap-timeout		No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)
 cause	0	bootstrap-failed		No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-failed)
+cause	0	tor-clock		La fecha y la hora del teléfono no son correctas y Tor no puede conectar así. Corrígelas en los ajustes del sistema. (tor-clock)
 cause	0	verify-timeout		No se pudo comprobar la conexión. Se reintentará. (verify-timeout)
 cause	0	verify-failed		No se pudo comprobar la conexión. Se reintentará. (verify-failed)
 cause	0	pt-unsupported		Este tipo de puente aún no está soportado. Usa puentes obfs4. (pt-unsupported)
@@ -48,181 +49,217 @@ cause	0	invalid-config		invalid-config
 cause	0	ñandú ✓		ñandú ✓
 full	0			
 full	0		bootstrap-timeout	\nÚltimo fallo: No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)
+full	0		tor-clock	\nÚltimo fallo: La fecha y la hora del teléfono no son correctas y Tor no puede conectar así. Corrígelas en los ajustes del sistema. (tor-clock)
 full	0		handshake-timeout	\nÚltimo fallo: El servidor VPN no responde; puede que la red lo bloquee. Se reintentará. (handshake-timeout)
 full	0		desconocido-xyz	\nÚltimo fallo: desconocido-xyz
 full	0		verified	\nÚltimo fallo: Conexión comprobada. (verified)
 full	0	bootstrap 44%		Conectando con Tor… (bootstrap 44%)
 full	0	bootstrap 44%	bootstrap-timeout	Conectando con Tor… (bootstrap 44%)\nÚltimo fallo: No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)
+full	0	bootstrap 44%	tor-clock	Conectando con Tor… (bootstrap 44%)\nÚltimo fallo: La fecha y la hora del teléfono no son correctas y Tor no puede conectar así. Corrígelas en los ajustes del sistema. (tor-clock)
 full	0	bootstrap 44%	handshake-timeout	Conectando con Tor… (bootstrap 44%)\nÚltimo fallo: El servidor VPN no responde; puede que la red lo bloquee. Se reintentará. (handshake-timeout)
 full	0	bootstrap 44%	desconocido-xyz	Conectando con Tor… (bootstrap 44%)\nÚltimo fallo: desconocido-xyz
 full	0	bootstrap 44%	verified	Conectando con Tor… (bootstrap 44%)\nÚltimo fallo: Conexión comprobada. (verified)
 full	0	arrancando		arrancando
 full	0	arrancando	bootstrap-timeout	arrancando\nÚltimo fallo: No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)
+full	0	arrancando	tor-clock	arrancando\nÚltimo fallo: La fecha y la hora del teléfono no son correctas y Tor no puede conectar así. Corrígelas en los ajustes del sistema. (tor-clock)
 full	0	arrancando	handshake-timeout	arrancando\nÚltimo fallo: El servidor VPN no responde; puede que la red lo bloquee. Se reintentará. (handshake-timeout)
 full	0	arrancando	desconocido-xyz	arrancando\nÚltimo fallo: desconocido-xyz
 full	0	arrancando	verified	arrancando\nÚltimo fallo: Conexión comprobada. (verified)
 full	0	handshake		Conectando con el servidor VPN… (handshake)
 full	0	handshake	bootstrap-timeout	Conectando con el servidor VPN… (handshake)\nÚltimo fallo: No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)
+full	0	handshake	tor-clock	Conectando con el servidor VPN… (handshake)\nÚltimo fallo: La fecha y la hora del teléfono no son correctas y Tor no puede conectar así. Corrígelas en los ajustes del sistema. (tor-clock)
 full	0	handshake	handshake-timeout	Conectando con el servidor VPN… (handshake)\nÚltimo fallo: El servidor VPN no responde; puede que la red lo bloquee. Se reintentará. (handshake-timeout)
 full	0	handshake	desconocido-xyz	Conectando con el servidor VPN… (handshake)\nÚltimo fallo: desconocido-xyz
 full	0	handshake	verified	Conectando con el servidor VPN… (handshake)\nÚltimo fallo: Conexión comprobada. (verified)
 full	0	bootstrap-timeout		No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)
 full	0	bootstrap-timeout	bootstrap-timeout	No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)
+full	0	bootstrap-timeout	tor-clock	No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)\nÚltimo fallo: La fecha y la hora del teléfono no son correctas y Tor no puede conectar así. Corrígelas en los ajustes del sistema. (tor-clock)
 full	0	bootstrap-timeout	handshake-timeout	No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)\nÚltimo fallo: El servidor VPN no responde; puede que la red lo bloquee. Se reintentará. (handshake-timeout)
 full	0	bootstrap-timeout	desconocido-xyz	No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)\nÚltimo fallo: desconocido-xyz
 full	0	bootstrap-timeout	verified	No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)\nÚltimo fallo: Conexión comprobada. (verified)
 full	0	verified		Conexión comprobada. (verified)
 full	0	verified	bootstrap-timeout	Conexión comprobada. (verified)\nÚltimo fallo: No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)
+full	0	verified	tor-clock	Conexión comprobada. (verified)\nÚltimo fallo: La fecha y la hora del teléfono no son correctas y Tor no puede conectar así. Corrígelas en los ajustes del sistema. (tor-clock)
 full	0	verified	handshake-timeout	Conexión comprobada. (verified)\nÚltimo fallo: El servidor VPN no responde; puede que la red lo bloquee. Se reintentará. (handshake-timeout)
 full	0	verified	desconocido-xyz	Conexión comprobada. (verified)\nÚltimo fallo: desconocido-xyz
 full	0	verified	verified	Conexión comprobada. (verified)
 full	1			
 full	1		bootstrap-timeout	\nÚltimo fallo: No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)
+full	1		tor-clock	\nÚltimo fallo: La fecha y la hora del teléfono no son correctas y Tor no puede conectar así. Corrígelas en los ajustes del sistema. (tor-clock)
 full	1		handshake-timeout	\nÚltimo fallo: El servidor VPN no responde; puede que la red lo bloquee. Se reintentará. (handshake-timeout)
 full	1		desconocido-xyz	\nÚltimo fallo: desconocido-xyz
 full	1		verified	\nÚltimo fallo: Conexión comprobada. (verified)
 full	1	bootstrap 44%		Conectando con Tor… (bootstrap 44%)
 full	1	bootstrap 44%	bootstrap-timeout	Conectando con Tor… (bootstrap 44%)\nÚltimo fallo: No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)
+full	1	bootstrap 44%	tor-clock	Conectando con Tor… (bootstrap 44%)\nÚltimo fallo: La fecha y la hora del teléfono no son correctas y Tor no puede conectar así. Corrígelas en los ajustes del sistema. (tor-clock)
 full	1	bootstrap 44%	handshake-timeout	Conectando con Tor… (bootstrap 44%)\nÚltimo fallo: El servidor VPN no responde; puede que la red lo bloquee. Se reintentará. (handshake-timeout)
 full	1	bootstrap 44%	desconocido-xyz	Conectando con Tor… (bootstrap 44%)\nÚltimo fallo: desconocido-xyz
 full	1	bootstrap 44%	verified	Conectando con Tor… (bootstrap 44%)\nÚltimo fallo: Conexión comprobada. (verified)
 full	1	arrancando		arrancando
 full	1	arrancando	bootstrap-timeout	arrancando\nÚltimo fallo: No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)
+full	1	arrancando	tor-clock	arrancando\nÚltimo fallo: La fecha y la hora del teléfono no son correctas y Tor no puede conectar así. Corrígelas en los ajustes del sistema. (tor-clock)
 full	1	arrancando	handshake-timeout	arrancando\nÚltimo fallo: El servidor VPN no responde; puede que la red lo bloquee. Se reintentará. (handshake-timeout)
 full	1	arrancando	desconocido-xyz	arrancando\nÚltimo fallo: desconocido-xyz
 full	1	arrancando	verified	arrancando\nÚltimo fallo: Conexión comprobada. (verified)
 full	1	handshake		Conectando con el servidor VPN… (handshake)
 full	1	handshake	bootstrap-timeout	Conectando con el servidor VPN… (handshake)\nÚltimo fallo: No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)
+full	1	handshake	tor-clock	Conectando con el servidor VPN… (handshake)\nÚltimo fallo: La fecha y la hora del teléfono no son correctas y Tor no puede conectar así. Corrígelas en los ajustes del sistema. (tor-clock)
 full	1	handshake	handshake-timeout	Conectando con el servidor VPN… (handshake)\nÚltimo fallo: El servidor VPN no responde; puede que la red lo bloquee. Se reintentará. (handshake-timeout)
 full	1	handshake	desconocido-xyz	Conectando con el servidor VPN… (handshake)\nÚltimo fallo: desconocido-xyz
 full	1	handshake	verified	Conectando con el servidor VPN… (handshake)\nÚltimo fallo: Conexión comprobada. (verified)
 full	1	bootstrap-timeout		No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)
 full	1	bootstrap-timeout	bootstrap-timeout	No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)
+full	1	bootstrap-timeout	tor-clock	No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)\nÚltimo fallo: La fecha y la hora del teléfono no son correctas y Tor no puede conectar así. Corrígelas en los ajustes del sistema. (tor-clock)
 full	1	bootstrap-timeout	handshake-timeout	No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)\nÚltimo fallo: El servidor VPN no responde; puede que la red lo bloquee. Se reintentará. (handshake-timeout)
 full	1	bootstrap-timeout	desconocido-xyz	No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)\nÚltimo fallo: desconocido-xyz
 full	1	bootstrap-timeout	verified	No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)\nÚltimo fallo: Conexión comprobada. (verified)
 full	1	verified		Conexión comprobada. (verified)
 full	1	verified	bootstrap-timeout	Conexión comprobada. (verified)\nÚltimo fallo: No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)
+full	1	verified	tor-clock	Conexión comprobada. (verified)\nÚltimo fallo: La fecha y la hora del teléfono no son correctas y Tor no puede conectar así. Corrígelas en los ajustes del sistema. (tor-clock)
 full	1	verified	handshake-timeout	Conexión comprobada. (verified)\nÚltimo fallo: El servidor VPN no responde; puede que la red lo bloquee. Se reintentará. (handshake-timeout)
 full	1	verified	desconocido-xyz	Conexión comprobada. (verified)\nÚltimo fallo: desconocido-xyz
 full	1	verified	verified	Conexión comprobada. (verified)
 full	2			
 full	2		bootstrap-timeout	\nÚltimo fallo: No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)
+full	2		tor-clock	\nÚltimo fallo: La fecha y la hora del teléfono no son correctas y Tor no puede conectar así. Corrígelas en los ajustes del sistema. (tor-clock)
 full	2		handshake-timeout	\nÚltimo fallo: El servidor VPN no responde; puede que la red lo bloquee. Se reintentará. (handshake-timeout)
 full	2		desconocido-xyz	\nÚltimo fallo: desconocido-xyz
 full	2		verified	\nÚltimo fallo: Conexión comprobada. (verified)
 full	2	bootstrap 44%		Conectando con Tor… (bootstrap 44%)
 full	2	bootstrap 44%	bootstrap-timeout	Conectando con Tor… (bootstrap 44%)\nÚltimo fallo: No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)
+full	2	bootstrap 44%	tor-clock	Conectando con Tor… (bootstrap 44%)\nÚltimo fallo: La fecha y la hora del teléfono no son correctas y Tor no puede conectar así. Corrígelas en los ajustes del sistema. (tor-clock)
 full	2	bootstrap 44%	handshake-timeout	Conectando con Tor… (bootstrap 44%)\nÚltimo fallo: El servidor VPN no responde; puede que la red lo bloquee. Se reintentará. (handshake-timeout)
 full	2	bootstrap 44%	desconocido-xyz	Conectando con Tor… (bootstrap 44%)\nÚltimo fallo: desconocido-xyz
 full	2	bootstrap 44%	verified	Conectando con Tor… (bootstrap 44%)\nÚltimo fallo: Conexión comprobada. (verified)
 full	2	arrancando		arrancando
 full	2	arrancando	bootstrap-timeout	arrancando\nÚltimo fallo: No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)
+full	2	arrancando	tor-clock	arrancando\nÚltimo fallo: La fecha y la hora del teléfono no son correctas y Tor no puede conectar así. Corrígelas en los ajustes del sistema. (tor-clock)
 full	2	arrancando	handshake-timeout	arrancando\nÚltimo fallo: El servidor VPN no responde; puede que la red lo bloquee. Se reintentará. (handshake-timeout)
 full	2	arrancando	desconocido-xyz	arrancando\nÚltimo fallo: desconocido-xyz
 full	2	arrancando	verified	arrancando\nÚltimo fallo: Conexión comprobada. (verified)
 full	2	handshake		Conectando con el servidor VPN… (handshake)
 full	2	handshake	bootstrap-timeout	Conectando con el servidor VPN… (handshake)\nÚltimo fallo: No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)
+full	2	handshake	tor-clock	Conectando con el servidor VPN… (handshake)\nÚltimo fallo: La fecha y la hora del teléfono no son correctas y Tor no puede conectar así. Corrígelas en los ajustes del sistema. (tor-clock)
 full	2	handshake	handshake-timeout	Conectando con el servidor VPN… (handshake)\nÚltimo fallo: El servidor VPN no responde; puede que la red lo bloquee. Se reintentará. (handshake-timeout)
 full	2	handshake	desconocido-xyz	Conectando con el servidor VPN… (handshake)\nÚltimo fallo: desconocido-xyz
 full	2	handshake	verified	Conectando con el servidor VPN… (handshake)\nÚltimo fallo: Conexión comprobada. (verified)
 full	2	bootstrap-timeout		No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)
 full	2	bootstrap-timeout	bootstrap-timeout	No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)
+full	2	bootstrap-timeout	tor-clock	No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)\nÚltimo fallo: La fecha y la hora del teléfono no son correctas y Tor no puede conectar así. Corrígelas en los ajustes del sistema. (tor-clock)
 full	2	bootstrap-timeout	handshake-timeout	No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)\nÚltimo fallo: El servidor VPN no responde; puede que la red lo bloquee. Se reintentará. (handshake-timeout)
 full	2	bootstrap-timeout	desconocido-xyz	No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)\nÚltimo fallo: desconocido-xyz
 full	2	bootstrap-timeout	verified	No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)\nÚltimo fallo: Conexión comprobada. (verified)
 full	2	verified		Conexión comprobada. (verified)
 full	2	verified	bootstrap-timeout	Conexión comprobada. (verified)\nÚltimo fallo: No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)
+full	2	verified	tor-clock	Conexión comprobada. (verified)\nÚltimo fallo: La fecha y la hora del teléfono no son correctas y Tor no puede conectar así. Corrígelas en los ajustes del sistema. (tor-clock)
 full	2	verified	handshake-timeout	Conexión comprobada. (verified)\nÚltimo fallo: El servidor VPN no responde; puede que la red lo bloquee. Se reintentará. (handshake-timeout)
 full	2	verified	desconocido-xyz	Conexión comprobada. (verified)\nÚltimo fallo: desconocido-xyz
 full	2	verified	verified	Conexión comprobada. (verified)
 full	3			
 full	3		bootstrap-timeout	
+full	3		tor-clock	
 full	3		handshake-timeout	
 full	3		desconocido-xyz	
 full	3		verified	
 full	3	bootstrap 44%		Conectando con Tor… (bootstrap 44%)
 full	3	bootstrap 44%	bootstrap-timeout	Conectando con Tor… (bootstrap 44%)
+full	3	bootstrap 44%	tor-clock	Conectando con Tor… (bootstrap 44%)
 full	3	bootstrap 44%	handshake-timeout	Conectando con Tor… (bootstrap 44%)
 full	3	bootstrap 44%	desconocido-xyz	Conectando con Tor… (bootstrap 44%)
 full	3	bootstrap 44%	verified	Conectando con Tor… (bootstrap 44%)
 full	3	arrancando		arrancando
 full	3	arrancando	bootstrap-timeout	arrancando
+full	3	arrancando	tor-clock	arrancando
 full	3	arrancando	handshake-timeout	arrancando
 full	3	arrancando	desconocido-xyz	arrancando
 full	3	arrancando	verified	arrancando
 full	3	handshake		Conectando con el servidor VPN… (handshake)
 full	3	handshake	bootstrap-timeout	Conectando con el servidor VPN… (handshake)
+full	3	handshake	tor-clock	Conectando con el servidor VPN… (handshake)
 full	3	handshake	handshake-timeout	Conectando con el servidor VPN… (handshake)
 full	3	handshake	desconocido-xyz	Conectando con el servidor VPN… (handshake)
 full	3	handshake	verified	Conectando con el servidor VPN… (handshake)
 full	3	bootstrap-timeout		No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)
 full	3	bootstrap-timeout	bootstrap-timeout	No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)
+full	3	bootstrap-timeout	tor-clock	No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)
 full	3	bootstrap-timeout	handshake-timeout	No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)
 full	3	bootstrap-timeout	desconocido-xyz	No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)
 full	3	bootstrap-timeout	verified	No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)
 full	3	verified		Conexión comprobada. (verified)
 full	3	verified	bootstrap-timeout	Conexión comprobada. (verified)
+full	3	verified	tor-clock	Conexión comprobada. (verified)
 full	3	verified	handshake-timeout	Conexión comprobada. (verified)
 full	3	verified	desconocido-xyz	Conexión comprobada. (verified)
 full	3	verified	verified	Conexión comprobada. (verified)
 full	4			
 full	4		bootstrap-timeout	
+full	4		tor-clock	
 full	4		handshake-timeout	
 full	4		desconocido-xyz	
 full	4		verified	
 full	4	bootstrap 44%		Conectando con Tor… (bootstrap 44%)
 full	4	bootstrap 44%	bootstrap-timeout	Conectando con Tor… (bootstrap 44%)
+full	4	bootstrap 44%	tor-clock	Conectando con Tor… (bootstrap 44%)
 full	4	bootstrap 44%	handshake-timeout	Conectando con Tor… (bootstrap 44%)
 full	4	bootstrap 44%	desconocido-xyz	Conectando con Tor… (bootstrap 44%)
 full	4	bootstrap 44%	verified	Conectando con Tor… (bootstrap 44%)
 full	4	arrancando		arrancando
 full	4	arrancando	bootstrap-timeout	arrancando
+full	4	arrancando	tor-clock	arrancando
 full	4	arrancando	handshake-timeout	arrancando
 full	4	arrancando	desconocido-xyz	arrancando
 full	4	arrancando	verified	arrancando
 full	4	handshake		Conectando con el servidor VPN… (handshake)
 full	4	handshake	bootstrap-timeout	Conectando con el servidor VPN… (handshake)
+full	4	handshake	tor-clock	Conectando con el servidor VPN… (handshake)
 full	4	handshake	handshake-timeout	Conectando con el servidor VPN… (handshake)
 full	4	handshake	desconocido-xyz	Conectando con el servidor VPN… (handshake)
 full	4	handshake	verified	Conectando con el servidor VPN… (handshake)
 full	4	bootstrap-timeout		No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)
 full	4	bootstrap-timeout	bootstrap-timeout	No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)
+full	4	bootstrap-timeout	tor-clock	No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)
 full	4	bootstrap-timeout	handshake-timeout	No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)
 full	4	bootstrap-timeout	desconocido-xyz	No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)
 full	4	bootstrap-timeout	verified	No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)
 full	4	verified		Conexión comprobada. (verified)
 full	4	verified	bootstrap-timeout	Conexión comprobada. (verified)
+full	4	verified	tor-clock	Conexión comprobada. (verified)
 full	4	verified	handshake-timeout	Conexión comprobada. (verified)
 full	4	verified	desconocido-xyz	Conexión comprobada. (verified)
 full	4	verified	verified	Conexión comprobada. (verified)
 full	5			
 full	5		bootstrap-timeout	\nÚltimo fallo: No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)
+full	5		tor-clock	\nÚltimo fallo: La fecha y la hora del teléfono no son correctas y Tor no puede conectar así. Corrígelas en los ajustes del sistema. (tor-clock)
 full	5		handshake-timeout	\nÚltimo fallo: El servidor VPN no responde; puede que la red lo bloquee. Se reintentará. (handshake-timeout)
 full	5		desconocido-xyz	\nÚltimo fallo: desconocido-xyz
 full	5		verified	\nÚltimo fallo: Conexión comprobada. (verified)
 full	5	bootstrap 44%		Conectando con Tor… (bootstrap 44%)
 full	5	bootstrap 44%	bootstrap-timeout	Conectando con Tor… (bootstrap 44%)\nÚltimo fallo: No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)
+full	5	bootstrap 44%	tor-clock	Conectando con Tor… (bootstrap 44%)\nÚltimo fallo: La fecha y la hora del teléfono no son correctas y Tor no puede conectar así. Corrígelas en los ajustes del sistema. (tor-clock)
 full	5	bootstrap 44%	handshake-timeout	Conectando con Tor… (bootstrap 44%)\nÚltimo fallo: El servidor VPN no responde; puede que la red lo bloquee. Se reintentará. (handshake-timeout)
 full	5	bootstrap 44%	desconocido-xyz	Conectando con Tor… (bootstrap 44%)\nÚltimo fallo: desconocido-xyz
 full	5	bootstrap 44%	verified	Conectando con Tor… (bootstrap 44%)\nÚltimo fallo: Conexión comprobada. (verified)
 full	5	arrancando		arrancando
 full	5	arrancando	bootstrap-timeout	arrancando\nÚltimo fallo: No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)
+full	5	arrancando	tor-clock	arrancando\nÚltimo fallo: La fecha y la hora del teléfono no son correctas y Tor no puede conectar así. Corrígelas en los ajustes del sistema. (tor-clock)
 full	5	arrancando	handshake-timeout	arrancando\nÚltimo fallo: El servidor VPN no responde; puede que la red lo bloquee. Se reintentará. (handshake-timeout)
 full	5	arrancando	desconocido-xyz	arrancando\nÚltimo fallo: desconocido-xyz
 full	5	arrancando	verified	arrancando\nÚltimo fallo: Conexión comprobada. (verified)
 full	5	handshake		Conectando con el servidor VPN… (handshake)
 full	5	handshake	bootstrap-timeout	Conectando con el servidor VPN… (handshake)\nÚltimo fallo: No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)
+full	5	handshake	tor-clock	Conectando con el servidor VPN… (handshake)\nÚltimo fallo: La fecha y la hora del teléfono no son correctas y Tor no puede conectar así. Corrígelas en los ajustes del sistema. (tor-clock)
 full	5	handshake	handshake-timeout	Conectando con el servidor VPN… (handshake)\nÚltimo fallo: El servidor VPN no responde; puede que la red lo bloquee. Se reintentará. (handshake-timeout)
 full	5	handshake	desconocido-xyz	Conectando con el servidor VPN… (handshake)\nÚltimo fallo: desconocido-xyz
 full	5	handshake	verified	Conectando con el servidor VPN… (handshake)\nÚltimo fallo: Conexión comprobada. (verified)
 full	5	bootstrap-timeout		No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)
 full	5	bootstrap-timeout	bootstrap-timeout	No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)
+full	5	bootstrap-timeout	tor-clock	No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)\nÚltimo fallo: La fecha y la hora del teléfono no son correctas y Tor no puede conectar así. Corrígelas en los ajustes del sistema. (tor-clock)
 full	5	bootstrap-timeout	handshake-timeout	No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)\nÚltimo fallo: El servidor VPN no responde; puede que la red lo bloquee. Se reintentará. (handshake-timeout)
 full	5	bootstrap-timeout	desconocido-xyz	No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)\nÚltimo fallo: desconocido-xyz
 full	5	bootstrap-timeout	verified	No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)\nÚltimo fallo: Conexión comprobada. (verified)
 full	5	verified		Conexión comprobada. (verified)
 full	5	verified	bootstrap-timeout	Conexión comprobada. (verified)\nÚltimo fallo: No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes. (bootstrap-timeout)
+full	5	verified	tor-clock	Conexión comprobada. (verified)\nÚltimo fallo: La fecha y la hora del teléfono no son correctas y Tor no puede conectar así. Corrígelas en los ajustes del sistema. (tor-clock)
 full	5	verified	handshake-timeout	Conexión comprobada. (verified)\nÚltimo fallo: El servidor VPN no responde; puede que la red lo bloquee. Se reintentará. (handshake-timeout)
 full	5	verified	desconocido-xyz	Conexión comprobada. (verified)\nÚltimo fallo: desconocido-xyz
 full	5	verified	verified	Conexión comprobada. (verified)

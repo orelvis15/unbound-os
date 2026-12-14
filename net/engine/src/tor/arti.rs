@@ -12,6 +12,7 @@ use std::sync::{Arc, Mutex};
 
 use arti_client::config::pt::TransportConfigBuilder;
 use arti_client::config::{BoolOrAuto, BridgeConfigBuilder, TorClientConfigBuilder};
+use arti_client::status::BlockageKind;
 use arti_client::{BootstrapBehavior, IsolationToken, StreamPrefs, TorAddr, TorClient};
 use async_trait::async_trait;
 use futures::StreamExt;
@@ -145,10 +146,25 @@ impl TorBackend for ArtiBackend {
             tokio::select! {
                 r = &mut boot => return r.map_err(|_| "bootstrap-failed"),
                 ev = events.next() => match ev {
-                    Some(s) => progress((s.as_frac() * 100.0) as u8),
+                    Some(s) => {
+                        progress((s.as_frac() * 100.0) as u8);
+                        // Arti solo lo declara tras 60 s y 6 intentos, con el
+                        // desfase autenticado por los relés: no hace falta
+                        // esperar al plazo del arranque para decirlo.
+                        if s.blocked().is_some_and(|b| matches!(b.kind(), BlockageKind::ClockSkewed)) {
+                            return Err("tor-clock");
+                        }
+                    }
                     None => return (&mut boot).await.map_err(|_| "bootstrap-failed"),
                 },
             }
+        }
+    }
+
+    fn blockage(&self) -> Option<&'static str> {
+        match self.client.bootstrap_status().blocked()?.kind() {
+            BlockageKind::ClockSkewed => Some("tor-clock"),
+            _ => None,
         }
     }
 

@@ -15,6 +15,7 @@
 //! camino de paquetes en el anfitrión sin red.
 
 pub mod arti;
+pub mod clock;
 pub(crate) mod guards;
 pub mod pt;
 pub mod runtime;
@@ -94,6 +95,13 @@ pub trait TorBackend: Send + Sync + 'static {
     async fn bootstrap(&self, progress: Progress) -> Result<(), &'static str>;
     /// Abre y cierra un flujo de prueba hacia `host:port`.
     async fn verify(&self, host: &str, port: u16) -> Result<(), &'static str>;
+    /// Si el arranque no avanza por algo que la persona puede arreglar, su
+    /// causa: `tor-clock` cuando Arti ve los certificados de los relés fuera
+    /// de fecha (`BlockageKind::ClockSkewed`, reloj adelantado). Se consulta
+    /// al fallar, después de [`clock::cause`] (reloj atrasado).
+    fn blockage(&self) -> Option<&'static str> {
+        None
+    }
     /// Abre un flujo de aplicación.
     async fn connect(&self, target: TorTarget, isolation: IsolationKey) -> io::Result<BoxedStream>;
     /// La red subyacente cambió.
@@ -281,9 +289,20 @@ async fn establish(ctx: &Ctx, backend: &Arc<dyn TorBackend>, tcfg: &TorConfig) -
             }
         })
     };
-    match tokio::time::timeout(timeouts.bootstrap, backend.bootstrap(progress)).await {
-        Err(_) => return Outcome::Failed("bootstrap-timeout"),
-        Ok(Err(c)) => return Outcome::Failed(c),
+    // Si no arranca, la causa que la persona puede arreglar va primero: un
+    // reloj por debajo del suelo (seguro) o el atasco que declare el backend.
+    let fixable = || clock::cause().or_else(|| backend.blockage());
+    // Con el reloj por debajo del suelo, Tor solo podría arrancar con un
+    // consenso guardado aún válido para esa hora, y eso es cuestión de
+    // segundos: no se hace esperar a la persona el plazo entero.
+    let budget = if clock::cause().is_some() {
+        timeouts.bootstrap.min(clock::BOOTSTRAP_BUDGET)
+    } else {
+        timeouts.bootstrap
+    };
+    match tokio::time::timeout(budget, backend.bootstrap(progress)).await {
+        Err(_) => return Outcome::Failed(fixable().unwrap_or("bootstrap-timeout")),
+        Ok(Err(c)) => return Outcome::Failed(fixable().unwrap_or(c)),
         Ok(Ok(())) => {}
     }
     shared.report(State::Verifying, "tor-probe");

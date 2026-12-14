@@ -29,6 +29,8 @@ struct FakeTor {
     /// La sonda falla tantas veces antes de funcionar.
     verify_failures: AtomicUsize,
     connects: Mutex<Vec<(TorTarget, IsolationKey)>>,
+    /// Lo que respondería Arti a «¿por qué no avanza?».
+    blockage: Mutex<Option<&'static str>>,
 }
 
 #[async_trait]
@@ -51,6 +53,10 @@ impl TorBackend for FakeTor {
             return Err("verify-failed");
         }
         Ok(())
+    }
+
+    fn blockage(&self) -> Option<&'static str> {
+        *self.blockage.lock().unwrap()
     }
 
     async fn connect(&self, target: TorTarget, isolation: IsolationKey) -> io::Result<BoxedStream> {
@@ -588,5 +594,48 @@ fn stats_from_inside_on_state_does_not_deadlock() {
             |s| s.contains(r#""state":"READY_TOR""#) && s.contains(r#""last_cause":"verified""#)
         )));
     let h = handle.lock().unwrap().take().unwrap();
+    h.stop();
+}
+
+/// Arranque que no termina en 1 s (el mínimo de `timeouts.bootstrap_s`).
+fn start_stuck(tor: &Arc<FakeTor>, rec: &Arc<Recorder>) -> EngineHandle {
+    let (io, _peer) = MemoryIo::pair();
+    let cfg = tor_cfg(7, "", true).replace(r#""bootstrap_s":30"#, r#""bootstrap_s":1"#);
+    let opts = StartOptions {
+        gate: Arc::new(GenerationGate::new()),
+        tor_factory: Arc::new(Factory(tor.clone())),
+    };
+    start(io, &cfg, callbacks(rec), opts).unwrap()
+}
+
+#[test]
+fn a_stuck_bootstrap_blocks_with_bootstrap_timeout() {
+    let rec = Recorder::new();
+    let tor = Arc::new(FakeTor::default());
+    let h = start_stuck(&tor, &rec);
+    assert!(
+        rec.wait_cause(State::Blocked, "bootstrap-timeout", Duration::from_secs(5)),
+        "{:?}",
+        rec.states()
+    );
+    assert!(rec.states().iter().all(|(_, s, _)| *s != State::ReadyTor));
+    h.stop();
+}
+
+#[test]
+fn a_skewed_clock_is_reported_instead_of_the_timeout() {
+    let rec = Recorder::new();
+    let tor = Arc::new(FakeTor::default());
+    *tor.blockage.lock().unwrap() = Some("tor-clock");
+    let h = start_stuck(&tor, &rec);
+    assert!(
+        rec.wait_cause(State::Blocked, "tor-clock", Duration::from_secs(5)),
+        "{:?}",
+        rec.states()
+    );
+    assert!(rec
+        .states()
+        .iter()
+        .all(|(_, s, c)| *s != State::ReadyTor && c != "bootstrap-timeout"));
     h.stop();
 }

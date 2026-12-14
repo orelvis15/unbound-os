@@ -176,6 +176,10 @@ fn cause_text(c: &str) -> Option<&'static str> {
         "bootstrap-timeout" | "bootstrap-failed" => {
             "No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes."
         }
+        "tor-clock" => {
+            "La fecha y la hora del teléfono no son correctas y Tor no puede conectar así. \
+             Corrígelas en los ajustes del sistema."
+        }
         "verify-timeout" | "verify-failed" => "No se pudo comprobar la conexión. Se reintentará.",
         "pt-unsupported" => "Este tipo de puente aún no está soportado. Usa puentes obfs4.",
         "pt-unavailable" => "Esta versión no incluye puentes obfs4.",

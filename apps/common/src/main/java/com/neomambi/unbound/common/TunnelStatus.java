@@ -135,6 +135,9 @@ public final class TunnelStatus implements Parcelable {
             case "bootstrap-failed":
                 return "No se pudo conectar con Tor; puede que la red lo bloquee. "
                         + "Se reintentará. Si sigue igual, importa otros puentes.";
+            case "tor-clock":
+                return "La fecha y la hora del teléfono no son correctas y Tor no puede conectar así. "
+                        + "Corrígelas en los ajustes del sistema.";
             case "verify-timeout":
             case "verify-failed":
                 return "No se pudo comprobar la conexión. Se reintentará.";
