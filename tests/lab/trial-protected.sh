@@ -56,7 +56,20 @@ save_states
 bash "$here/run-probe.sh" "$serial" NET-01-bloqueo
 a logcat -c || true  # Android 8 a veces no puede vaciarlo; se filtra por etiqueta
 a shell am start -n com.neomambi.unbound.tunnel/.LabControlActivity --ei mode 1 >/dev/null
-if wait_state READY_TOR 240; then
+if [[ "${EXPECT:-tor}" == blocked ]]; then
+  # NET-05 (puentes inalcanzables): con puentes, el motor reintenta la sonda
+  # hasta 300 s y entonces bloquea con una causa. Debe acabar BLOCKED, sin fugas.
+  # Cada cambio de modo emite antes «BLOCKED … cambio de modo»: no cuenta.
+  final_block() { a logcat -d -s UnboundTunnel | grep "estado BLOCKED gen=[1-9]" | grep -v "cambio de modo\|bloqueo elegido" || true; }
+  got=""
+  for _ in $(seq 1 420); do got=$(final_block | tail -1); [[ -n "$got" ]] && break; sleep 1; done
+  if [[ -n "$got" ]]; then
+    echo "BLOCKED con causa: $(echo "$got" | grep -o 'BLOCKED gen=[0-9]* causa=.*')"
+  else
+    echo "no llegó a BLOCKED en 420 s; estados:"
+    a logcat -d -s UnboundTunnel | grep estado | tail -5
+  fi
+elif wait_state READY_TOR 240; then
   echo "READY_TOR verificado"
   save_states
   bash "$here/run-probe.sh" "$serial" NET-TOR
