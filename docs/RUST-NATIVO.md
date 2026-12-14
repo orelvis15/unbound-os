@@ -311,6 +311,7 @@ Cada uno tiene ahora una prueba que lo detecta.
 | En la pantalla Java, el primer toque sobre la clave del equipo no la copiaba: el texto era seleccionable y ese toque solo le daba el foco | pantalla Java | Sin `textIsSelectable`: un toque copia, como en A y B |
 | La prueba tocaba una opción con coordenadas viejas cuando la pantalla Java se recolocaba tras un cambio de estado, y caía en otra | banco de pruebas | Se toca cuando el nodo deja de moverse y se comprueba que el diálogo pregunta por ese modo |
 | La barra del portapapeles de Android 13+ se quedaba con el toque de la variante siguiente | banco de pruebas | Espera a que desaparezca entre variantes |
+| Cada vista con onda (`RippleDrawable`) se redibujaba unos fotogramas cuando su ventana ganaba o perdía el foco. Desde Android 12, cada cambio de estado arranca una animación de fondo de 80 ms hacia la opacidad 0 aunque ya esté en 0. Al abrir el diálogo de modo, su ventana dibujaba 11 fotogramas, frente a 2 en Compose; al cerrarlo, la pantalla dibujaba 8, frente a 0. Se vio con `atrace`: cuatro dibujos de iconos de opción por fotograma tras `MSG_WINDOW_FOCUS_CHANGED` | anfitrión | `StableRipple` ignora `state_window_focused`, como `RippleHostView` de Compose, que no deja a la vista pasarle su estado. Ahora: de 3 a 6 al abrir y 2 al cerrar. Queda un fotograma de la pantalla al recuperar el foco, que Compose no dibuja |
 | Con el selector de documentos delante, si el sistema mataba el proceso, la pantalla Java decía «Archivo no válido.» con un paquete bueno y no lo importaba: el resultado llega antes de que conecte el servicio. Sin túnel decía lo mismo en vez de «El servicio de túnel no está disponible.» (comprobado en el emulador con la versión anterior) | pantalla Java | El paquete leído espera a la conexión, como mucho 10 s; sin vinculación, el aviso de servicio ausente |
 | Al vaciar la búsqueda, la lista se quedaba en la fila del primer resultado en vez de volver arriba, en A y en B: `LazyColumn` busca por clave la fila que estaba arriba | APP-5 y su referencia | Claves propias para los resultados (Launcher3 los muestra en otra lista) |
 | Los iconos adaptativos traen dos capas de 108 dp: con 256 en la caché, el lanzador en Rust llegaba a 106 MB de montón nativo, frente a 62 MB en Compose, que descarta las cargas de filas ya salidas | APP-5 | Cada icono se dibuja una vez en un mapa de bits de 48 dp, como `BaseIconFactory` de Launcher3: 32 MB |
@@ -363,14 +364,23 @@ fotogramas, 17/18/18 ms y **18.877 kB**. APK para arm64: 918 KB en Rust frente
 a 1.185 KB en Compose.
 
 Diálogo de confirmación (`e2e_mode.py`, paso 9: cinco veces abrir y cerrar
-con «Cancelar», y memoria con el diálogo abierto): Compose 279 fotogramas,
-15 lentos, p50/p90/p99 de 17/18/32 ms y 24.509 kB de PSS; Rust 365
-fotogramas, 20 lentos, 17/17/18 ms y 23.879 kB. Con el diálogo abierto las
-dos variantes pagan una segunda ventana con su propia superficie, así que la
-ventaja de memoria de B se reduce a unos 0,6 MB. B dibuja un 30 % más de
-fotogramas para lo mismo, sin más fotogramas lentos en proporción; está por
-averiguar de dónde salen (una posibilidad: el anfitrión pide colocar también
-la ventana principal en cada pasada del diálogo).
+con «Cancelar», y memoria con el diálogo abierto): Compose 271 fotogramas,
+25 lentos, p50/p90/p99 de 17/25/61 ms; Rust 281 fotogramas, 35 lentos,
+17/18/200 ms (un solo fotograma largo). Con el diálogo abierto las dos
+variantes pagan una segunda ventana con su propia superficie y la memoria
+queda pareja: 21.719 kB en Compose y 23.361 kB en Rust en esta tanda (en la
+anterior, 24.509 y 23.879 kB).
+
+Antes de `StableRipple`, Rust dibujaba 334–365 fotogramas frente a 277–279
+de Compose. El exceso eran las ondas de todas las vistas, que se animaban al
+cambiar el foco de la ventana (ver defectos). Por fases, contando con
+`dumpsys gfxinfo` por ventana:
+
+| | Compose | Rust antes | Rust ahora |
+|---|---:|---:|---:|
+| Ventana del diálogo al abrirse | 2 | 11 | 3–6 |
+| Pantalla al cerrar el diálogo | 0 | 8 | 2 |
+| Pantalla quieta durante 10 s | 0 | 0 | 0 |
 
 Diferencia aceptada en APP-4: la tecla Borrar justo después de un emoji de
 familia (👩‍👩‍👧, cinco puntos de código unidos por ZWJ). Compose 1.13

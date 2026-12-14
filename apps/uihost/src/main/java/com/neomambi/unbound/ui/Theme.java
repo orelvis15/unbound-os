@@ -6,7 +6,6 @@ import android.content.res.Configuration;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.RippleDrawable;
 import android.os.Build;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -201,7 +200,7 @@ final class Theme {
         GradientDrawable mask = new GradientDrawable();
         mask.setCornerRadius(dp(20));
         mask.setColor(0xFFFFFFFF);
-        Drawable ripple = new RippleDrawable(
+        Drawable ripple = new StableRipple(
                 ColorStateList.valueOf(withAlpha(onPrimary, 0.12f)), shape, mask);
         b.setBackground(new TouchTarget(ripple, b, dp(40)));
         b.setStateListAnimator(null);
@@ -235,7 +234,7 @@ final class Theme {
         GradientDrawable mask = new GradientDrawable();
         mask.setCornerRadius(dp(20));
         mask.setColor(0xFFFFFFFF);
-        Drawable ripple = new RippleDrawable(ColorStateList.valueOf(withAlpha(primary, 0.12f)), shape, mask);
+        Drawable ripple = new StableRipple(ColorStateList.valueOf(withAlpha(primary, 0.12f)), shape, mask);
         b.setBackground(new TouchTarget(ripple, b, dp(40)));
         b.setStateListAnimator(null);
         b.setAllCaps(false);
@@ -315,7 +314,7 @@ final class Theme {
 
     /** Onda de toda la fila (ripple de M3: onSurface al 10 %). */
     android.graphics.drawable.Drawable rowRipple() {
-        return new android.graphics.drawable.RippleDrawable(
+        return new StableRipple(
                 ColorStateList.valueOf(withAlpha(onSurface, 0.10f)),
                 null,
                 new android.graphics.drawable.ColorDrawable(0xffffffff));

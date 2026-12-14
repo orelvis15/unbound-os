@@ -1,0 +1,1572 @@
+{
+ "app": "counter",
+ "serial": "emulator-5570",
+ "density": 2.625,
+ "when": "2026-12-14T10:02:37",
+ "checks": {
+  "compose": [
+   {
+    "name": "arranca",
+    "ok": true,
+    "detail": "TotalTime=920 ms"
+   },
+   {
+    "name": "título como encabezado",
+    "ok": true,
+    "detail": "{'text': 'Contador', 'desc': None, 'enabled': True, 'heading': True, 'live': 0, 'actionClick': False, 'actionLongClick': False, 'longClickLabel': None, 'role': 'text', 'checkable': False, 'checked': False, 'coll': None, 'item': None, 'scrollForward': False, 'scrollBackward': False, 'box_dp': [156.2, 399.2, 99.0, 32.0]}"
+   },
+   {
+    "name": "valor inicial anunciado",
+    "ok": true,
+    "detail": "{'text': '0', 'desc': 'Valor: 0', 'enabled': True, 'heading': False, 'live': 1, 'actionClick': False, 'actionLongClick': False, 'longClickLabel': None, 'role': 'text', 'checkable': False, 'checked': False, 'coll': None, 'item': None, 'scrollForward': False, 'scrollBackward': False, 'box_dp': [199.2, 447.2, 13.3, 32.0]}"
+   },
+   {
+    "name": "valor como región activa",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "name": "Sumar accionable",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "name": "Reiniciar deshabilitado en 0",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "name": "tamaños no nulos",
+    "ok": true,
+    "detail": "{'title': [156.2, 399.2, 99.0, 32.0], 'count': [199.2, 447.2, 13.3, 32.0], 'add': [103.6, 495.6, 89.1, 48.0], 'reset': [205.0, 495.6, 102.9, 48.0]}"
+   },
+   {
+    "name": "tres toques físicos → 3",
+    "ok": true,
+    "detail": "{'text': '3', 'desc': 'Valor: 3', 'enabled': True, 'heading': False, 'live': 1, 'actionClick': False, 'actionLongClick': False, 'longClickLabel': None, 'role': 'text', 'checkable': False, 'checked': False, 'coll': None, 'item': None, 'scrollForward': False, 'scrollBackward': False, 'box_dp': [199.2, 447.2, 13.3, 32.0]}"
+   },
+   {
+    "name": "Reiniciar habilitado",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "name": "ACTION_CLICK de accesibilidad",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "name": "activación por accesibilidad → 4",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "name": "rotación conserva el valor",
+    "ok": true,
+    "detail": "{'text': '4', 'desc': 'Valor: 4', 'enabled': True, 'heading': False, 'live': 1, 'actionClick': False, 'actionLongClick': False, 'longClickLabel': None, 'role': 'text', 'checkable': False, 'checked': False, 'coll': None, 'item': None, 'scrollForward': False, 'scrollBackward': False, 'box_dp': [476.6, 184.0, 13.3, 32.0]}"
+   },
+   {
+    "name": "rotación: pantalla horizontal",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "name": "vuelta a vertical conserva el valor",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "name": "latido activo en reposo",
+    "ok": true,
+    "detail": "12 latidos en ~4 s"
+   },
+   {
+    "name": "reposo sin fotogramas nuevos",
+    "ok": true,
+    "detail": "116 → 116"
+   },
+   {
+    "name": "proceso muerto en segundo plano",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "name": "estado recuperado tras muerte del proceso",
+    "ok": true,
+    "detail": "{'text': '4', 'desc': 'Valor: 4', 'enabled': True, 'heading': False, 'live': 1, 'actionClick': False, 'actionLongClick': False, 'longClickLabel': None, 'role': 'text', 'checkable': False, 'checked': False, 'coll': None, 'item': None, 'scrollForward': False, 'scrollBackward': False, 'box_dp': [199.2, 447.2, 13.3, 32.0]}"
+   },
+   {
+    "name": "Reiniciar → 0",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "name": "Reiniciar vuelve a deshabilitarse",
+    "ok": true,
+    "detail": ""
+   }
+  ],
+  "rust": [
+   {
+    "name": "arranca",
+    "ok": true,
+    "detail": "TotalTime=302 ms"
+   },
+   {
+    "name": "título como encabezado",
+    "ok": true,
+    "detail": "{'text': 'Contador', 'desc': None, 'enabled': True, 'heading': True, 'live': 0, 'actionClick': False, 'actionLongClick': False, 'longClickLabel': None, 'role': 'text', 'checkable': False, 'checked': False, 'coll': None, 'item': None, 'scrollForward': False, 'scrollBackward': False, 'box_dp': [156.2, 399.2, 99.0, 32.0]}"
+   },
+   {
+    "name": "valor inicial anunciado",
+    "ok": true,
+    "detail": "{'text': '0', 'desc': 'Valor: 0', 'enabled': True, 'heading': False, 'live': 1, 'actionClick': False, 'actionLongClick': False, 'longClickLabel': None, 'role': 'text', 'checkable': False, 'checked': False, 'coll': None, 'item': None, 'scrollForward': False, 'scrollBackward': False, 'box_dp': [199.2, 447.2, 13.3, 32.0]}"
+   },
+   {
+    "name": "valor como región activa",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "name": "Sumar accionable",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "name": "Reiniciar deshabilitado en 0",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "name": "tamaños no nulos",
+    "ok": true,
+    "detail": "{'title': [156.2, 399.2, 99.0, 32.0], 'count': [199.2, 447.2, 13.3, 32.0], 'add': [104.0, 495.2, 88.8, 48.0], 'reset': [205.0, 495.2, 102.5, 48.0]}"
+   },
+   {
+    "name": "tres toques físicos → 3",
+    "ok": true,
+    "detail": "{'text': '3', 'desc': 'Valor: 3', 'enabled': True, 'heading': False, 'live': 1, 'actionClick': False, 'actionLongClick': False, 'longClickLabel': None, 'role': 'text', 'checkable': False, 'checked': False, 'coll': None, 'item': None, 'scrollForward': False, 'scrollBackward': False, 'box_dp': [199.2, 447.2, 13.3, 32.0]}"
+   },
+   {
+    "name": "Reiniciar habilitado",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "name": "ACTION_CLICK de accesibilidad",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "name": "activación por accesibilidad → 4",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "name": "rotación conserva el valor",
+    "ok": true,
+    "detail": "{'text': '4', 'desc': 'Valor: 4', 'enabled': True, 'heading': False, 'live': 1, 'actionClick': False, 'actionLongClick': False, 'longClickLabel': None, 'role': 'text', 'checkable': False, 'checked': False, 'coll': None, 'item': None, 'scrollForward': False, 'scrollBackward': False, 'box_dp': [476.6, 184.0, 13.3, 32.0]}"
+   },
+   {
+    "name": "rotación: pantalla horizontal",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "name": "vuelta a vertical conserva el valor",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "name": "latido activo en reposo",
+    "ok": true,
+    "detail": "11 latidos en ~4 s"
+   },
+   {
+    "name": "reposo sin fotogramas nuevos",
+    "ok": true,
+    "detail": "145 → 145"
+   },
+   {
+    "name": "proceso muerto en segundo plano",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "name": "estado recuperado tras muerte del proceso",
+    "ok": true,
+    "detail": "{'text': '4', 'desc': 'Valor: 4', 'enabled': True, 'heading': False, 'live': 1, 'actionClick': False, 'actionLongClick': False, 'longClickLabel': None, 'role': 'text', 'checkable': False, 'checked': False, 'coll': None, 'item': None, 'scrollForward': False, 'scrollBackward': False, 'box_dp': [199.2, 447.2, 13.3, 32.0]}"
+   },
+   {
+    "name": "Reiniciar → 0",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "name": "Reiniciar vuelve a deshabilitarse",
+    "ok": true,
+    "detail": ""
+   }
+  ]
+ },
+ "snapshots": {
+  "compose": {
+   "inicio": {
+    "title": {
+     "text": "Contador",
+     "desc": null,
+     "enabled": true,
+     "heading": true,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      156.2,
+      399.2,
+      99.0,
+      32.0
+     ]
+    },
+    "count": {
+     "text": "0",
+     "desc": "Valor: 0",
+     "enabled": true,
+     "heading": false,
+     "live": 1,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      199.2,
+      447.2,
+      13.3,
+      32.0
+     ]
+    },
+    "add": {
+     "text": "Sumar",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      103.6,
+      495.6,
+      89.1,
+      48.0
+     ]
+    },
+    "reset": {
+     "text": "Reiniciar",
+     "desc": null,
+     "enabled": false,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      205.0,
+      495.6,
+      102.9,
+      48.0
+     ]
+    }
+   },
+   "tres toques": {
+    "title": {
+     "text": "Contador",
+     "desc": null,
+     "enabled": true,
+     "heading": true,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      156.2,
+      399.2,
+      99.0,
+      32.0
+     ]
+    },
+    "count": {
+     "text": "3",
+     "desc": "Valor: 3",
+     "enabled": true,
+     "heading": false,
+     "live": 1,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      199.2,
+      447.2,
+      13.3,
+      32.0
+     ]
+    },
+    "add": {
+     "text": "Sumar",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      103.6,
+      495.6,
+      89.1,
+      48.0
+     ]
+    },
+    "reset": {
+     "text": "Reiniciar",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      205.0,
+      495.6,
+      102.9,
+      48.0
+     ]
+    }
+   },
+   "accesibilidad": {
+    "title": {
+     "text": "Contador",
+     "desc": null,
+     "enabled": true,
+     "heading": true,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      156.2,
+      399.2,
+      99.0,
+      32.0
+     ]
+    },
+    "count": {
+     "text": "4",
+     "desc": "Valor: 4",
+     "enabled": true,
+     "heading": false,
+     "live": 1,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      199.2,
+      447.2,
+      13.3,
+      32.0
+     ]
+    },
+    "add": {
+     "text": "Sumar",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      103.6,
+      495.6,
+      89.1,
+      48.0
+     ]
+    },
+    "reset": {
+     "text": "Reiniciar",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      205.0,
+      495.6,
+      102.9,
+      48.0
+     ]
+    }
+   },
+   "horizontal": {
+    "title": {
+     "text": "Contador",
+     "desc": null,
+     "enabled": true,
+     "heading": true,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      433.5,
+      136.0,
+      99.0,
+      32.0
+     ]
+    },
+    "count": {
+     "text": "4",
+     "desc": "Valor: 4",
+     "enabled": true,
+     "heading": false,
+     "live": 1,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      476.6,
+      184.0,
+      13.3,
+      32.0
+     ]
+    },
+    "add": {
+     "text": "Sumar",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      381.0,
+      232.4,
+      89.1,
+      48.0
+     ]
+    },
+    "reset": {
+     "text": "Reiniciar",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      482.3,
+      232.4,
+      102.9,
+      48.0
+     ]
+    }
+   },
+   "vertical": {
+    "title": {
+     "text": "Contador",
+     "desc": null,
+     "enabled": true,
+     "heading": true,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      156.2,
+      399.2,
+      99.0,
+      32.0
+     ]
+    },
+    "count": {
+     "text": "4",
+     "desc": "Valor: 4",
+     "enabled": true,
+     "heading": false,
+     "live": 1,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      199.2,
+      447.2,
+      13.3,
+      32.0
+     ]
+    },
+    "add": {
+     "text": "Sumar",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      103.6,
+      495.6,
+      89.1,
+      48.0
+     ]
+    },
+    "reset": {
+     "text": "Reiniciar",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      205.0,
+      495.6,
+      102.9,
+      48.0
+     ]
+    }
+   },
+   "recuperado": {
+    "title": {
+     "text": "Contador",
+     "desc": null,
+     "enabled": true,
+     "heading": true,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      156.2,
+      399.2,
+      99.0,
+      32.0
+     ]
+    },
+    "count": {
+     "text": "4",
+     "desc": "Valor: 4",
+     "enabled": true,
+     "heading": false,
+     "live": 1,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      199.2,
+      447.2,
+      13.3,
+      32.0
+     ]
+    },
+    "add": {
+     "text": "Sumar",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      103.6,
+      495.6,
+      89.1,
+      48.0
+     ]
+    },
+    "reset": {
+     "text": "Reiniciar",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      205.0,
+      495.6,
+      102.9,
+      48.0
+     ]
+    }
+   },
+   "reiniciado": {
+    "title": {
+     "text": "Contador",
+     "desc": null,
+     "enabled": true,
+     "heading": true,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      156.2,
+      399.2,
+      99.0,
+      32.0
+     ]
+    },
+    "count": {
+     "text": "0",
+     "desc": "Valor: 0",
+     "enabled": true,
+     "heading": false,
+     "live": 1,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      199.2,
+      447.2,
+      13.3,
+      32.0
+     ]
+    },
+    "add": {
+     "text": "Sumar",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      103.6,
+      495.6,
+      89.1,
+      48.0
+     ]
+    },
+    "reset": {
+     "text": "Reiniciar",
+     "desc": null,
+     "enabled": false,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      205.0,
+      495.6,
+      102.9,
+      48.0
+     ]
+    }
+   }
+  },
+  "rust": {
+   "inicio": {
+    "title": {
+     "text": "Contador",
+     "desc": null,
+     "enabled": true,
+     "heading": true,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      156.2,
+      399.2,
+      99.0,
+      32.0
+     ]
+    },
+    "count": {
+     "text": "0",
+     "desc": "Valor: 0",
+     "enabled": true,
+     "heading": false,
+     "live": 1,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      199.2,
+      447.2,
+      13.3,
+      32.0
+     ]
+    },
+    "add": {
+     "text": "Sumar",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      104.0,
+      495.2,
+      88.8,
+      48.0
+     ]
+    },
+    "reset": {
+     "text": "Reiniciar",
+     "desc": null,
+     "enabled": false,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      205.0,
+      495.2,
+      102.5,
+      48.0
+     ]
+    }
+   },
+   "tres toques": {
+    "title": {
+     "text": "Contador",
+     "desc": null,
+     "enabled": true,
+     "heading": true,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      156.2,
+      399.2,
+      99.0,
+      32.0
+     ]
+    },
+    "count": {
+     "text": "3",
+     "desc": "Valor: 3",
+     "enabled": true,
+     "heading": false,
+     "live": 1,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      199.2,
+      447.2,
+      13.3,
+      32.0
+     ]
+    },
+    "add": {
+     "text": "Sumar",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      104.0,
+      495.2,
+      88.8,
+      48.0
+     ]
+    },
+    "reset": {
+     "text": "Reiniciar",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      205.0,
+      495.2,
+      102.5,
+      48.0
+     ]
+    }
+   },
+   "accesibilidad": {
+    "title": {
+     "text": "Contador",
+     "desc": null,
+     "enabled": true,
+     "heading": true,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      156.2,
+      399.2,
+      99.0,
+      32.0
+     ]
+    },
+    "count": {
+     "text": "4",
+     "desc": "Valor: 4",
+     "enabled": true,
+     "heading": false,
+     "live": 1,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      199.2,
+      447.2,
+      13.3,
+      32.0
+     ]
+    },
+    "add": {
+     "text": "Sumar",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      104.0,
+      495.2,
+      88.8,
+      48.0
+     ]
+    },
+    "reset": {
+     "text": "Reiniciar",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      205.0,
+      495.2,
+      102.5,
+      48.0
+     ]
+    }
+   },
+   "horizontal": {
+    "title": {
+     "text": "Contador",
+     "desc": null,
+     "enabled": true,
+     "heading": true,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      433.5,
+      136.0,
+      99.0,
+      32.0
+     ]
+    },
+    "count": {
+     "text": "4",
+     "desc": "Valor: 4",
+     "enabled": true,
+     "heading": false,
+     "live": 1,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      476.6,
+      184.0,
+      13.3,
+      32.0
+     ]
+    },
+    "add": {
+     "text": "Sumar",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      381.3,
+      232.0,
+      88.8,
+      48.0
+     ]
+    },
+    "reset": {
+     "text": "Reiniciar",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      482.3,
+      232.0,
+      102.5,
+      48.0
+     ]
+    }
+   },
+   "vertical": {
+    "title": {
+     "text": "Contador",
+     "desc": null,
+     "enabled": true,
+     "heading": true,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      156.2,
+      399.2,
+      99.0,
+      32.0
+     ]
+    },
+    "count": {
+     "text": "4",
+     "desc": "Valor: 4",
+     "enabled": true,
+     "heading": false,
+     "live": 1,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      199.2,
+      447.2,
+      13.3,
+      32.0
+     ]
+    },
+    "add": {
+     "text": "Sumar",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      104.0,
+      495.2,
+      88.8,
+      48.0
+     ]
+    },
+    "reset": {
+     "text": "Reiniciar",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      205.0,
+      495.2,
+      102.5,
+      48.0
+     ]
+    }
+   },
+   "recuperado": {
+    "title": {
+     "text": "Contador",
+     "desc": null,
+     "enabled": true,
+     "heading": true,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      156.2,
+      399.2,
+      99.0,
+      32.0
+     ]
+    },
+    "count": {
+     "text": "4",
+     "desc": "Valor: 4",
+     "enabled": true,
+     "heading": false,
+     "live": 1,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      199.2,
+      447.2,
+      13.3,
+      32.0
+     ]
+    },
+    "add": {
+     "text": "Sumar",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      104.0,
+      495.2,
+      88.8,
+      48.0
+     ]
+    },
+    "reset": {
+     "text": "Reiniciar",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      205.0,
+      495.2,
+      102.5,
+      48.0
+     ]
+    }
+   },
+   "reiniciado": {
+    "title": {
+     "text": "Contador",
+     "desc": null,
+     "enabled": true,
+     "heading": true,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      156.2,
+      399.2,
+      99.0,
+      32.0
+     ]
+    },
+    "count": {
+     "text": "0",
+     "desc": "Valor: 0",
+     "enabled": true,
+     "heading": false,
+     "live": 1,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      199.2,
+      447.2,
+      13.3,
+      32.0
+     ]
+    },
+    "add": {
+     "text": "Sumar",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      104.0,
+      495.2,
+      88.8,
+      48.0
+     ]
+    },
+    "reset": {
+     "text": "Reiniciar",
+     "desc": null,
+     "enabled": false,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      205.0,
+      495.2,
+      102.5,
+      48.0
+     ]
+    }
+   }
+  }
+ },
+ "extra": {
+  "compose": {},
+  "rust": {}
+ },
+ "measures": {
+  "compose": {},
+  "rust": {}
+ },
+ "ab": {
+  "inicio": {
+   "behaviour": [],
+   "geometry": []
+  },
+  "tres toques": {
+   "behaviour": [],
+   "geometry": []
+  },
+  "accesibilidad": {
+   "behaviour": [],
+   "geometry": []
+  },
+  "horizontal": {
+   "behaviour": [],
+   "geometry": []
+  },
+  "vertical": {
+   "behaviour": [],
+   "geometry": []
+  },
+  "recuperado": {
+   "behaviour": [],
+   "geometry": []
+  },
+  "reiniciado": {
+   "behaviour": [],
+   "geometry": []
+  }
+ }
+}

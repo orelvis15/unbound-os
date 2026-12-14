@@ -1,0 +1,591 @@
+{
+ "serial": "emulator-5570",
+ "latency_ms": {
+  "rust": [
+   53,
+   41,
+   26,
+   28,
+   22,
+   7
+  ],
+  "compose": [
+   20,
+   31,
+   30,
+   17,
+   19,
+   16
+  ],
+  "java": [
+   22,
+   14,
+   22,
+   13,
+   16,
+   0
+  ]
+ },
+ "checks": [
+  {
+   "check": "java: pantalla verificada",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "compose: pantalla verificada",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust: pantalla verificada",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "B: botón con el texto de A'",
+   "ok": true,
+   "detail": "{'import': {'text': 'Importar configuración firmada', 'desc': None, 'enabled': True, 'heading': False, 'live': 0, 'actionClick': True, 'actionLongClick': False, 'longClickLabel': None, 'role': 'button', 'checkable': False, 'checked': False, 'coll': None, 'item': None, 'scrollForward': False, 'scrollBackward': False, 'box_dp': [24.0, 744.4, 363.4, 48.0]}}"
+  },
+  {
+   "check": "botón: semántica igual a Compose",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "botón: geometría igual a Compose (±2 dp)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "A': botón con el mismo texto",
+   "ok": true,
+   "detail": "Importar configuración firmada"
+  },
+  {
+   "check": "rust/valido: el documento está en el selector",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust/valido: aviso «Configuración importada y verificada.»",
+   "ok": true,
+   "detail": "['Configuración importada y verificada.']"
+  },
+  {
+   "check": "rust/valido: importConfig 0",
+   "ok": true,
+   "detail": "[(10212, 779, 0)]"
+  },
+  {
+   "check": "rust/firma: el documento está en el selector",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust/firma: aviso «Firma no válida: no se importó nada.»",
+   "ok": true,
+   "detail": "['Firma no válida: no se importó nada.']"
+  },
+  {
+   "check": "rust/firma: importConfig 3",
+   "ok": true,
+   "detail": "[(10212, 779, 3)]"
+  },
+  {
+   "check": "rust/vencido: el documento está en el selector",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust/vencido: aviso «Configuración vencida o reloj incorrecto.»",
+   "ok": true,
+   "detail": "['Configuración vencida o reloj incorrecto.']"
+  },
+  {
+   "check": "rust/vencido: importConfig 4",
+   "ok": true,
+   "detail": "[(10212, 779, 4)]"
+  },
+  {
+   "check": "rust/texto: el documento está en el selector",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust/texto: aviso «Archivo no válido.»",
+   "ok": true,
+   "detail": "['Archivo no válido.']"
+  },
+  {
+   "check": "rust/texto: importConfig 5",
+   "ok": true,
+   "detail": "[(10212, 5, 5)]"
+  },
+  {
+   "check": "rust/64k: el documento está en el selector",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust/64k: aviso «Archivo no válido.»",
+   "ok": true,
+   "detail": "['Archivo no válido.']"
+  },
+  {
+   "check": "rust/64k: importConfig 5",
+   "ok": true,
+   "detail": "[(10212, 65536, 5)]"
+  },
+  {
+   "check": "rust/64k1: el documento está en el selector",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust/64k1: aviso «Archivo no válido.»",
+   "ok": true,
+   "detail": "['Archivo no válido.']"
+  },
+  {
+   "check": "rust/64k1: importConfig ninguno",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "check": "compose/valido: el documento está en el selector",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "compose/valido: aviso «Configuración importada y verificada.»",
+   "ok": true,
+   "detail": "['Configuración importada y verificada.']"
+  },
+  {
+   "check": "compose/valido: importConfig 0",
+   "ok": true,
+   "detail": "[(10213, 779, 0)]"
+  },
+  {
+   "check": "compose/firma: el documento está en el selector",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "compose/firma: aviso «Firma no válida: no se importó nada.»",
+   "ok": true,
+   "detail": "['Firma no válida: no se importó nada.']"
+  },
+  {
+   "check": "compose/firma: importConfig 3",
+   "ok": true,
+   "detail": "[(10213, 779, 3)]"
+  },
+  {
+   "check": "compose/vencido: el documento está en el selector",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "compose/vencido: aviso «Configuración vencida o reloj incorrecto.»",
+   "ok": true,
+   "detail": "['Configuración vencida o reloj incorrecto.']"
+  },
+  {
+   "check": "compose/vencido: importConfig 4",
+   "ok": true,
+   "detail": "[(10213, 779, 4)]"
+  },
+  {
+   "check": "compose/texto: el documento está en el selector",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "compose/texto: aviso «Archivo no válido.»",
+   "ok": true,
+   "detail": "['Archivo no válido.']"
+  },
+  {
+   "check": "compose/texto: importConfig 5",
+   "ok": true,
+   "detail": "[(10213, 5, 5)]"
+  },
+  {
+   "check": "compose/64k: el documento está en el selector",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "compose/64k: aviso «Archivo no válido.»",
+   "ok": true,
+   "detail": "['Archivo no válido.']"
+  },
+  {
+   "check": "compose/64k: importConfig 5",
+   "ok": true,
+   "detail": "[(10213, 65536, 5)]"
+  },
+  {
+   "check": "compose/64k1: el documento está en el selector",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "compose/64k1: aviso «Archivo no válido.»",
+   "ok": true,
+   "detail": "['Archivo no válido.']"
+  },
+  {
+   "check": "compose/64k1: importConfig ninguno",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "check": "java/valido: el documento está en el selector",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "java/valido: aviso «Configuración importada y verificada.»",
+   "ok": true,
+   "detail": "['Configuración importada y verificada., Unbound']"
+  },
+  {
+   "check": "java/valido: importConfig 0",
+   "ok": true,
+   "detail": "[(10211, 779, 0)]"
+  },
+  {
+   "check": "java/firma: el documento está en el selector",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "java/firma: aviso «Firma no válida: no se importó nada.»",
+   "ok": true,
+   "detail": "['Firma no válida: no se importó nada., Unbound']"
+  },
+  {
+   "check": "java/firma: importConfig 3",
+   "ok": true,
+   "detail": "[(10211, 779, 3)]"
+  },
+  {
+   "check": "java/vencido: el documento está en el selector",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "java/vencido: aviso «Configuración vencida o reloj incorrecto.»",
+   "ok": true,
+   "detail": "['Configuración vencida o reloj incorrecto., Unbound']"
+  },
+  {
+   "check": "java/vencido: importConfig 4",
+   "ok": true,
+   "detail": "[(10211, 779, 4)]"
+  },
+  {
+   "check": "java/texto: el documento está en el selector",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "java/texto: aviso «Archivo no válido.»",
+   "ok": true,
+   "detail": "['Archivo no válido., Unbound']"
+  },
+  {
+   "check": "java/texto: importConfig 5",
+   "ok": true,
+   "detail": "[(10211, 5, 5)]"
+  },
+  {
+   "check": "java/64k: el documento está en el selector",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "java/64k: aviso «Archivo no válido.»",
+   "ok": true,
+   "detail": "['Archivo no válido., Unbound']"
+  },
+  {
+   "check": "java/64k: importConfig 5",
+   "ok": true,
+   "detail": "[(10211, 65536, 5)]"
+  },
+  {
+   "check": "java/64k1: el documento está en el selector",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "java/64k1: aviso «Archivo no válido.»",
+   "ok": true,
+   "detail": "['Archivo no válido., Unbound']"
+  },
+  {
+   "check": "java/64k1: importConfig ninguno",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "check": "rust: se abre el selector",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust: atrás vuelve a la pantalla",
+   "ok": true,
+   "detail": "com.neomambi.unbound.settingsui"
+  },
+  {
+   "check": "rust: sin aviso ni importConfig",
+   "ok": true,
+   "detail": "[] []"
+  },
+  {
+   "check": "compose: se abre el selector",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "compose: atrás vuelve a la pantalla",
+   "ok": true,
+   "detail": "com.neomambi.unbound.ref.status"
+  },
+  {
+   "check": "compose: sin aviso ni importConfig",
+   "ok": true,
+   "detail": "[] []"
+  },
+  {
+   "check": "java: se abre el selector",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "java: atrás vuelve a la pantalla",
+   "ok": true,
+   "detail": "com.neomambi.unbound.settings"
+  },
+  {
+   "check": "java: sin aviso ni importConfig",
+   "ok": true,
+   "detail": "[] []"
+  },
+  {
+   "check": "rust: se abre el selector",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust: el documento está en el selector girado",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust: tras rotar, aviso «Configuración importada y verificada.»",
+   "ok": true,
+   "detail": "['Configuración importada y verificada.']"
+  },
+  {
+   "check": "rust: tras rotar, un importConfig",
+   "ok": true,
+   "detail": "[(10212, 779, 0)]"
+  },
+  {
+   "check": "compose: se abre el selector",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "compose: el documento está en el selector girado",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "compose: tras rotar, aviso «Configuración importada y verificada.»",
+   "ok": true,
+   "detail": "['Configuración importada y verificada.']"
+  },
+  {
+   "check": "compose: tras rotar, un importConfig",
+   "ok": true,
+   "detail": "[(10213, 779, 0)]"
+  },
+  {
+   "check": "java: se abre el selector",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "java: el documento está en el selector girado",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "java: tras rotar, aviso «Configuración importada y verificada.»",
+   "ok": true,
+   "detail": "['Configuración importada y verificada., Unbound']"
+  },
+  {
+   "check": "java: tras rotar, un importConfig",
+   "ok": true,
+   "detail": "[(10211, 779, 0)]"
+  },
+  {
+   "check": "rust: se abre el selector",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust: proceso muerto en segundo plano",
+   "ok": true,
+   "detail": "None"
+  },
+  {
+   "check": "rust: el documento está en el selector",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust: proceso nuevo",
+   "ok": true,
+   "detail": "12480 → 18291"
+  },
+  {
+   "check": "rust: tras morir, aviso «Configuración importada y verificada.»",
+   "ok": true,
+   "detail": "['Configuración importada y verificada.']"
+  },
+  {
+   "check": "rust: tras morir, un importConfig",
+   "ok": true,
+   "detail": "[(10212, 779, 0)]"
+  },
+  {
+   "check": "compose: se abre el selector",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "compose: proceso muerto en segundo plano",
+   "ok": true,
+   "detail": "None"
+  },
+  {
+   "check": "compose: el documento está en el selector",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "compose: proceso nuevo",
+   "ok": true,
+   "detail": "12383 → 18557"
+  },
+  {
+   "check": "compose: tras morir, aviso «Configuración importada y verificada.»",
+   "ok": true,
+   "detail": "['Configuración importada y verificada.']"
+  },
+  {
+   "check": "compose: tras morir, un importConfig",
+   "ok": true,
+   "detail": "[(10213, 779, 0)]"
+  },
+  {
+   "check": "java: se abre el selector",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "java: proceso muerto en segundo plano",
+   "ok": true,
+   "detail": "None"
+  },
+  {
+   "check": "java: el documento está en el selector",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "java: proceso nuevo",
+   "ok": true,
+   "detail": "12264 → 18876"
+  },
+  {
+   "check": "java: tras morir, aviso «Configuración importada y verificada.»",
+   "ok": true,
+   "detail": "['Configuración importada y verificada., Unbound']"
+  },
+  {
+   "check": "java: tras morir, un importConfig",
+   "ok": true,
+   "detail": "[(10211, 779, 0)]"
+  },
+  {
+   "check": "rust: se abre el selector",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust: el documento está en el selector",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust: sin túnel, aviso «El servicio de túnel no está disponible.»",
+   "ok": true,
+   "detail": "['El servicio de túnel no está disponible.']"
+  },
+  {
+   "check": "rust: sin túnel, ningún importConfig",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "check": "compose: se abre el selector",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "compose: el documento está en el selector",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "compose: sin túnel, aviso «El servicio de túnel no está disponible.»",
+   "ok": true,
+   "detail": "['El servicio de túnel no está disponible.']"
+  },
+  {
+   "check": "compose: sin túnel, ningún importConfig",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "check": "java: se abre el selector",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "java: el documento está en el selector",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "java: sin túnel, aviso «El servicio de túnel no está disponible.»",
+   "ok": true,
+   "detail": "['El servicio de túnel no está disponible., Unbound']"
+  },
+  {
+   "check": "java: sin túnel, ningún importConfig",
+   "ok": true,
+   "detail": "[]"
+  }
+ ]
+}
