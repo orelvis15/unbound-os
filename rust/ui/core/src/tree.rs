@@ -97,6 +97,12 @@ impl<M: Clone + 'static> Tree<M> {
         self.arena.len() <= 1
     }
 
+    /// Huecos reservados en la arena, vivos y libres. Crece solo con el
+    /// máximo de nodos vivos a la vez: los retirados se reutilizan (R-02).
+    pub fn slot_count(&self) -> usize {
+        self.arena.slot_count()
+    }
+
     /// Compone `view` y la reconcilia con el árbol publicado.
     pub fn compose(
         &mut self,

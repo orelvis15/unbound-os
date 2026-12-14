@@ -74,6 +74,11 @@ impl<T> Arena<T> {
         }
     }
 
+    /// Huecos reservados (vivos y libres): la memoria de la arena.
+    pub(crate) fn slot_count(&self) -> usize {
+        self.slots.len()
+    }
+
     pub(crate) fn get(&self, id: NodeId) -> Option<&T> {
         let slot = self.slots.get(id.index as usize)?;
         if slot.generation != id.generation {
