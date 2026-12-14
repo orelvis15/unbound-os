@@ -34,7 +34,15 @@ Archivos de origen portados:
   foundation-layout: RowColumnMeasurePolicy.kt, RowColumnImpl.kt, Row.kt,
     Column.kt, Arrangement.kt, Box.kt, Padding.kt, Size.kt, Offset.kt,
     AspectRatio.kt, Intrinsic.kt, Spacer.kt
-  foundation: Scroll.kt, CheckScrollableContainerConstraints.kt
+  foundation: Scroll.kt, CheckScrollableContainerConstraints.kt,
+    gestures/ScrollableState.kt, lazy/LazyList.kt, lazy/LazyListMeasure.kt,
+    lazy/LazyListMeasuredItem.kt, lazy/LazyListMeasuredItemProvider.kt,
+    lazy/LazyListMeasureResult.kt, lazy/LazyListScrollPosition.kt,
+    lazy/LazyListState.kt, lazy/LazyListSemantics.kt,
+    lazy/LazyLayoutSemanticState.kt,
+    lazy/layout/LazyLayoutNearestRangeState.kt,
+    lazy/layout/LazyLayoutKeyIndexMap.kt, lazy/layout/LazyLayoutItemProvider.kt,
+    lazy/layout/LazyLayoutSemantics.kt
   ui: Alignment.kt, layout/Layout.kt, layout/MeasurePolicy.kt,
     layout/Placeable.kt, layout/AlignmentLine.kt, node/NodeCoordinator.kt,
     node/LayoutModifierNode.kt, node/LayoutModifierNodeCoordinator.kt,

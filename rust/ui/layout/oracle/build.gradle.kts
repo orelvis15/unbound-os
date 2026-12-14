@@ -23,3 +23,20 @@ application {
     mainClass.set("unbound.layout.oracle.OracleKt")
     applicationDefaultJvmArgs = listOf("-Djava.awt.headless=true", "-Xss16m")
 }
+
+// Oráculo de las listas perezosas (LazyOracle.kt), aparte del de árboles:
+//   ./gradlew runLazy --args="<fixtures> <goldens>"
+tasks.register<JavaExec>("runLazy") {
+    group = "application"
+    mainClass.set("unbound.layout.oracle.LazyOracleKt")
+    classpath = sourceSets["main"].runtimeClasspath
+    jvmArgs("-Djava.awt.headless=true", "-Xss16m")
+}
+
+// LazyOracle.kt llama al LazyList interno de foundation (el único que acepta
+// beyondBoundsItemCount): foundation se declara módulo amigo.
+tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+    friendPaths.from(
+        configurations.named("compileClasspath").map { cp -> cp.filter { it.name.startsWith("foundation-desktop") } }
+    )
+}

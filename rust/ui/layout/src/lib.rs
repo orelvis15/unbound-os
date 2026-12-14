@@ -32,6 +32,7 @@ mod arrangement;
 mod constraints;
 mod engine;
 mod error;
+mod lazy;
 mod modifier;
 mod modifier_measure;
 mod row_column;
@@ -46,6 +47,10 @@ pub use engine::{
     layout,
 };
 pub use error::LayoutError;
+pub use lazy::{
+    LazyColumnParams, LazyContentPadding, LazyItems, LazyItemsFn, LazyListError, LazyListItem,
+    LazyListLayout, LazyListSemantics, LazyListState, LazyScroll, NotComposed, index_for_key,
+};
 pub use modifier::{BaselineLine, ChildAlignment, FillDirection, IntrinsicSize, LayoutModifier};
 pub use tree::{LayoutTree, Node, NodeId, NodeKind};
 pub use units::{Density, Dp, LayoutDirection, Rect, Size, round_f32};
