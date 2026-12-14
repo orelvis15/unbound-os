@@ -60,6 +60,8 @@ public final class TunnelController {
     private int requestedMode = MODE_BLOCK;
     private int state = STATE_BLOCKED;
     private String cause = "inicio";
+    /** Causa del último fallo; se mantiene durante los reintentos (NET-05). */
+    private String lastFailure = "";
     private long generation;
     private long engineHandle;
     private boolean networkAvailable;
@@ -80,6 +82,11 @@ public final class TunnelController {
 
     public synchronized String cause() {
         return cause;
+    }
+
+    /** Último fallo desde el último READY o cambio de modo; vacío si no hubo. */
+    public synchronized String lastFailure() {
+        return lastFailure;
     }
 
     public synchronized long generation() {
@@ -106,6 +113,7 @@ public final class TunnelController {
     public synchronized void setMode(int mode) {
         requestedMode = sanitize(mode);
         backoff.reset();
+        lastFailure = "";
         block("cambio de modo");
         connect();
     }
@@ -157,6 +165,7 @@ public final class TunnelController {
             case STATE_READY_TOR:
                 if (requestedMode == MODE_TOR) {
                     backoff.reset();
+                    lastFailure = "";
                     setState(STATE_READY_TOR, c);
                 } else {
                     failAndRetry("modo inesperado");
@@ -165,6 +174,7 @@ public final class TunnelController {
             case STATE_READY_VPN:
                 if (requestedMode == MODE_VPN) {
                     backoff.reset();
+                    lastFailure = "";
                     setState(STATE_READY_VPN, c);
                 } else {
                     failAndRetry("modo inesperado");
@@ -231,6 +241,7 @@ public final class TunnelController {
     }
 
     private void failAndRetry(String why) {
+        lastFailure = why;
         block(why);
         if (requestedMode == MODE_TOR || requestedMode == MODE_VPN) {
             if (networkAvailable) {

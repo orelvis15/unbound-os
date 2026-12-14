@@ -19,7 +19,6 @@
 
     <!-- Pantalla principal -->
     <string name="status_title">Estado</string>
-    <string name="status_cause">Causa: %1$s</string>
     <string name="status_counters">Recibido %1$s · Enviado %2$s · Descartado %3$d paquetes</string>
     <string name="status_isolation_yes">Circuitos Tor separados por aplicación.</string>
     <string name="status_isolation_no">Sin separación fiable de circuitos por aplicación.</string>

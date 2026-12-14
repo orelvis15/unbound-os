@@ -145,7 +145,7 @@ public final class MainActivity extends Activity implements TunnelClient.Callbac
 
     private void render(TunnelStatus st) {
         label.setText(TunnelStatus.label(st.state));
-        cause.setText(getString(R.string.status_cause, st.cause == null ? "" : st.cause));
+        cause.setText(TunnelStatus.describeWithLastFailure(st.state, st.cause, st.lastFailure));
         counters.setText(getString(R.string.status_counters,
                 Formatter.formatShortFileSize(this, st.bytesIn),
                 Formatter.formatShortFileSize(this, st.bytesOut),

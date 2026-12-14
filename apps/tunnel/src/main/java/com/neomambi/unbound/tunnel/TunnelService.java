@@ -156,6 +156,7 @@ public final class TunnelService extends VpnService {
         s.requestedMode = controller.requestedMode();
         s.state = controller.state();
         s.cause = controller.cause();
+        s.lastFailure = controller.lastFailure();
         s.generation = controller.generation();
         s.sinceMillis = stateSince;
         s.lockdown = lockdown || systemLockdown();
@@ -437,12 +438,15 @@ public final class TunnelService extends VpnService {
     private Notification buildNotification() {
         int state = controller == null ? TunnelStatus.STATE_BLOCKED : controller.state();
         String cause = controller == null ? "" : controller.cause();
+        String text = lockdown || systemLockdown()
+                ? TunnelStatus.describeWithLastFailure(state, cause,
+                        controller == null ? "" : controller.lastFailure())
+                : getString(R.string.no_lockdown);
         Notification.Builder nb = new Notification.Builder(this, TunnelApp.CHANNEL_STATUS)
                 .setSmallIcon(R.drawable.ic_shield)
                 .setContentTitle(getString(R.string.notif_title, TunnelStatus.label(state)))
-                .setContentText(lockdown || systemLockdown()
-                        ? getString(R.string.cause_line, cause)
-                        : getString(R.string.no_lockdown))
+                .setContentText(text)
+                .setStyle(new Notification.BigTextStyle().bigText(text))
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setShowWhen(false)
