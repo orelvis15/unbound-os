@@ -1,10 +1,14 @@
 #!/usr/bin/env bash
-# Compila libunboundnet.so (release) para arm64-v8a y x86_64 y la copia en
-# apps/tunnel/src/main/jniLibs/<abi>/.
+# Compila libunboundnet.so (Rust, release) y libunboundpt.so (Go: transportes
+# conectables de Tor, net/pt) para arm64-v8a, armeabi-v7a y x86_64 y las copia
+# en apps/tunnel/src/main/jniLibs/<abi>/.
 #
 # Uso:
-#   bash net/scripts/build-android.sh            # ambas ABI
+#   bash net/scripts/build-android.sh            # todas las ABI
 #   bash net/scripts/build-android.sh arm64-v8a  # solo una
+#
+# Sin Go (1.24+) se omite libunboundpt.so: el túnel funciona igual, pero un
+# puente obfs4 deja el modo Tor en BLOCKED pt-unavailable.
 #
 # NDK: ANDROID_NDK_HOME (o ANDROID_NDK_ROOT); si no está definido se usa el
 # NDK más reciente bajo $ANDROID_HOME/ndk, $ANDROID_SDK_ROOT/ndk o
@@ -109,4 +113,28 @@ for abi in "${abis[@]}"; do
     fi
     size="$(wc -c <"$out" | tr -d ' ')"
     echo "    $out ($size octetos, $exported símbolos JNI)"
+
+    # Transportes conectables (Go, c-shared). Mismo nivel de API y páginas de 16 KB.
+    pt_out="$jni_libs/$abi/libunboundpt.so"
+    if command -v go >/dev/null; then
+        case "$abi" in
+            arm64-v8a) goarch=arm64 ;;
+            armeabi-v7a) goarch=arm ;;
+            x86_64) goarch=amd64 ;;
+        esac
+        (cd "$net_dir/pt" && CGO_ENABLED=1 GOOS=android GOARCH="$goarch" GOARM=7 CC="$clang" \
+            go build -buildmode=c-shared -trimpath -buildvcs=false \
+            -ldflags="-s -w -buildid= -extldflags=-Wl,-z,max-page-size=16384" \
+            -o "$pt_out" .)
+        rm -f "${pt_out%.so}.h"
+        pt_syms="$("$toolchain/bin/llvm-readelf" --dyn-syms --wide "$pt_out" | grep -cE ' UnboundPt(Start|Stop|Free)$' || true)"
+        [[ "$pt_syms" -eq 3 ]] || die "$abi: libunboundpt.so exporta $pt_syms de 3 funciones"
+        if "$toolchain/bin/llvm-readelf" --program-headers --wide "$pt_out" | awk '$1=="LOAD" && $NF!="0x4000" {bad=1} END {exit !bad}'; then
+            die "$abi: libunboundpt.so no está alineada a 16 KB"
+        fi
+        echo "    $pt_out ($(wc -c <"$pt_out" | tr -d ' ') octetos)"
+    else
+        rm -f "$pt_out"
+        echo "aviso: sin go; $abi queda sin transportes conectables (pt-unavailable)" >&2
+    fi
 done

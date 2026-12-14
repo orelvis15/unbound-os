@@ -286,6 +286,9 @@ pub struct TorConfig {
     pub verify_port: u16,
     /// Perfil de poca memoria: cuota de memoria de Arti y menos flujos simultáneos.
     pub low_memory: bool,
+    /// Transporte conectable en proceso que Arti debe usar. Nunca viene de la
+    /// configuración JSON: lo fija el motor al arrancar `tor::pt`.
+    pub pt_proxy: Option<crate::tor::pt::PtProxy>,
 }
 
 /// Línea de puente (sin el prefijo `Bridge`).
@@ -561,6 +564,7 @@ fn validate_tor(
         verify_host,
         verify_port,
         low_memory,
+        pt_proxy: None,
     })
 }
 

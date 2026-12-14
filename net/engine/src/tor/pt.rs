@@ -1,0 +1,517 @@
+//! Transportes conectables en proceso: `libunboundpt.so` (Go, lyrebird).
+//!
+//! Arti los usa como transportes *no gestionados*: un SOCKS5 en 127.0.0.1 que
+//! la biblioteca abre dentro del proceso del túnel (no hay binarios externos).
+//! Las líneas de puente se reescriben para Arti: los argumentos reales
+//! (`cert`, `iat-mode`…) viajan a la biblioteca por la llamada de arranque, y
+//! Arti solo envía `unbound=<secreto>.<id>`. La línea que ve Arti no cambia
+//! nunca para un mismo puente (secreto estable, ver [`persistent_token`], e
+//! id derivado del puente, no de su posición): Arti guarda los puentes con
+//! sus argumentos y descarta como caído uno cuyos argumentos cambian. Así el
+//! SOCKS local no sirve a
+//! otras apps del teléfono (no conocen el secreto) ni conecta con destinos
+//! que no sean los puentes configurados.
+//!
+//! Los sockets que abre la biblioteca pasan por [`Protector`] antes de
+//! conectar, igual que los de Arti (ver `runtime.rs`). La biblioteca se carga
+//! con `dlopen` solo cuando hay puentes con transporte: en los demás modos no
+//! arranca el runtime de Go.
+
+use std::ffi::{c_char, c_int, CStr, CString};
+use std::net::SocketAddr;
+use std::sync::{Mutex, OnceLock};
+
+use serde_json::{json, Map, Value};
+
+use super::Protector;
+use crate::config::{BridgeLine, TorConfig};
+
+/// Transportes que la biblioteca ejecuta en proceso.
+pub const SUPPORTED: &[&str] = &["obfs4"];
+
+/// Argumento PT con el secreto (igual que `shim.TokenArg` en Go).
+const TOKEN_ARG: &str = "unbound";
+
+/// Transporte no gestionado que Arti debe usar.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PtProxy {
+    /// SOCKS5 local de la biblioteca.
+    pub addr: SocketAddr,
+    /// Nombres de transporte que atiende.
+    pub protocols: Vec<String>,
+}
+
+/// Puente con transporte, separado en campos.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct PtBridge {
+    transport: String,
+    addr: SocketAddr,
+    fingerprint: Option<String>,
+    args: Vec<(String, String)>,
+}
+
+/// `transporte IP:puerto [huella] [clave=valor ...]`. Solo direcciones IP:
+/// un nombre obligaría a resolverlo fuera del túnel.
+fn split_line(line: &BridgeLine) -> Option<PtBridge> {
+    let transport = line.transport.clone()?;
+    let mut it = line.line.split_whitespace();
+    if !it.next()?.eq_ignore_ascii_case(&transport) {
+        return None;
+    }
+    let addr: SocketAddr = it.next()?.parse().ok()?;
+    if addr.port() == 0 {
+        return None;
+    }
+    let mut fingerprint = None;
+    let mut args = Vec::new();
+    for tok in it {
+        if let Some((k, v)) = tok.split_once('=') {
+            if k.is_empty() || k == TOKEN_ARG || args.iter().any(|(a, _): &(String, String)| a == k) {
+                return None;
+            }
+            args.push((k.to_string(), v.to_string()));
+        } else if fingerprint.is_none()
+            && args.is_empty()
+            && tok.len() == 40
+            && tok.bytes().all(|c| c.is_ascii_hexdigit())
+        {
+            fingerprint = Some(tok.to_ascii_uppercase());
+        } else {
+            return None;
+        }
+    }
+    Some(PtBridge {
+        transport,
+        addr,
+        fingerprint,
+        args,
+    })
+}
+
+/// Identificador estable de un puente: FNV-1a de 64 bits de transporte,
+/// dirección y huella. No es secreto; solo tiene que no depender del orden de
+/// la lista ni de los argumentos (un `cert` renovado no cambia la línea de Arti).
+fn bridge_id(pb: &PtBridge) -> String {
+    let key = format!("{}|{}|{}", pb.transport, pb.addr, pb.fingerprint.as_deref().unwrap_or(""));
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for b in key.bytes() {
+        h ^= u64::from(b);
+        h = h.wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    format!("{h:016x}")
+}
+
+/// Configuración de la biblioteca y líneas reescritas para Arti.
+#[derive(Debug)]
+pub(crate) struct Plan {
+    /// JSON para `UnboundPtStart`.
+    pub config_json: String,
+    /// Puentes para Arti: los directos sin cambios, los de transporte con el secreto.
+    pub arti_bridges: Vec<BridgeLine>,
+    /// Transportes distintos en uso.
+    pub protocols: Vec<String>,
+}
+
+/// Prepara la ejecución. `pt-unsupported` si algún transporte no se ejecuta
+/// en proceso; `invalid-config:tor.bridges` si una línea no se puede separar.
+pub(crate) fn plan(bridges: &[BridgeLine], token_hex: &str, low_memory: bool) -> Result<Plan, &'static str> {
+    let mut lib_bridges = Vec::new();
+    let mut ids: Vec<String> = Vec::new();
+    let mut arti_bridges = Vec::new();
+    let mut protocols: Vec<String> = Vec::new();
+    for b in bridges {
+        let Some(name) = &b.transport else {
+            arti_bridges.push(b.clone());
+            continue;
+        };
+        if !SUPPORTED.contains(&name.as_str()) {
+            return Err("pt-unsupported");
+        }
+        let pb = split_line(b).ok_or("invalid-config:tor.bridges")?;
+        let id = bridge_id(&pb);
+        if ids.contains(&id) {
+            // Puente repetido (las listas públicas los traen): basta uno.
+            continue;
+        }
+        ids.push(id.clone());
+        let mut args = Map::new();
+        for (k, v) in &pb.args {
+            args.insert(k.clone(), Value::String(v.clone()));
+        }
+        lib_bridges.push(json!({
+            "id": id,
+            "transport": pb.transport,
+            "addr": pb.addr.to_string(),
+            "args": args,
+        }));
+        let mut line = format!("{} {}", pb.transport, pb.addr);
+        if let Some(fp) = &pb.fingerprint {
+            line.push(' ');
+            line.push_str(fp);
+        }
+        line.push_str(&format!(" {TOKEN_ARG}={token_hex}.{id}"));
+        arti_bridges.push(BridgeLine {
+            line,
+            transport: Some(pb.transport.clone()),
+        });
+        if !protocols.contains(&pb.transport) {
+            protocols.push(pb.transport);
+        }
+    }
+    let config_json = json!({
+        "token": token_hex,
+        "bridges": lib_bridges,
+        "low_memory": low_memory,
+    })
+    .to_string();
+    Ok(Plan {
+        config_json,
+        arti_bridges,
+        protocols,
+    })
+}
+
+/// 32 octetos aleatorios en hexadecimal.
+fn new_token() -> Result<String, &'static str> {
+    let mut buf = [0u8; 32];
+    getrandom::fill(&mut buf).map_err(|_| "pt-random")?;
+    Ok(buf.iter().map(|b| format!("{b:02x}")).collect())
+}
+
+/// Fichero del secreto, dentro del estado de Arti.
+const TOKEN_FILE: &str = "unbound-pt-secret";
+
+/// Secreto del SOCKS local, estable entre arranques.
+///
+/// Arti guarda en su estado los puentes con sus argumentos PT (y por tanto
+/// el secreto). Un secreto nuevo en cada arranque hace que los puentes
+/// guardados dejen de coincidir con los configurados: Arti los da por
+/// retirados y no vuelve a construir circuitos de salida con la caché
+/// existente. Se genera una vez y se guarda junto al estado de Arti, en el
+/// almacenamiento privado de la app (otras apps no pueden leerlo), con
+/// permisos 0600.
+///
+/// Devuelve también si el secreto es nuevo.
+fn persistent_token(state_dir: &std::path::Path) -> Result<(String, bool), &'static str> {
+    use std::io::Write;
+    use std::os::unix::fs::OpenOptionsExt;
+
+    let path = state_dir.join(TOKEN_FILE);
+    if let Ok(t) = std::fs::read_to_string(&path) {
+        let t = t.trim();
+        if t.len() == 64 && t.bytes().all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c)) {
+            return Ok((t.to_string(), false));
+        }
+    }
+    std::fs::create_dir_all(state_dir).map_err(|_| "tor-storage")?;
+    let token = new_token()?;
+    let tmp = state_dir.join(format!("{TOKEN_FILE}.tmp"));
+    let mut f = std::fs::OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(true)
+        .mode(0o600)
+        .open(&tmp)
+        .map_err(|_| "tor-storage")?;
+    f.write_all(token.as_bytes()).map_err(|_| "tor-storage")?;
+    f.sync_all().map_err(|_| "tor-storage")?;
+    std::fs::rename(&tmp, &path).map_err(|_| "tor-storage")?;
+    Ok((token, true))
+}
+
+/// Con un secreto nuevo, los puentes que Arti tenga guardados llevan otro y
+/// quedarían como caídos sin remedio: se descarta su estado de guardias para
+/// que los vuelva a elegir. Solo ocurre al usar puentes con transporte por
+/// primera vez o si el fichero del secreto se pierde o se corrompe. Si Arti
+/// cambia la ubicación del fichero, esto no hace nada.
+fn forget_stale_bridge_guards(state_dir: &std::path::Path) {
+    let _ = std::fs::remove_file(state_dir.join("state").join("guards.json"));
+}
+
+type ProtectFn = extern "C" fn(c_int) -> c_int;
+
+struct Api {
+    start: unsafe extern "C" fn(*const c_char, ProtectFn) -> *mut c_char,
+    stop: unsafe extern "C" fn(),
+    free: unsafe extern "C" fn(*mut c_char),
+}
+
+fn library_name() -> CString {
+    #[cfg(test)]
+    if let Ok(path) = std::env::var("UNBOUND_PT_LIB") {
+        return CString::new(path).expect("ruta sin NUL");
+    }
+    CString::new("libunboundpt.so").expect("literal sin NUL")
+}
+
+/// Carga la biblioteca una sola vez. No se descarga nunca: el runtime de Go
+/// no admite `dlclose`.
+fn api() -> Option<&'static Api> {
+    static API: OnceLock<Option<Api>> = OnceLock::new();
+    API.get_or_init(|| {
+        let name = library_name();
+        // SAFETY: dlopen/dlsym con cadenas terminadas en NUL; los símbolos se
+        // convierten a las firmas que exporta main.go (cgo) y el manejador
+        // queda abierto durante toda la vida del proceso.
+        unsafe {
+            let h = libc::dlopen(name.as_ptr(), libc::RTLD_NOW | libc::RTLD_LOCAL);
+            if h.is_null() {
+                return None;
+            }
+            let sym = |n: &CStr| {
+                let p = libc::dlsym(h, n.as_ptr());
+                (!p.is_null()).then_some(p)
+            };
+            Some(Api {
+                start: std::mem::transmute::<*mut libc::c_void, unsafe extern "C" fn(*const c_char, ProtectFn) -> *mut c_char>(
+                    sym(c"UnboundPtStart")?,
+                ),
+                stop: std::mem::transmute::<*mut libc::c_void, unsafe extern "C" fn()>(sym(c"UnboundPtStop")?),
+                free: std::mem::transmute::<*mut libc::c_void, unsafe extern "C" fn(*mut c_char)>(sym(c"UnboundPtFree")?),
+            })
+        }
+    })
+    .as_ref()
+}
+
+/// Protector de la ejecución en curso; la biblioteca lo llama desde sus hilos.
+static PROTECTOR: Mutex<Option<Protector>> = Mutex::new(None);
+
+extern "C" fn pt_protect(fd: c_int) -> c_int {
+    let p = PROTECTOR.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    match p {
+        Some(p) if p.protect(fd) => 1,
+        _ => 0,
+    }
+}
+
+fn set_protector(p: Option<Protector>) {
+    *PROTECTOR.lock().unwrap_or_else(|e| e.into_inner()) = p;
+}
+
+/// Ejecución activa; al soltarla se cierran el SOCKS local y sus conexiones.
+pub(crate) struct Running {
+    api: &'static Api,
+}
+
+impl Drop for Running {
+    fn drop(&mut self) {
+        // SAFETY: función exportada por la biblioteca cargada; idempotente.
+        unsafe { (self.api.stop)() };
+        set_protector(None);
+    }
+}
+
+/// Arranca los transportes y devuelve la configuración Tor que Arti debe usar.
+pub(crate) fn launch(cfg: &TorConfig, protector: Protector) -> Result<(Running, TorConfig), &'static str> {
+    let (token, created) = persistent_token(&cfg.state_dir)?;
+    let plan = plan(&cfg.bridges, &token, cfg.low_memory)?;
+    if created {
+        forget_stale_bridge_guards(&cfg.state_dir);
+    }
+    let api = api().ok_or("pt-unavailable")?;
+    let config = CString::new(plan.config_json).map_err(|_| "pt-config")?;
+    set_protector(Some(protector));
+    let running = Running { api };
+    // SAFETY: `config` vive durante la llamada; el resultado lo reserva Go con
+    // C.CString y se libera con su propia función.
+    let text = unsafe {
+        let raw = (api.start)(config.as_ptr(), pt_protect);
+        if raw.is_null() {
+            return Err("pt-start");
+        }
+        let text = CStr::from_ptr(raw).to_string_lossy().into_owned();
+        (api.free)(raw);
+        text
+    };
+    let v: Value = serde_json::from_str(&text).map_err(|_| "pt-start")?;
+    let addr: SocketAddr = v
+        .get("addr")
+        .and_then(Value::as_str)
+        .and_then(|a| a.parse().ok())
+        .ok_or("pt-start")?;
+    if !addr.ip().is_loopback() {
+        return Err("pt-start");
+    }
+    let mut tcfg = cfg.clone();
+    tcfg.bridges = plan.arti_bridges;
+    tcfg.pt_proxy = Some(PtProxy {
+        addr,
+        protocols: plan.protocols,
+    });
+    Ok((running, tcfg))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::config::parse_bridge_line;
+
+    const TOKEN: &str = "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff";
+    const FP: &str = "4352E58420E68F5E40BF7C74FADDCCD9D1349413";
+
+    fn lines(ls: &[&str]) -> Vec<BridgeLine> {
+        ls.iter().map(|l| parse_bridge_line(l).expect("línea válida")).collect()
+    }
+
+    #[test]
+    fn plan_rewrites_transport_bridges_and_keeps_direct_ones() {
+        let bs = lines(&[
+            &format!("Bridge 192.0.2.3:443 {FP}"),
+            &format!("obfs4 192.0.2.4:80 {} cert=abc+/= iat-mode=0", FP.to_lowercase()),
+            "obfs4 [2001:db8::7]:9001 cert=xyz iat-mode=1",
+        ]);
+        let p = plan(&bs, TOKEN, true).unwrap();
+        assert_eq!(p.protocols, vec!["obfs4".to_string()]);
+        assert_eq!(p.arti_bridges[0], bs[0]);
+        let id1 = bridge_id(&split_line(&bs[1]).unwrap());
+        let id2 = bridge_id(&split_line(&bs[2]).unwrap());
+        assert_ne!(id1, id2);
+        assert_eq!(p.arti_bridges[1].line, format!("obfs4 192.0.2.4:80 {FP} unbound={TOKEN}.{id1}"));
+        assert_eq!(p.arti_bridges[2].line, format!("obfs4 [2001:db8::7]:9001 unbound={TOKEN}.{id2}"));
+        // Los argumentos reales no llegan a Arti; van a la biblioteca.
+        assert!(!p.arti_bridges.iter().any(|b| b.line.contains("cert=")));
+        let v: Value = serde_json::from_str(&p.config_json).unwrap();
+        assert_eq!(v["token"], TOKEN);
+        assert_eq!(v["low_memory"], true);
+        assert_eq!(v["bridges"][0]["addr"], "192.0.2.4:80");
+        assert_eq!(v["bridges"][0]["args"]["cert"], "abc+/=");
+        assert_eq!(v["bridges"][1]["addr"], "[2001:db8::7]:9001");
+        assert_eq!(v["bridges"][1]["args"]["iat-mode"], "1");
+        assert_eq!(v["bridges"][0]["id"], id1.as_str());
+        // Cabe en el usuario SOCKS (255 octetos) que Arti envía.
+        assert!(format!("unbound={TOKEN}.{id1}").len() < 255);
+    }
+
+    #[test]
+    fn arti_lines_do_not_depend_on_order_args_or_duplicates() {
+        let a = format!("obfs4 192.0.2.4:80 {FP} cert=abc iat-mode=0");
+        let b = format!("obfs4 192.0.2.5:443 {FP} cert=def iat-mode=1");
+        let a_renewed = format!("obfs4 192.0.2.4:80 {FP} cert=nuevo iat-mode=2");
+        let p1 = plan(&lines(&[&a, &b]), TOKEN, false).unwrap();
+        let p2 = plan(&lines(&[&b, &a, &b]), TOKEN, false).unwrap();
+        let p3 = plan(&lines(&[&a_renewed]), TOKEN, false).unwrap();
+        let mut l1: Vec<_> = p1.arti_bridges.iter().map(|x| x.line.clone()).collect();
+        let mut l2: Vec<_> = p2.arti_bridges.iter().map(|x| x.line.clone()).collect();
+        l1.sort();
+        l2.sort();
+        assert_eq!(l1, l2, "mismo conjunto, sin el repetido");
+        assert_eq!(p3.arti_bridges[0].line, p1.arti_bridges[0].line, "cert renovado: misma línea para Arti");
+        let v: Value = serde_json::from_str(&p3.config_json).unwrap();
+        assert_eq!(v["bridges"][0]["args"]["cert"], "nuevo");
+    }
+
+    #[test]
+    fn plan_rejects_unsupported_transports_and_unsplittable_lines() {
+        let snow = lines(&[&format!("snowflake 192.0.2.3:80 {FP} url=https://x/ fronts=a.example")]);
+        assert_eq!(plan(&snow, TOKEN, false).unwrap_err(), "pt-unsupported");
+        for bad in [
+            format!("obfs4 bridge.example:443 {FP} cert=a"),
+            format!("obfs4 192.0.2.4:0 {FP} cert=a"),
+            format!("obfs4 192.0.2.4:80 {FP} cert=a cert=b"),
+            format!("obfs4 192.0.2.4:80 {FP} unbound=ff.0"),
+            format!("obfs4 192.0.2.4:80 cert=a {FP}"),
+            "obfs4 192.0.2.4:80 nothex cert=a".to_string(),
+        ] {
+            assert_eq!(plan(&lines(&[&bad]), TOKEN, false).unwrap_err(), "invalid-config:tor.bridges", "{bad}");
+        }
+    }
+
+    #[test]
+    fn token_is_stable_private_and_replaced_if_corrupt() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::env::temp_dir().join(format!("unbound-pt-token-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let (a, created) = persistent_token(&dir).unwrap();
+        assert!(created);
+        assert_eq!(persistent_token(&dir).unwrap(), (a.clone(), false), "estable entre arranques");
+        let mode = std::fs::metadata(dir.join(TOKEN_FILE)).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode, 0o600);
+        std::fs::write(dir.join(TOKEN_FILE), "no-es-un-secreto").unwrap();
+        let (b, created) = persistent_token(&dir).unwrap();
+        assert!(created);
+        assert_ne!(b, a);
+        assert_eq!(b.len(), 64);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn tokens_are_random_lowercase_hex() {
+        let a = new_token().unwrap();
+        let b = new_token().unwrap();
+        assert_eq!(a.len(), 64);
+        assert!(a.bytes().all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c)));
+        assert_ne!(a, b);
+    }
+
+    /// Con `UNBOUND_PT_LIB` apuntando a la biblioteca compilada para el
+    /// anfitrión (`go build -buildmode=c-shared` en net/pt) prueba la
+    /// llamada real: arranque, protect desde los hilos de Go y parada.
+    #[test]
+    fn library_round_trip_when_available() {
+        use std::io::{Read, Write};
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        use std::sync::Arc;
+
+        if std::env::var("UNBOUND_PT_LIB").is_err() {
+            eprintln!("UNBOUND_PT_LIB sin definir: se omite");
+            return;
+        }
+        struct Count(AtomicUsize);
+        impl crate::callbacks::Callbacks for Count {
+            fn protect(&self, _fd: std::os::fd::RawFd) -> bool {
+                self.0.fetch_add(1, Ordering::SeqCst);
+                true
+            }
+            fn owner_uid(&self, _: u8, _: SocketAddr, _: SocketAddr) -> i32 {
+                -1
+            }
+            fn on_state(&self, _: u64, _: unbound_policy::State, _: &str) {}
+        }
+        let count = Arc::new(Count(AtomicUsize::new(0)));
+        // Un "puente" local que acepta TCP: el apretón obfs4 fallará, pero la
+        // conexión tiene que llegar y pasar antes por protect.
+        let bridge = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let baddr = bridge.local_addr().unwrap();
+        let cert = "A".repeat(70);
+        let tmp = std::env::temp_dir().join(format!("unbound-pt-ffi-{}", std::process::id()));
+        let cfg = TorConfig {
+            state_dir: tmp.join("state"),
+            cache_dir: tmp.join("cache"),
+            bridges: lines(&[&format!("obfs4 {baddr} cert={cert} iat-mode=0")]),
+            isolate_by_uid: true,
+            verify_host: "check.torproject.org".into(),
+            verify_port: 443,
+            low_memory: false,
+            pt_proxy: None,
+        };
+        let (running, tcfg) = launch(&cfg, Protector::new(count.clone())).expect("arranque");
+        let proxy = tcfg.pt_proxy.clone().unwrap();
+        assert!(proxy.addr.ip().is_loopback());
+        let line = &tcfg.bridges[0].line;
+        let settings = line.split_whitespace().last().unwrap().to_string();
+
+        let mut s = std::net::TcpStream::connect(proxy.addr).unwrap();
+        s.set_read_timeout(Some(std::time::Duration::from_secs(10))).unwrap();
+        s.write_all(&[5, 1, 2]).unwrap();
+        let mut sel = [0u8; 2];
+        s.read_exact(&mut sel).unwrap();
+        assert_eq!(sel, [5, 2]);
+        let mut auth = vec![1, settings.len() as u8];
+        auth.extend_from_slice(settings.as_bytes());
+        auth.extend_from_slice(&[1, 0]);
+        s.write_all(&auth).unwrap();
+        let mut st = [0u8; 2];
+        s.read_exact(&mut st).unwrap();
+        assert_eq!(st, [1, 0]);
+        let std::net::SocketAddr::V4(v4) = baddr else { panic!() };
+        let mut req = vec![5, 1, 0, 1];
+        req.extend_from_slice(&v4.ip().octets());
+        req.extend_from_slice(&v4.port().to_be_bytes());
+        s.write_all(&req).unwrap();
+        let (_conn, _) = bridge.accept().expect("la conexión llega al puente");
+        assert!(count.0.load(Ordering::SeqCst) >= 1, "protect desde Go");
+        drop(running);
+        assert!(std::net::TcpStream::connect(proxy.addr).is_err(), "el SOCKS se cierra al parar");
+    }
+}

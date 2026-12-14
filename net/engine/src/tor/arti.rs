@@ -1,15 +1,16 @@
 //! Motor Tor de producción: `arti-client` en proceso.
 //!
 //! Características compiladas: tokio, rustls (proveedor `ring`),
-//! static-sqlite, compression, onion-service-client y bridge-client.
-//! **No** se compila `pt-client`: los transportes conectables se ejecutan
-//! como binarios externos cuyos sockets no pasan por `protect()`; una línea
-//! de puente con transporte produce BLOCKED `pt-unavailable` (ver mod.rs).
+//! static-sqlite, compression, onion-service-client, bridge-client y
+//! pt-client. Los transportes conectables se configuran solo como *no
+//! gestionados*, apuntando al SOCKS5 en proceso de `pt.rs`: Arti nunca lanza
+//! binarios externos (sus sockets no pasarían por `protect()`).
 
 use std::collections::HashMap;
 use std::io;
 use std::sync::{Arc, Mutex};
 
+use arti_client::config::pt::TransportConfigBuilder;
 use arti_client::config::{BoolOrAuto, BridgeConfigBuilder, TorClientConfigBuilder};
 use arti_client::{BootstrapBehavior, IsolationToken, StreamPrefs, TorAddr, TorClient};
 use async_trait::async_trait;
@@ -78,6 +79,17 @@ impl ArtiBackend {
         }
         if !cfg.bridges.is_empty() {
             b.bridges().enabled(BoolOrAuto::Explicit(true));
+        }
+        if let Some(pt) = &cfg.pt_proxy {
+            let mut t = TransportConfigBuilder::default();
+            let protocols = pt
+                .protocols
+                .iter()
+                .map(|p| p.parse())
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(|_| "invalid-config:tor.bridges")?;
+            t.protocols(protocols).proxy_addr(pt.addr);
+            b.bridges().transports().push(t);
         }
         let config = b.build().map_err(|_| "tor-config")?;
         let client = TorClient::with_runtime(runtime)
@@ -172,5 +184,97 @@ mod low_memory_tests {
         b.system().memory().max(LOW_MEMORY_QUOTA).low_water(LOW_MEMORY_LOW_WATER);
         let cfg = b.build().expect("configuración de Arti válida");
         assert!(format!("{cfg:?}").contains(&LOW_MEMORY_QUOTA.to_string()), "la cuota queda en la configuración");
+    }
+}
+
+#[cfg(test)]
+mod live_pt_tests {
+    use std::sync::Arc;
+    use std::time::{Duration, Instant};
+
+    use super::*;
+    use crate::config::parse_bridge_line;
+    use crate::tor::pt;
+
+    struct AllowAll;
+    impl crate::callbacks::Callbacks for AllowAll {
+        fn protect(&self, _fd: std::os::fd::RawFd) -> bool {
+            true
+        }
+        fn owner_uid(&self, _: u8, _: std::net::SocketAddr, _: std::net::SocketAddr) -> i32 {
+            -1
+        }
+        fn on_state(&self, _: u64, _: unbound_policy::State, _: &str) {}
+    }
+
+    /// Red Tor real a través de puentes obfs4 y la biblioteca de transportes.
+    /// Se ejecuta a mano:
+    ///
+    /// ```text
+    /// UNBOUND_PT_LIB=<libunboundpt del anfitrión> UNBOUND_OBFS4_BRIDGES=<fichero, una línea por puente> \
+    ///   cargo test -p unbound-net --lib live_obfs4 -- --ignored --nocapture
+    /// ```
+    /// `UNBOUND_LOW_MEMORY=1` aplica el perfil de poca memoria.
+    #[test]
+    #[ignore]
+    fn live_obfs4_bootstrap_and_streams() {
+        if let Ok(filter) = std::env::var("UNBOUND_TRACE") {
+            let _ = tracing_subscriber::fmt()
+                .with_env_filter(tracing_subscriber::EnvFilter::new(filter))
+                .with_writer(std::io::stderr)
+                .try_init();
+        }
+        let path = std::env::var("UNBOUND_OBFS4_BRIDGES").expect("UNBOUND_OBFS4_BRIDGES");
+        let bridges = std::fs::read_to_string(path)
+            .expect("fichero de puentes")
+            .lines()
+            .filter(|l| !l.trim().is_empty())
+            .map(|l| parse_bridge_line(l).expect("línea de puente"))
+            .collect();
+        // UNBOUND_LIVE_DIR reutiliza un estado existente (p. ej. copiado del
+        // emulador: no_backup/tor-state y cache/tor-cache).
+        let (state_dir, cache_dir) = match std::env::var("UNBOUND_LIVE_DIR") {
+            Ok(d) => {
+                let d = std::path::PathBuf::from(d);
+                (d.join("no_backup/tor-state"), d.join("cache/tor-cache"))
+            }
+            Err(_) => {
+                let d = std::env::temp_dir().join(format!("unbound-live-pt-{}", std::process::id()));
+                (d.join("state"), d.join("cache"))
+            }
+        };
+        let cfg = TorConfig {
+            state_dir,
+            cache_dir,
+            bridges,
+            isolate_by_uid: true,
+            verify_host: "check.torproject.org".into(),
+            verify_port: 443,
+            low_memory: std::env::var("UNBOUND_LOW_MEMORY").is_ok(),
+            pt_proxy: None,
+        };
+        let rt = tokio::runtime::Builder::new_multi_thread().enable_all().build().unwrap();
+        rt.block_on(async {
+            let protector = Protector::new(Arc::new(AllowAll));
+            let (_running, tcfg) = pt::launch(&cfg, protector.clone()).expect("transportes");
+            let backend = ArtiBackend::new(&tcfg, protector).expect("arti");
+            let t0 = Instant::now();
+            backend
+                .bootstrap(Box::new(|p| eprintln!("bootstrap {p}%")))
+                .await
+                .expect("bootstrap");
+            eprintln!("bootstrap en {:?}", t0.elapsed());
+            for i in 0..3 {
+                let t = Instant::now();
+                let mut prefs = StreamPrefs::new();
+                prefs.new_isolation_group();
+                let addr = TorAddr::from(("check.torproject.org", 443)).unwrap();
+                match tokio::time::timeout(Duration::from_secs(90), backend.client.connect_with_prefs(addr, &prefs)).await {
+                    Ok(Ok(_)) => eprintln!("flujo {i}: OK en {:?}", t.elapsed()),
+                    Ok(Err(e)) => eprintln!("flujo {i}: error «{e}» en {:?}", t.elapsed()),
+                    Err(_) => eprintln!("flujo {i}: sin respuesta en 90 s"),
+                }
+            }
+        });
     }
 }

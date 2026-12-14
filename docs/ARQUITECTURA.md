@@ -55,8 +55,13 @@ asistente obtiene el consentimiento.
 - `unbound-net` (`libunboundnet.so`): lee la TUN y termina TCP/UDP en una pila de usuario.
   - **Tor**: Arti en proceso; cada socket hacia la red pasa por `protect()`. DNS virtual con IP
     falsas (198.18.0.0/15) que se resuelven en el nodo de salida. Circuitos aislados por UID.
-    Verificación con `check.torproject.org:443` antes de `READY_TOR`. Puentes directos sí;
-    transportes conectables (obfs4, snowflake) **no** todavía.
+    Verificación con `check.torproject.org:443` antes de `READY_TOR`. Puentes directos y obfs4.
+  - **Transportes conectables** (`libunboundpt.so`, Go, `net/pt`): obfs4 de lyrebird dentro del
+    proceso del túnel, cargado solo si hay puentes con transporte. Arti lo usa como transporte no
+    gestionado: un SOCKS5 en loopback que exige un secreto (guardado en el estado privado del
+    túnel, estable entre arranques para que Arti reconozca sus puentes) y solo conecta con los
+    puentes configurados; cada socket pasa por `protect()` y no se resuelven nombres. snowflake,
+    webtunnel y meek todavía no (necesitan DNS protegido): su línea da `BLOCKED pt-unsupported`.
   - **VPN**: GotaTun (WireGuard de Mullvad). Un par; `endpoint` IP literal (nunca se resuelve un
     nombre fuera del túnel). NAT sin estado entre la TUN interna y las direcciones WireGuard.
     Verificación con una consulta DNS real por el túnel antes de `READY_VPN`.

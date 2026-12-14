@@ -22,6 +22,8 @@ struct FakeTor {
     released: AtomicBool,
     boots: AtomicUsize,
     verified: Mutex<Vec<(String, u16)>>,
+    /// La sonda falla tantas veces antes de funcionar.
+    verify_failures: AtomicUsize,
     connects: Mutex<Vec<(TorTarget, IsolationKey)>>,
 }
 
@@ -39,6 +41,11 @@ impl TorBackend for FakeTor {
 
     async fn verify(&self, host: &str, port: u16) -> Result<(), &'static str> {
         self.verified.lock().unwrap().push((host.to_string(), port));
+        let left = self.verify_failures.load(Ordering::SeqCst);
+        if left > 0 {
+            self.verify_failures.store(left - 1, Ordering::SeqCst);
+            return Err("verify-failed");
+        }
         Ok(())
     }
 
@@ -321,6 +328,50 @@ fn pluggable_transport_bridge_blocks_instead_of_connecting_without_it() {
     peer.send(dns_query("10.111.0.2:5353", "10.111.0.53:53", 1, "example.com", 1));
     assert!(peer.recv_timeout(Duration::from_millis(300)).is_none());
     assert!(rec.states().iter().all(|(_, s, _)| *s == State::Blocked));
+    h.stop();
+}
+
+fn start_with(tor: &Arc<FakeTor>, rec: &Arc<Recorder>, bridges: &str) -> (EngineHandle, MemoryPeer) {
+    let (io, peer) = MemoryIo::pair();
+    let opts = StartOptions {
+        gate: Arc::new(GenerationGate::new()),
+        tor_factory: Arc::new(Factory(tor.clone())),
+    };
+    (start(io, &tor_cfg(5, bridges, true), callbacks(rec), opts).unwrap(), peer)
+}
+
+#[test]
+fn with_bridges_a_failed_probe_is_retried_on_the_same_client() {
+    let rec = Recorder::new();
+    let tor = Arc::new(FakeTor::default());
+    tor.released.store(true, Ordering::SeqCst);
+    tor.verify_failures.store(2, Ordering::SeqCst);
+    let (h, _peer) = start_with(&tor, &rec, r#""192.0.2.3:443 4352E58420E68F5E40BF7C74FADDCCD9D1349413""#);
+    assert!(
+        rec.wait_state(State::ReadyTor, Duration::from_secs(15)).is_some(),
+        "{:?}",
+        rec.states()
+    );
+    assert_eq!(tor.verified.lock().unwrap().len(), 3, "dos fallos y un acierto");
+    assert_eq!(tor.boots.load(Ordering::SeqCst), 1, "sin rehacer el cliente");
+    assert!(rec
+        .states()
+        .iter()
+        .all(|(_, s, c)| *s != State::Blocked || !c.starts_with("verify")));
+    h.stop();
+}
+
+#[test]
+fn without_bridges_one_failed_probe_blocks() {
+    let rec = Recorder::new();
+    let tor = Arc::new(FakeTor::default());
+    tor.released.store(true, Ordering::SeqCst);
+    tor.verify_failures.store(1, Ordering::SeqCst);
+    let (h, _peer) = start_with(&tor, &rec, "");
+    assert!(rec.wait_cause(State::Blocked, "verify-failed", Duration::from_secs(5)));
+    std::thread::sleep(Duration::from_millis(300));
+    assert_eq!(tor.verified.lock().unwrap().len(), 1);
+    assert!(rec.states().iter().all(|(_, s, _)| *s != State::ReadyTor));
     h.stop();
 }
 

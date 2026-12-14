@@ -49,6 +49,7 @@ arti-client = { version = "0.49.0", default-features = false, features = [
     "compression",
     "onion-service-client",
     "bridge-client",
+    "pt-client",
 ] }
 tor-rtcompat = { version = "0.49.0", default-features = false, features = ["tokio", "rustls"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
@@ -57,4 +58,6 @@ rustls = { version = "0.23", default-features = false, features = ["ring", "std"
 ipstack = "1.1.1"
 
 [dev-dependencies]
+# Registros de Arti en las pruebas en vivo (UNBOUND_TRACE=<filtro>).
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "env-filter", "std"] }
 tokio = { version = "1.54", features = ["rt-multi-thread", "net", "time", "sync", "macros", "io-util", "test-util"] }

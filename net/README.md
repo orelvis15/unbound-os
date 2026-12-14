@@ -116,7 +116,7 @@ En el anfitrión (macOS, Apple Silicon):
   ICMP descartados; TCP por nombre a través de la pila de usuario, con datos
   de ida y vuelta; aislamiento por UID, token compartido y
   `per_app_isolation:false` si la atribución falla; `pt-unavailable` sin
-  arrancar Tor; cambio de red; `stats()` llamado desde `onState` sin
+  arrancar Tor cuando falta la biblioteca de transportes; cambio de red; `stats()` llamado desde `onState` sin
   interbloqueo.
 - WireGuard de extremo a extremo contra un par gotatun en proceso sobre UDP
   de loopback: handshake, sonda DNS real respondida por un resolvedor detrás
@@ -128,6 +128,17 @@ En el anfitrión (macOS, Apple Silicon):
 - Red Tor real (`tor_live`, `#[ignore]`, ejecutado una vez): arranque,
   flujo de verificación a `check.torproject.org:443` y flujo de app, con
   todos los sockets pasando por `protect`; con `protect` falso no arranca.
+- Transportes conectables (`net/pt`, `go test -race`): ida y vuelta por un
+  servidor obfs4 real de lyrebird a través del SOCKS local, con `protect`
+  en cada socket saliente; rechazo con secreto equivocado, puente
+  inexistente, argumentos de más, sin autenticación o hacia un destino que
+  no es el puente; conexiones mudas que no bloquean a Arti; `protect` falso
+  que impide conectar; `Close` que corta un apretón pendiente; nombres de
+  dominio rechazados sin consultar DNS. En Rust: reescritura de líneas
+  (los argumentos reales no llegan a Arti), transportes no soportados y
+  líneas mal formadas, y la llamada real por FFI a la biblioteca compilada
+  para el anfitrión (`UNBOUND_PT_LIB`), con `protect` llamado desde los
+  hilos de Go.
 - Fuzzing del clasificador: unos 10,5 millones de entradas en 60 s, sin
   fallos.
 - Compilación cruzada (NDK 30, API 29) para `aarch64-linux-android` y
@@ -143,17 +154,16 @@ En el anfitrión (macOS, Apple Silicon):
   atribución real de UID (`ConnectivityManager.getConnectionOwnerUid`).
 - `Android.bp` no se ha probado con Soong.
 - WireGuard contra un servidor real (solo contra gotatun en proceso).
-- Puentes de Tor en una red real; los transportes conectables no están
-  soportados (abajo).
+- Puentes Tor directos en una red real.
 - Rendimiento, consumo de batería y memoria con tráfico real.
 
 ## Limitaciones conocidas y desviaciones
 
-- **Transportes conectables (obfs4, snowflake, …)**: `pt-client` no se
-  compila. Arti los ejecuta como binarios externos cuyos sockets no pasarían
-  por `protect()`, y además no hay binarios para Android en este árbol. Una
-  línea de puente con transporte da `BLOCKED pt-unavailable`; nunca se
-  conecta sin el puente. Los puentes Tor directos sí se aceptan.
+- **Transportes conectables**: obfs4 sí, en proceso (`net/pt`, lyrebird en
+  Go, ver `engine/README.md`). snowflake, webtunnel y meek no: necesitan
+  resolver nombres (broker, frentes de dominio, URL) fuera del túnel con un
+  resolvedor protegido que aún no existe, y su línea de puente da
+  `BLOCKED pt-unsupported`. Nunca se conecta a Tor directo en su lugar.
 - **WireGuard**: exactamente un par; el `endpoint` debe ser una IP literal
   (resolver un nombre fuera del túnel sería una fuga). NAT sin estado entre
   las direcciones de la TUN y las de WireGuard. ICMP se descarta en ambos

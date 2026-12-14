@@ -15,6 +15,7 @@
 //! camino de paquetes en el anfitrión sin red.
 
 pub mod arti;
+pub mod pt;
 pub mod runtime;
 
 use std::io;
@@ -48,6 +49,12 @@ const MAX_FLOWS: i64 = 2048;
 const MAX_FLOWS_LOW_MEMORY: i64 = 256;
 /// Plazo para abrir un flujo por Tor.
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(45);
+/// Tiempo total de reintentos de la sonda con puentes (mismo cliente Tor).
+/// Con puentes nuevos, Arti tarda en tener descriptores de puente utilizables
+/// (medido: hasta unos 3 minutos con dos de cuatro puentes caídos).
+const BRIDGE_VERIFY_BUDGET: Duration = Duration::from_secs(300);
+/// Pausa entre intentos de la sonda con puentes.
+const VERIFY_RETRY_PAUSE: Duration = Duration::from_secs(2);
 
 /// Destino de un flujo.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -149,12 +156,23 @@ pub(crate) async fn run(mut ctx: Ctx) {
         .isolation_requested
         .store(tcfg.isolate_by_uid, Ordering::Relaxed);
 
-    // Un transporte conectable requeriría un binario externo cuyos sockets
-    // no pasan por protect(): no se conecta sin él ni sin puentes.
+    // Transportes conectables: en proceso (pt.rs), con sus sockets protegidos.
+    // Sin la biblioteca o con un transporte que no ejecuta, se queda
+    // bloqueado: nunca se conecta a Tor directo en su lugar.
+    let mut tcfg = tcfg;
+    let mut _pt_running = None;
     if tcfg.bridges.iter().any(|b| b.transport.is_some()) {
-        shared.report(State::Blocked, "pt-unavailable");
-        drop_all(&mut ctx).await;
-        return;
+        match pt::launch(&tcfg, Protector::for_engine(&shared)) {
+            Ok((running, with_pt)) => {
+                tcfg = with_pt;
+                _pt_running = Some(running);
+            }
+            Err(cause) => {
+                shared.report(State::Blocked, cause);
+                drop_all(&mut ctx).await;
+                return;
+            }
+        }
     }
 
     let backend = match ctx.tor_factory.create(&tcfg, Protector::for_engine(&shared)) {
@@ -257,10 +275,27 @@ async fn establish(ctx: &Ctx, backend: &Arc<dyn TorBackend>, tcfg: &TorConfig) -
         Ok(Ok(())) => {}
     }
     shared.report(State::Verifying, "tor-probe");
-    match tokio::time::timeout(timeouts.verify, backend.verify(&tcfg.verify_host, tcfg.verify_port)).await {
-        Err(_) => return Outcome::Failed("verify-timeout"),
-        Ok(Err(c)) => return Outcome::Failed(c),
-        Ok(Ok(())) => {}
+    // Con puentes, el arranque puede marcar 100 % con el directorio en caché
+    // mientras Arti aún descarga los descriptores de los puentes a través del
+    // transporte. Se reintenta la sonda con el mismo cliente hasta
+    // BRIDGE_VERIFY_BUDGET: descartarlo en cada fallo hacía empezar de cero y,
+    // en redes lentas, no llegar nunca a READY. Sin puentes, un fallo basta.
+    let budget = if tcfg.bridges.is_empty() {
+        Duration::ZERO
+    } else {
+        BRIDGE_VERIFY_BUDGET
+    };
+    let started = tokio::time::Instant::now();
+    loop {
+        let cause = match tokio::time::timeout(timeouts.verify, backend.verify(&tcfg.verify_host, tcfg.verify_port)).await {
+            Ok(Ok(())) => break,
+            Ok(Err(c)) => c,
+            Err(_) => "verify-timeout",
+        };
+        if started.elapsed() + VERIFY_RETRY_PAUSE >= budget {
+            return Outcome::Failed(cause);
+        }
+        tokio::time::sleep(VERIFY_RETRY_PAUSE).await;
     }
     if shared.report(State::ReadyTor, "verified") {
         Outcome::Ready

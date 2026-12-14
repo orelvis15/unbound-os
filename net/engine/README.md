@@ -109,7 +109,9 @@ BLOCK con `stale-generation` y no abre sockets.
 | `handshake-timeout`, `verify-timeout`, `verify-config`, `wg-expired`, `protect-failed`, `socket-error` | Fallos VPN. |
 | `bootstrap NN%` → `tor-probe` → `verified` | Progreso Tor. |
 | `bootstrap-timeout`, `bootstrap-failed`, `verify-failed`, `verify-timeout`, `verify-config`, `tor-init`, `tor-config`, `tor-storage`, `tor-runtime` | Fallos Tor. |
-| `pt-unavailable` | Hay un puente con transporte conectable (obfs4, snowflake…): no se compila `pt-client` y no se conecta sin él. |
+| `pt-unsupported` | Un puente usa un transporte que no se ejecuta en proceso (snowflake, webtunnel, meek…): no se conecta sin él. |
+| `pt-unavailable` | Hay un puente obfs4 pero `libunboundpt.so` no está en la APK (compilada sin Go). |
+| `pt-start`, `pt-config`, `pt-random` | La biblioteca de transportes no arrancó (configuración rechazada, sin SOCKS en loopback o sin aleatoriedad). |
 | `network-changed` | `networkChanged()`; le sigue un intento nuevo. |
 | `tun-error` | Error de lectura irrecuperable en el descriptor. |
 
@@ -158,7 +160,32 @@ contador se elige por la clase del paquete, no por el motivo.
 ## Modo TOR (Arti)
 
 - `arti-client 0.49` con tokio, rustls (proveedor `ring`), static-sqlite,
-  compression, onion-service-client y bridge-client. Sin `pt-client`.
+  compression, onion-service-client, bridge-client y pt-client.
+- **Transportes conectables** (`src/tor/pt.rs` + `net/pt`, Go): obfs4 con
+  lyrebird 0.8.1 dentro del proceso, en `libunboundpt.so`, que se carga con
+  `dlopen` solo si hay puentes con transporte. Arti lo usa como transporte
+  *no gestionado* (`proxy_addr`): un SOCKS5 en 127.0.0.1 que exige un
+  secreto (32 octetos aleatorios) y solo conecta con las direcciones de los
+  puentes configurados, así que otra app no puede usarlo para salir sin VPN.
+  Los argumentos reales (`cert`, `iat-mode`) no pasan por Arti: su línea se
+  reescribe a `obfs4 IP:puerto HUELLA unbound=<secreto>.<id>`, con `id`
+  derivado de transporte, dirección y huella (no de la posición) y puentes
+  repetidos eliminados.
+- **La línea que ve Arti no cambia entre arranques.** Arti guarda los
+  puentes con sus argumentos en `guards.json` y da por caído, sin remedio,
+  uno cuyos argumentos cambian: con un secreto nuevo en cada arranque, el
+  segundo arranque decía «bootstrap 100 %» con la caché y nunca construía un
+  circuito de salida (*No usable guards. Rejected 4/4 as down*). Por eso el
+  secreto se genera una vez y se guarda en `<state_dir>/unbound-pt-secret`
+  (0600, almacenamiento privado de la app); si falta o está corrupto se crea
+  otro y se borra `state/guards.json` para que Arti vuelva a elegir.
+- **Sonda con puentes:** si falla, se reintenta con el mismo cliente Tor
+  durante 300 s (pausa de 2 s) antes de pasar a `BLOCKED`; sin puentes, un
+  fallo bloquea como antes. Con puentes nuevos Arti tarda en tener
+  descriptores utilizables y rehacer el cliente lo devolvía al principio.
+  Cada socket de Go pasa por `protect(fd)` antes de `connect` y nunca se
+  resuelven nombres (solo puentes por IP). snowflake, webtunnel y meek dan
+  `pt-unsupported`: necesitan DNS fuera del túnel y quedan para otra fase.
 - Runtime compuesto: todo socket TCP de Arti se crea con `socket2`, pasa
   por `protect(fd)` y luego se conecta; UDP denegado.
 - Pila TCP/IP de usuario (`ipstack`) para los flujos TCP; cada flujo se

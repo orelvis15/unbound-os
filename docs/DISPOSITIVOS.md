@@ -97,7 +97,7 @@ Para repartirlas a teléfonos antiguos conviene un APK por ABI:
 
 ```bash
 cd apps && ./gradlew :tunnel:assembleRelease -Punbound.abiSplits=true
-# tunnel-arm64-v8a-*.apk ≈ 11 MB, tunnel-armeabi-v7a-*.apk ≈ 7 MB (el universal pesa ≈ 28 MB)
+# tunnel-arm64-v8a-*.apk ≈ 15 MB, tunnel-armeabi-v7a-*.apk ≈ 11 MB, con obfs4 (el universal pesa ≈ 41 MB)
 ```
 
 Instalación: UnboundTunnel, UnboundSettings y, si se quiere la malla, UnboundMesh. El bloqueo se

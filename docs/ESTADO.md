@@ -70,11 +70,11 @@ OS validación de red propia o desactivada, DNS privado desactivado y hora sin N
 | SELinux propio (`products/sepolicy`) | Escrito, desactivado por defecto, sin validar. |
 | OTA, firma de distribución, claves propias | Sin hacer (§7). |
 | NET-02 a NET-08 por separado (muerte del proceso, cambio de red, cambio de modo sin hueco, generaciones en dispositivo) | Cubiertos por pruebas unitarias y del motor; falta ejecutarlos como ensayos capturados en el emulador. |
-| Transportes conectables (obfs4, snowflake) | **No implementados.** Con red censurada que bloquee Tor directo, el modo Tor se queda en bloqueo (falla cerrado, pero sin servicio). Prioridad alta para Cuba. |
+| Transportes conectables | **obfs4 verificado en el emulador** (API 35, perfil lite): con los cuatro puentes obfs4 públicos de Tor Browser, `READY_TOR` en un ensayo capturado, 0 fugas, y todo el TCP de Tor hacia esos cuatro puentes y ningún otro relé. En el Mac, con red real: arranque de Tor por obfs4 en 15–18 s con estado nuevo, 1,4 s con caché, flujos en 0,5–4 s; también tras perder el secreto. **snowflake, webtunnel y meek no**: necesitan DNS fuera del túnel y quedan en `BLOCKED pt-unsupported`. Falta probarlo en una red censurada real y una forma de introducir puentes desde la interfaz (hoy solo por paquete firmado). |
 | BLE real entre teléfonos e interoperabilidad con la app Neo Mambí Mesh Chat | Protocolo verificado byte a byte contra freedom-mesh; sin probar por radio. |
 | Doze, permisos de dispositivos cercanos en la ROM (MESH-03), MESH-04 | Pendiente en dispositivo. |
 | Perfiles de trabajo y usuarios secundarios | Diseñado (una instancia por usuario), sin ensayo. |
-| Tamaño | `libunboundnet.so` ≈ 10 MB en arm64, 6,8 MB en armeabi-v7a, 11 MB en x86_64; APK del túnel universal ≈ 28 MB, por ABI 7–11 MB (`-Punbound.abiSplits=true`); UnboundMesh ≈ 3–4 MB. |
+| Tamaño | `libunboundnet.so` ≈ 10 MB en arm64, 6,8 MB en armeabi-v7a, 11 MB en x86_64; `libunboundpt.so` (obfs4, solo se carga con puentes) ≈ 3,7 MB por ABI. APK del túnel universal ≈ 41 MB (28 MB sin obfs4), por ABI unos 11–15 MB (`-Punbound.abiSplits=true`); UnboundMesh ≈ 3–4 MB. |
 
 ## 4. Riesgos abiertos conocidos
 
