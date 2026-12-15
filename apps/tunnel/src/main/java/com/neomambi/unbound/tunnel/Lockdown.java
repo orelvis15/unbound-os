@@ -33,6 +33,9 @@ import java.util.List;
  * principal, así que también prohíbe crear usuarios y perfiles (de trabajo,
  * clonados y el espacio privado), que quedarían fuera del túnel. En la ROM
  * cada usuario tiene su propia instancia del túnel.
+ *
+ * <p>De paso deja el DNS privado del sistema desactivado por defecto
+ * ({@link PrivateDnsDefault}).
  */
 final class Lockdown {
 
@@ -41,6 +44,7 @@ final class Lockdown {
     private Lockdown() {}
 
     static boolean apply(Context context) {
+        PrivateDnsDefault.apply(context);
         String pkg = context.getPackageName();
         DevicePolicyManager dpm = context.getSystemService(DevicePolicyManager.class);
         if (dpm != null && dpm.isDeviceOwnerApp(pkg)) {

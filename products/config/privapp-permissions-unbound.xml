@@ -4,6 +4,7 @@
 <permissions>
     <privapp-permissions package="com.neomambi.unbound.tunnel">
         <permission name="android.permission.CONTROL_ALWAYS_ON_VPN" />
+        <permission name="android.permission.WRITE_SECURE_SETTINGS" />
     </privapp-permissions>
     <privapp-permissions package="com.neomambi.unbound.settings" />
     <privapp-permissions package="com.neomambi.unbound.mesh" />

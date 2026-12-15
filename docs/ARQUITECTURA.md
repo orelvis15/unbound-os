@@ -42,7 +42,8 @@ pieza está en [ESTADO.md](ESTADO.md).
 | `core/EngineConfig` | JSON del motor (`net/engine/README.md`). |
 | `TunnelService` | VpnService: hilo de control único, `NetworkCallback` de la red física, `protect()` + `Network.bindSocket` para los sockets del motor, atribución de UID con `getConnectionOwnerUid` para el aislamiento de circuitos Tor por app. |
 | `ControlService` | AIDL `IUnboundTunnel`, solo mismo usuario y misma firma; cambio de modo en dos pasos con nonce de un solo uso (120 s). |
-| `Lockdown` | Como propietario del dispositivo: `setAlwaysOnVpnPackage(lockdown)`, `DISALLOW_CONFIG_VPN`, `DISALLOW_CONFIG_TETHERING`. Como app de sistema: `VpnManager.setAlwaysOnVpnPackageForUser`. |
+| `Lockdown` | Como propietario del dispositivo: `setAlwaysOnVpnPackage(lockdown)`, `DISALLOW_CONFIG_VPN`, `DISALLOW_CONFIG_TETHERING` y sin usuarios ni perfiles nuevos (`DISALLOW_ADD_USER`, perfiles de trabajo, clonados y el espacio privado; NET-06). Como app de sistema: `VpnManager.setAlwaysOnVpnPackageForUser`. |
+| `PrivateDnsDefault` | Deja el DNS privado del sistema desactivado por defecto (`private_dns_default_mode=off`, la clave de AOSP para cambiar el valor de fábrica sin tocar la elección del usuario, `private_dns_mode`). Sin él, el resolvedor del sistema, exento del bloqueo, abre DNS sobre TLS (853) hacia el DNS de la red y, al caer la VPN, hacia las direcciones del túnel. Necesita `WRITE_SECURE_SETTINGS`: en la ROM, por la firma de plataforma. Lo llama `Lockdown` al arrancar. |
 | `SecretStore` / `TransportStore` | Credenciales en almacenamiento cifrado por credenciales, envueltas con AES-GCM en AndroidKeyStore. La clave WireGuard se genera en el teléfono; `lab_private_key` solo se acepta en debug. |
 
 Modos: `0` bloqueo, `1` Tor, `2` VPN (WireGuard), `3` solo malla. Por defecto: bloqueo hasta que el

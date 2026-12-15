@@ -12,6 +12,10 @@
     <!-- Solo efectivo como aplicación privilegiada de la ROM (privapp-permissions). -->
     <uses-permission android:name="android.permission.CONTROL_ALWAYS_ON_VPN"
         tools:ignore="ProtectedPermissions" />
+    <!-- DNS privado desactivado por defecto (PrivateDnsDefault). En la ROM lo
+         concede la firma de plataforma; en el laboratorio, pm grant. -->
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
 
     <application
         android:name=".TunnelApp"
