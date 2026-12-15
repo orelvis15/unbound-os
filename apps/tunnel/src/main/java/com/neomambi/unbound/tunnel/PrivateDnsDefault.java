@@ -8,6 +8,8 @@ import android.os.Build;
 import android.provider.Settings;
 import android.util.Log;
 
+import com.neomambi.unbound.tunnel.core.Core;
+
 /**
  * Deja el DNS privado del sistema desactivado por defecto (§2).
  *
@@ -35,24 +37,14 @@ final class PrivateDnsDefault {
 
     /** {@code Settings.Global.PRIVATE_DNS_DEFAULT_MODE} (oculta en el SDK). */
     static final String KEY = "private_dns_default_mode";
-    /** {@code ConnectivitySettingsManager.PRIVATE_DNS_MODE_OFF_STRING}. */
-    static final String OFF = "off";
-    /** El DNS privado llegó en Android 9 (API 28). */
-    static final int FIRST_SDK = 28;
 
     private PrivateDnsDefault() {}
 
-    /** Valor que hay que escribir, o {@code null} si no hay nada que hacer. */
-    static String wanted(int sdk, String current) {
-        if (sdk < FIRST_SDK) {
-            return null;
-        }
-        return OFF.equals(current) ? null : OFF;
-    }
+    /** El valor lo decide {@code ServiceRuleSet#privateDnsWanted}: «off» desde Android 9. */
 
     static void apply(Context context) {
         ContentResolver cr = context.getContentResolver();
-        String value = wanted(Build.VERSION.SDK_INT, Settings.Global.getString(cr, KEY));
+        String value = Core.rules().privateDnsWanted(Build.VERSION.SDK_INT, Settings.Global.getString(cr, KEY));
         if (value == null) {
             return;
         }

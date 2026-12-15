@@ -111,6 +111,9 @@ val buildHostNative by tasks.registering(Exec::class) {
 tasks.withType<Test>().configureEach {
     if (!skipNative) {
         dependsOn(buildHostNative)
+        // Entrada de la tarea: si solo cambia Rust, las pruebas de paridad se
+        // repiten (si no, Gradle las daría por al día).
+        inputs.file(hostLib).withPropertyName("hostNative").withPathSensitivity(PathSensitivity.NONE)
     }
     systemProperty("unbound.nativeLib", if (skipNative) "" else hostLib)
     systemProperty("unbound.skipNative", skipNative.toString())

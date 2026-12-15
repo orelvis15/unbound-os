@@ -3,6 +3,8 @@ package com.neomambi.unbound.tunnel;
 import android.app.ActivityManager;
 import android.content.Context;
 
+import com.neomambi.unbound.tunnel.core.Core;
+
 /**
  * Perfil del teléfono para ajustar el consumo (docs/DISPOSITIVOS.md). Un
  * teléfono es "de poca memoria" si la imagen es una variante lite de Unbound
@@ -11,24 +13,22 @@ import android.content.Context;
  */
 final class DeviceProfile {
 
-    static final long LOW_MEMORY_BYTES = 3L * 1024 * 1024 * 1024;
 
     private DeviceProfile() {}
 
+    /** Lee lo que sabe Android; la regla está en {@code ServiceRuleSet#lowMemory}. */
     static boolean lowMemory(Context context) {
-        if ("lite".equals(systemProperty("ro.unbound.profile"))) {
-            return true;
-        }
+        String profile = systemProperty("ro.unbound.profile");
         ActivityManager am = context.getSystemService(ActivityManager.class);
-        if (am == null) {
-            return false;
+        boolean lowRam = false;
+        long total = 0;
+        if (am != null) {
+            lowRam = am.isLowRamDevice();
+            ActivityManager.MemoryInfo info = new ActivityManager.MemoryInfo();
+            am.getMemoryInfo(info);
+            total = info.totalMem;
         }
-        if (am.isLowRamDevice()) {
-            return true;
-        }
-        ActivityManager.MemoryInfo info = new ActivityManager.MemoryInfo();
-        am.getMemoryInfo(info);
-        return info.totalMem > 0 && info.totalMem <= LOW_MEMORY_BYTES;
+        return Core.rules().lowMemory(profile, am != null, lowRam, total);
     }
 
     /** Lectura de una propiedad del sistema; null en Android de fábrica si no se permite. */

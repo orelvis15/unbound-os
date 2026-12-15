@@ -15,7 +15,8 @@ import android.os.RemoteException;
 import android.os.SystemClock;
 import android.util.Log;
 
-import java.util.ArrayDeque;
+import com.neomambi.unbound.tunnel.core.Core;
+import java.util.Arrays;
 
 /**
  * Vigía del túnel, en su propio proceso ({@code :guard}).
@@ -135,23 +136,18 @@ public final class GuardService extends Service {
     }
 
     /**
-     * Rearranques seguidos: inmediatos hasta {@link #BURST} en
-     * {@link #WINDOW_MS}; después, uno cada {@link #BACKOFF_MS}, para no
-     * entrar en un bucle si el túnel muere nada más arrancar.
+     * Rearranques seguidos: inmediatos los tres primeros de cada minuto;
+     * después, uno cada 30 s, para no entrar en un bucle si el túnel muere
+     * nada más arrancar. La regla está en {@code ServiceRuleSet#restartDelay};
+     * aquí solo se guardan los rearranques que hay que recordar.
      */
     static final class RestartPolicy {
-        static final int BURST = 3;
-        static final long WINDOW_MS = 60_000;
-        static final long BACKOFF_MS = 30_000;
-        private final ArrayDeque<Long> recent = new ArrayDeque<>();
+        private long[] recent = new long[0];
 
         long delayFor(long now) {
-            while (!recent.isEmpty() && now - recent.peekFirst() >= WINDOW_MS) {
-                recent.pollFirst();
-            }
-            long delay = recent.size() < BURST ? 0 : BACKOFF_MS;
-            recent.addLast(now + delay);
-            return delay;
+            long[] r = Core.rules().restartDelay(recent, now);
+            recent = Arrays.copyOfRange(r, 1, r.length);
+            return r[0];
         }
     }
 

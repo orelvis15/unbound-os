@@ -20,6 +20,9 @@
 //!   motor, reintentos y último fallo) con el entorno [`tunnel::Env`].
 //! - [`procnet`]: `ProcNetOwner` (UID dueño de una conexión en Android 8–9).
 //! - [`cause`]: textos de `TunnelStatus.describeCause`.
+//! - [`service`]: las reglas de los servicios Android del túnel (API de
+//!   control, permiso de cambio de modo, vigía, direcciones internas,
+//!   restricciones, perfil, arranque, DNS privado y claves).
 //! - [`jlang`]: las primitivas de Java que hacen falta para decidir igual
 //!   (UTF-16, `parseInt`, `trim`, `split`, `readLine`, UTF-8 de la JDK).
 //!
@@ -36,6 +39,7 @@ mod mode;
 pub mod packet;
 pub mod procnet;
 mod route;
+pub mod service;
 pub mod tunnel;
 
 pub use backoff::{Backoff, BACKOFF_MAX, BACKOFF_MAX_MILLIS, BACKOFF_MIN, BACKOFF_MIN_MILLIS};

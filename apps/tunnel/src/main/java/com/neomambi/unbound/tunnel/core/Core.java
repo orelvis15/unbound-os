@@ -70,6 +70,18 @@ public final class Core {
                 : ProcNetOwner.lookup(ipProtocol, local, localPort, remote, remotePort);
     }
 
+    /** Reglas de los servicios Android del túnel. */
+    public static ServiceRuleSet rules() {
+        return nativeActive() ? NativeServiceRules.RUST : ServiceRules.JAVA;
+    }
+
+    /** Direcciones internas nuevas al azar (las reglas, en {@link #rules()}). */
+    public static TunAddresses tunAddresses(java.util.Random random) {
+        byte[] seed = new byte[TunAddresses.SEED_BYTES];
+        random.nextBytes(seed);
+        return rules().tunAddresses(seed);
+    }
+
     public static String describeWithLastFailure(int state, String cause, String lastFailure) {
         return nativeActive()
                 ? NativeCauseText.describeWithLastFailure(state, cause, lastFailure)

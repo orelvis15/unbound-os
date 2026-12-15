@@ -112,4 +112,37 @@ final class NativeCore {
     static native String describeCause(String cause);
 
     static native String describeWithLastFailure(int state, String cause, String lastFailure);
+
+    // Reglas de los servicios (net/policy/src/service.rs, jni_service.rs).
+
+    static native int svcCallerVerdict(int callerUid, int myUid, java.util.function.BooleanSupplier sameSignature);
+
+    static native long svcGateIssue(long[] gate, long now, java.util.function.LongSupplier random);
+
+    static native boolean svcGateConsume(long[] gate, long candidate, long now);
+
+    static native int svcModeChange(boolean nonceValid, int mode, ServiceRuleSet.ModeEnv env);
+
+    /** {@code error}: el ordinal de {@code ConfigBundle.Error}, o -1 sin error. */
+    static native int svcImportResult(int error);
+
+    static native int svcConfiguredModes(boolean vpnConfigured);
+
+    static native String svcStoppedCause(boolean hasConsent);
+
+    static native long[] svcRestartDelay(long[] recent, long now);
+
+    /** {ipv4, ipv6, dnsV4, dnsV6}, o null si la semilla no vale. */
+    static native String[] svcTunAddresses(byte[] seed);
+
+    static native String[] svcOwnerRestrictions(int sdk);
+
+    static native boolean svcLowMemory(String profile, boolean hasActivityManager, boolean lowRamDevice,
+                                       long totalMem);
+
+    static native boolean svcIsSystemBoot(String action);
+
+    static native String svcPrivateDnsWanted(int sdk, String current);
+
+    static native boolean svcUseLabKey(boolean debugBuild, boolean hasLabKey);
 }

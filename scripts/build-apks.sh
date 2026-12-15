@@ -58,6 +58,18 @@ need_libs() { # apk biblioteca…
 }
 if [[ -f "$repo/apps/tunnel/src/main/jniLibs/arm64-v8a/libunboundnet.so" ]]; then
   need_libs UnboundTunnel libunboundnet.so
+  # Y cada una con todas las funciones que declara NativeCore.java: una
+  # biblioteca vieja de una ABI cargaría y fallaría al llamar a una nueva.
+  natives="$(grep -c 'static native' "$repo/apps/tunnel/src/main/java/com/neomambi/unbound/tunnel/core/NativeCore.java")"
+  for abi in arm64-v8a armeabi-v7a x86_64; do
+    have="$(unzip -p "$out/apk/UnboundTunnel.apk" "lib/$abi/libunboundnet.so" \
+      | LC_ALL=C grep -ao 'Java_com_neomambi_unbound_tunnel_core_NativeCore_[A-Za-z]*' | sort -u | wc -l | tr -d ' ')"
+    [[ "$have" -eq "$natives" ]] || {
+      echo "lib/$abi/libunboundnet.so tiene $have funciones de NativeCore; NativeCore.java declara $natives:" >&2
+      echo "  vuelve a compilar el motor (bash net/scripts/build-android.sh)" >&2
+      exit 1
+    }
+  done
 fi
 need_libs UnboundSettings libunbound_app_settings.so
 need_libs UnboundMesh libunbound_mesh.so libunbound_app_mesh.so

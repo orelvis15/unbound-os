@@ -14,7 +14,8 @@ import com.neomambi.unbound.common.IUnboundTunnel;
 import com.neomambi.unbound.common.IUnboundTunnelListener;
 import com.neomambi.unbound.common.TunnelStatus;
 import com.neomambi.unbound.tunnel.core.ConfigBundle;
-import com.neomambi.unbound.tunnel.core.TunnelController;
+import com.neomambi.unbound.tunnel.core.Core;
+import com.neomambi.unbound.tunnel.core.ServiceRuleSet;
 
 import java.security.SecureRandom;
 
@@ -22,14 +23,16 @@ import java.security.SecureRandom;
  * Servicio Binder de control (§4). Además del permiso de firma del manifiesto,
  * cada operación comprueba que el llamante comparte firma con este paquete y
  * pertenece al mismo usuario.
+ *
+ * <p>Las reglas (quién llama, el permiso de un solo uso, el resultado de cada
+ * operación) están en {@link Core#rules()}; aquí solo se lee lo que sabe
+ * Android y se aplica lo decidido.
  */
 public final class ControlService extends Service {
 
-    private static final long NONCE_TTL_MS = 120_000;
-
     private final SecureRandom random = new SecureRandom();
-    private long nonce;
-    private long nonceExpires;
+    /** Permiso de cambio de modo: {nonce, caduca} (ServiceRuleSet#gateIssue). */
+    private final long[] gate = new long[2];
 
     @Override
     public IBinder onBind(Intent intent) {
@@ -38,13 +41,13 @@ public final class ControlService extends Service {
 
     private void enforceCaller() {
         int uid = Binder.getCallingUid();
-        if (uid == Process.myUid()) {
-            return;
-        }
-        if (uid / 100000 != Process.myUid() / 100000) {
+        int me = Process.myUid();
+        int verdict = Core.rules().callerVerdict(uid, me,
+                () -> getPackageManager().checkSignatures(uid, me) == PackageManager.SIGNATURE_MATCH);
+        if (verdict == ServiceRuleSet.CALLER_OTHER_USER) {
             throw new SecurityException("otro usuario");
         }
-        if (getPackageManager().checkSignatures(uid, Process.myUid()) != PackageManager.SIGNATURE_MATCH) {
+        if (verdict != ServiceRuleSet.CALLER_OK) {
             throw new SecurityException("firma distinta");
         }
     }
@@ -59,13 +62,7 @@ public final class ControlService extends Service {
         public long requestModeChangeNonce() {
             enforceCaller();
             synchronized (ControlService.this) {
-                long n;
-                do {
-                    n = random.nextLong();
-                } while (n == 0);
-                nonce = n;
-                nonceExpires = SystemClock.elapsedRealtime() + NONCE_TTL_MS;
-                return n;
+                return Core.rules().gateIssue(gate, SystemClock.elapsedRealtime(), random::nextLong);
             }
         }
 
@@ -81,33 +78,11 @@ public final class ControlService extends Service {
         }
 
         private int changeMode(int mode, long consentNonce) {
+            boolean valid;
             synchronized (ControlService.this) {
-                boolean valid = consentNonce != 0 && consentNonce == nonce
-                        && SystemClock.elapsedRealtime() < nonceExpires;
-                nonce = 0;
-                if (!valid) {
-                    return RESULT_DENIED;
-                }
+                valid = Core.rules().gateConsume(gate, consentNonce, SystemClock.elapsedRealtime());
             }
-            if (mode != MODE_BLOCK && mode != MODE_TOR && mode != MODE_VPN && mode != MODE_LOCAL) {
-                return RESULT_INVALID;
-            }
-            if (VpnService.prepare(ControlService.this) != null) {
-                return RESULT_NEEDS_CONSENT;
-            }
-            boolean configured = mode != MODE_VPN
-                    || new TransportStore(ControlService.this).current() != null;
-            TunnelService s = TunnelService.instance();
-            if (s != null) {
-                s.setMode(mode);
-            } else {
-                // El servicio lee el modo guardado al arrancar.
-                new PolicyStore(ControlService.this).setMode(mode);
-                TunnelService.start(ControlService.this);
-            }
-            // Sin configuración VPN el modo se guarda pero se mantiene el
-            // bloqueo (§5: si el transporte no está configurado, mantener bloqueo).
-            return configured ? RESULT_OK : RESULT_NOT_CONFIGURED;
+            return Core.rules().modeChange(valid, mode, modeEnv);
         }
 
         @Override
@@ -139,18 +114,8 @@ public final class ControlService extends Service {
                 if (s != null) {
                     s.configChanged();
                 }
-                return RESULT_OK;
             }
-            switch (err) {
-                case BAD_SIGNATURE:
-                case UNKNOWN_KEY:
-                    return RESULT_BAD_SIGNATURE;
-                case EXPIRED:
-                case NOT_YET_VALID:
-                    return RESULT_EXPIRED;
-                default:
-                    return RESULT_INVALID;
-            }
+            return Core.rules().importResult(err);
         }
 
         @Override
@@ -162,11 +127,7 @@ public final class ControlService extends Service {
         @Override
         public int getConfiguredModes() {
             enforceCaller();
-            int modes = 1 << TunnelController.MODE_TOR;
-            if (new TransportStore(ControlService.this).current() != null) {
-                modes |= 1 << TunnelController.MODE_VPN;
-            }
-            return modes;
+            return Core.rules().configuredModes(new TransportStore(ControlService.this).current() != null);
         }
 
         @Override
@@ -186,11 +147,36 @@ public final class ControlService extends Service {
         }
     };
 
+    /** Lo que consulta y hace el cambio de modo en Android. */
+    private final ServiceRuleSet.ModeEnv modeEnv = new ServiceRuleSet.ModeEnv() {
+        @Override
+        public boolean needsConsent() {
+            return VpnService.prepare(ControlService.this) != null;
+        }
+
+        @Override
+        public boolean vpnConfigured() {
+            return new TransportStore(ControlService.this).current() != null;
+        }
+
+        @Override
+        public void apply(int mode) {
+            TunnelService s = TunnelService.instance();
+            if (s != null) {
+                s.setMode(mode);
+            } else {
+                // El servicio lee el modo guardado al arrancar.
+                new PolicyStore(ControlService.this).setMode(mode);
+                TunnelService.start(ControlService.this);
+            }
+        }
+    };
+
     /** Estado sin {@link TunnelService} en marcha: bloqueado, con la causa. */
     static TunnelStatus stoppedStatus(android.content.Context ctx) {
         TunnelStatus st = new TunnelStatus();
         st.state = TunnelStatus.STATE_BLOCKED;
-        st.cause = VpnService.prepare(ctx) == null ? "servicio detenido" : "sin consentimiento VPN";
+        st.cause = Core.rules().stoppedCause(VpnService.prepare(ctx) == null);
         return st;
     }
 }

@@ -25,6 +25,7 @@ pub mod jni_api;
 pub mod jni_core;
 #[cfg(feature = "diagnostics")]
 pub mod jni_diag;
+pub mod jni_service;
 pub mod keys;
 pub mod stats;
 pub mod tor;

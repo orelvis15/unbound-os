@@ -22,6 +22,7 @@ script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 net_dir="$(cd "$script_dir/.." && pwd)"
 repo_dir="$(cd "$net_dir/.." && pwd)"
 jni_libs="$repo_dir/apps/tunnel/src/main/jniLibs"
+core_natives="$(grep -c 'static native' "$repo_dir/apps/tunnel/src/main/java/com/neomambi/unbound/tunnel/core/NativeCore.java")"
 
 die() { echo "error: $*" >&2; exit 1; }
 
@@ -111,8 +112,11 @@ for abi in "${abis[@]}"; do
     # Lógica de control portada (NativeCore); las funciones de diagnóstico son
     # solo para las pruebas en el anfitrión y no deben llegar a la APK.
     syms="$("$toolchain/bin/llvm-readelf" --dyn-syms --wide "$out")"
+    # Una por cada método nativo de NativeCore.java: con una de menos, Java
+    # cargaría la biblioteca y fallaría al llamar a la que falta.
     core="$(grep -c 'Java_com_neomambi_unbound_tunnel_core_NativeCore_' <<<"$syms" || true)"
-    [[ "$core" -ge 19 ]] || die "$abi: solo $core símbolos NativeCore exportados"
+    [[ "$core" -eq "$core_natives" ]] \
+        || die "$abi: $core símbolos NativeCore exportados; NativeCore.java declara $core_natives"
     if grep -q 'NativeDiagnostics_' <<<"$syms"; then
         die "$abi: la biblioteca incluye las funciones de diagnóstico"
     fi

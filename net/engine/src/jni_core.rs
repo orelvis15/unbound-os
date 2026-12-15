@@ -48,7 +48,7 @@ fn conversion(what: &str) -> Error {
 
 /// Ejecuta `f` y convierte un pánico en error (que Java recibe como
 /// `RuntimeException`).
-fn guarded<T>(f: impl FnOnce() -> Result<T>) -> Result<T> {
+pub(crate) fn guarded<T>(f: impl FnOnce() -> Result<T>) -> Result<T> {
     catch_unwind(AssertUnwindSafe(f)).unwrap_or_else(|_| Err(conversion("pánico en Rust")))
 }
 

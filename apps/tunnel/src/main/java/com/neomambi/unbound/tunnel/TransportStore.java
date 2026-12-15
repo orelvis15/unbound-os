@@ -71,7 +71,7 @@ final class TransportStore {
      * acepta la clave incluida en el paquete; en producción solo la del equipo.
      */
     String privateKeyFor(ConfigBundle.WireGuardProvider provider) {
-        if (BuildConfig.DEBUG && provider.labPrivateKey != null) {
+        if (Core.rules().useLabKey(BuildConfig.DEBUG, provider.labPrivateKey != null)) {
             return provider.labPrivateKey;
         }
         return devicePrivateKey();

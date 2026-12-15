@@ -6,6 +6,8 @@ import android.content.Intent;
 import android.net.VpnService;
 import android.util.Log;
 
+import com.neomambi.unbound.tunnel.core.Core;
+
 /**
  * Arranque temprano: impone el bloqueo y levanta el túnel en cuanto el
  * usuario arranca, incluso durante Direct Boot (NET-01).
@@ -18,17 +20,10 @@ import android.util.Log;
 public final class BootReceiver extends BroadcastReceiver {
     private static final String TAG = "UnboundBoot";
 
-    /** ¿Es una de las difusiones protegidas del filtro? */
-    static boolean isSystemBoot(String action) {
-        return Intent.ACTION_LOCKED_BOOT_COMPLETED.equals(action)
-                || Intent.ACTION_BOOT_COMPLETED.equals(action)
-                || Intent.ACTION_MY_PACKAGE_REPLACED.equals(action);
-    }
-
     @Override
     public void onReceive(Context context, Intent intent) {
         String action = intent.getAction();
-        if (!isSystemBoot(action)) {
+        if (!Core.rules().isSystemBoot(action)) {
             Log.w(TAG, "difusión ignorada: " + (action == null ? "sin acción" : "acción ajena"));
             return;
         }

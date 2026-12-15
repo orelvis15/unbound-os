@@ -67,7 +67,7 @@ public final class TunnelService extends VpnService {
      * cae de golpe, los SYN de DNS sobre TLS del sistema hacia ellas no dicen
      * ni que es Unbound OS ni qué teléfono es (ver {@link TunAddresses}).
      */
-    private final TunAddresses addresses = TunAddresses.random(random);
+    private final TunAddresses addresses = Core.tunAddresses(random);
 
     private HandlerThread thread;
     private Handler handler;

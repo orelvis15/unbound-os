@@ -63,6 +63,9 @@ enum Impl {
         @Override String describeWithLastFailure(int state, String cause, String last) {
             return TunnelStatus.describeWithLastFailure(state, cause, last);
         }
+        @Override ServiceRuleSet rules() {
+            return ServiceRules.JAVA;
+        }
     },
     NATIVE {
         @Override TunnelControl controller(TunnelController.Env env, DoubleSupplier random) {
@@ -102,6 +105,9 @@ enum Impl {
         @Override String describeWithLastFailure(int state, String cause, String last) {
             return NativeCauseText.describeWithLastFailure(state, cause, last);
         }
+        @Override ServiceRuleSet rules() {
+            return NativeServiceRules.RUST;
+        }
     };
 
     abstract TunnelControl controller(TunnelController.Env env, DoubleSupplier random);
@@ -135,6 +141,9 @@ enum Impl {
     abstract String describeCause(String cause);
 
     abstract String describeWithLastFailure(int state, String cause, String lastFailure);
+
+    /** Reglas de los servicios Android del túnel. */
+    abstract ServiceRuleSet rules();
 
     /** Sin Rust (-Punbound.skipNative=true) solo se prueba Java. */
     static boolean skipNative() {
