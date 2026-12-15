@@ -35,8 +35,8 @@ este mismo repositorio, que el manifiesto [`unbound.xml`](unbound.xml) monta en 
 | `unbound.xml` | Manifiesto: `default.xml` + `vendor/unbound` | — |
 | `products/` | Productos AOSP (Cuttlefish, emulador, GSI normal, lite y 32 bits), overlays, permisos, SELinux | `device/freedos/cf/`, `system/sepolicy/` |
 | `apps/tunnel/` | **UnboundTunnel**: VpnService único, máquina de estados, bloqueo, control AIDL | `packages/apps/FreedTunnel/` |
-| `apps/settings/` | **UnboundSettings**: asistente en español, estado verificado, modo, importación firmada | `packages/apps/FreedSettings/` |
-| `apps/mesh/`, `apps/meshcore/` | **UnboundMesh**: malla BLE compatible con Neo Mambí y entrega diferida A → B → C | `packages/apps/FreedMesh/` |
+| `apps/ui-settings/`, `rust/apps/settings/` | **UnboundSettings**: asistente en español, estado verificado, modo, importación firmada; pantallas y lógica en Rust, adaptadores Java sin lógica | `packages/apps/FreedSettings/` |
+| `apps/mesh/`, `apps/meshcore/`, `rust/mesh/`, `rust/apps/mesh/` | **UnboundMesh**: malla BLE compatible con Neo Mambí y entrega diferida A → B → C; protocolo y pantallas en Rust | `packages/apps/FreedMesh/` |
 | `apps/probe/` | Sonda de fugas (solo laboratorio) | `tests/freedos/` |
 | `apps/common/` | Contrato AIDL versionado y constantes compartidas | — |
 | `net/` | **unbound-net** (Rust): política, motores Tor (Arti) y WireGuard (GotaTun), DNS virtual | `external/freednet/` |

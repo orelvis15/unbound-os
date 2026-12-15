@@ -217,6 +217,26 @@ cd rust && cargo build -p unbound-mesh --example lab_peer
 ./target/debug/examples/lab_peer --name B --dir /tmp/peer-B   # simulador en 7701
 ```
 
+## 4 bis. Pruebas de interfaz (`tests/ui`)
+
+Comparan cada pantalla en Rust (B) con su referencia en Compose (A) en un AVD
+propio, distinto de los de red: `UnboundUi35` (perfil `pixel_7`, la misma
+imagen Android 15 `google_apis` arm64, 4 GB), en el puerto 5570. El túnel se
+instala sin ser propietario del dispositivo, porque las pruebas lo
+inhabilitan con `pm disable-user`.
+
+```bash
+avdmanager create avd -n UnboundUi35 -k "system-images;android-35;google_apis;arm64-v8a" -d pixel_7
+emulator -avd UnboundUi35 -port 5570 -no-snapshot -no-boot-anim -no-window &
+bash tests/ui/install.sh emulator-5570      # requisitos de compilación en el script
+python3 tests/ui/e2e_status.py              # también e2e_mode, e2e_import, e2e_setup y e2e_mesh
+```
+
+Las apps Java de Ajustes y las pantallas Java de la malla se retiraron el
+2026-12-15. `tests/ui/e2e_upgrade.py` comprueba la actualización desde ellas
+(commit 85fadd25) a las de Rust; las instrucciones para compilar las APK
+anteriores están en su cabecera.
+
 ## 5. Limpieza
 
 ```bash

@@ -10,10 +10,10 @@
 | Ruta propuesta en 0.1 | Ruta en `vendor/unbound` (este repositorio) |
 |---|---|
 | device/freedos/cf/ | products/ (Cuttlefish y emulador goldfish) |
-| packages/apps/UnboundSettings/ | apps/settings/ (UnboundSettings) |
+| packages/apps/UnboundSettings/ | apps/ui-settings/ y rust/apps/settings/ (UnboundSettings) |
 | packages/apps/UnboundTunnel/ | apps/tunnel/ (UnboundTunnel) |
 | external/freednet/ | net/ (unbound-net, unbound-policy) |
-| packages/apps/UnboundMesh/ | apps/mesh/ y apps/meshcore/ (UnboundMesh) |
+| packages/apps/UnboundMesh/ | apps/mesh/, apps/meshcore/, rust/mesh/ y rust/apps/mesh/ (UnboundMesh) |
 | frameworks/base/ | patches/frameworks/base/ |
 | system/sepolicy/ y política del producto | products/sepolicy/ |
 | tests/freedos/ | tests/ y apps/probe/ |

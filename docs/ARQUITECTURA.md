@@ -7,7 +7,7 @@ pieza está en [ESTADO.md](ESTADO.md).
  ┌──────────── system_ext (firmado con la clave de plataforma) ─────────────┐
  │                                                                          │
  │  UnboundSettings ──AIDL IUnboundTunnel──▶ UnboundTunnel (VpnService)      │
- │   asistente, estado,      permiso de       máquina de estados (Java)     │
+ │   asistente, estado,      permiso de       máquina de estados (Rust)     │
  │   modo, importación       firma CONTROL    ├─ TUN única 10.A.B.2/32,      │
  │        │                                   │  fdXX:…::2/128 (al azar)     │
  │        └──AIDL IUnboundMesh──▶ UnboundMesh │  rutas 0/0 y ::/0, sin bypass│
@@ -76,7 +76,8 @@ asistente obtiene el consentimiento.
   cuota y caducidad. Ver `apps/meshcore/EXTENSION.md`.
 - `mesh` (Android): `MeshService` (AIDL `IUnboundMesh`), `BleTransport` compatible con Neo Mambí
   (servicio `a7c1e3d4-…5b6c`, TX notify `…5b6d`, RX write `…5b6e`, una escritura = un paquete),
-  interfaz en español, QR de contacto (zxing, sin red).
+  pantallas en Rust (`rust/apps/mesh`, con el QR de `rust/qr`, sin red) en el mismo proceso que
+  el servicio. Las pantallas Java se retiraron el 2026-12-15.
 - **Sin `INTERNET`** en la variante de distribución. La variante debug añade el adaptador TCP de
   laboratorio, que solo habla por `adb reverse` con `tests/lab/mesh_linksim.py`.
 - Reenvío para otros: solo con consentimiento explícito, cuota (2 MiB) y vencimiento (24 h); se

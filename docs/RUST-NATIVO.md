@@ -31,7 +31,7 @@ referencia, en pruebas automáticas y en el emulador:
 | Protocolo de malla | `apps/meshcore` (Java), vectores de freedom-mesh y vectores oficiales de Noise | Vectores byte a byte; interoperabilidad Java ↔ Rust en vivo; almacén persistente legible por ambas versiones |
 | Medida y colocación | Jetpack Compose `foundation-layout` (código de androidx, versión fijada) | Mismos árboles en Compose (escritorio, Compose Multiplatform) y en `unbound-ui-layout`; posiciones y tamaños idénticos al píxel |
 | Texto, teclado, accesibilidad | Vistas de Android (`TextView`, `EditText`, árbol de accesibilidad) | El primer dibujante usa esas vistas; el árbol semántico se compara con el volcado de UiAutomator |
-| Pantallas | La versión Java de cada app | Mismos datos, mismo contenido visible y semántico; medición A/B |
+| Pantallas | La versión Java de cada app, mientras existe; al retirarla, sus textos quedan fijados (`tests/golden/java-strings.xml` de cada app) y la comparación en vivo sigue contra la referencia en Compose | Mismos datos, mismo contenido visible y semántico; medición A/B |
 
 ## Piezas
 
@@ -44,10 +44,10 @@ referencia, en pruebas automáticas y en el emulador:
 | `rust/ui/android` | `unbound-ui-android` (JNI) | — |
 | `apps/uihost` | Adaptador Java fijo: actividad, dibujante con vistas, texto, teclado, accesibilidad | — |
 | `rust/apps/counter` | UI-1 | — |
-| `rust/apps/settings` | APP-1 (estado), APP-6 (modo e importación) y APP-8 (asistente de primera ejecución y malla local): toda la app de Ajustes | `MainActivity`, `SetupActivity` y `MeshSection` de `apps/settings` |
+| `rust/apps/settings` | APP-1 (estado), APP-6 (modo e importación) y APP-8 (asistente de primera ejecución y malla local): toda la app de Ajustes, empaquetada por `apps/ui-settings` como UnboundSettings | `MainActivity`, `SetupActivity` y `MeshSection` de `apps/settings` (retirada el 2026-12-15) |
 | `rust/apps/launcher` | APP-5 (lanzador opcional): orden y búsqueda portados de Launcher3 (`src/l3`, ver `NOTICE`) | — (el lanzador del sistema sigue siendo Launcher3) |
 | `apps/ui-launcher` | Fuentes y órdenes del lanzador: `LauncherApps` por perfil, iconos y abrir apps (sin lógica) | — |
-| `rust/apps/mesh` | APP-7: pantallas de la malla (contactos, tarjeta y QR, conversación) | `MeshActivity` y `ConversationActivity` de `apps/mesh` |
+| `rust/apps/mesh` | APP-7: pantallas de la malla (contactos, tarjeta y QR, conversación) | `MeshActivity` y `ConversationActivity` de `apps/mesh` (retiradas el 2026-12-15) |
 | `apps/mesh/.../ui` | Puente de APP-7 con el servicio de malla (`IUnboundMesh` v2, en el mismo proceso) y decodificación de imágenes a píxeles con el códec del sistema (sin lógica) | — |
 | `rust/qr` | `unbound-qr` (Apache-2.0, port del codificador y del lector QR de ZXing 3.5.4, ver `NOTICE`) | `Qr.encode` y `Qr.decode` (ZXing en Java) en la app de malla en Rust |
 | `rust/mesh/examples/lab_peer.rs` | Nodo de malla de laboratorio en el anfitrión para las pruebas de extremo a extremo | — |
@@ -100,6 +100,7 @@ referencia, en pruebas automáticas y en el emulador:
 | 3. APP-6 (cambio de modo con confirmación e importación de paquetes firmados) | **Hecho en el emulador** (ver abajo) |
 | 3. APP-7 (pantallas de la malla: contactos, tarjeta y QR, conversación) | **Hecho en el emulador** (ver abajo); Bluetooth real sin probar (el emulador usa el adaptador de laboratorio) |
 | 3. APP-8 (Ajustes completos: asistente de primera ejecución y malla local) | **Hecho en el emulador** (ver abajo). Con APP-1, APP-6 y APP-8 la app de Ajustes en Rust hace todo lo que hace la Java |
+| 3. Pantallas en Rust como únicas | **Hecho** el 2026-12-15: UnboundSettings es la app en Rust y UnboundMesh abre las pantallas en Rust; las Java se retiraron (ver abajo) |
 | 4. Dibujante propio | Pendiente |
 | 5. Servicios de sistema | Pendiente |
 
@@ -284,8 +285,9 @@ todos los idiomas.
 ### Resultados en el emulador (Pixel 7, API 35, arm64)
 
 Variantes: **A** referencia oficial en Jetpack Compose + Material 3
-(`tests/reference`), **A'** la pantalla Java actual cuando existe, **B**
-`unbound-ui` en Rust. Informes completos en `tests/ui/results/`.
+(`tests/reference`), **A'** la pantalla Java a la que sustituye B, mientras
+existió (Ajustes y malla hasta el 2026-12-15), **B** `unbound-ui` en Rust.
+Informes completos en `tests/ui/results/`.
 
 | Prueba | Resultado |
 |---|---|
@@ -366,6 +368,52 @@ Cada uno tiene ahora una prueba que lo detecta.
 | El asistente Java no guarda la opción elegida: si el proceso muere con el consentimiento delante, al volver pide Tor aunque se eligiera otra cosa | `SetupActivity` de `apps/settings` | Sin corregir en A' (se reproduce solo con el diálogo del sistema abierto y el proceso muerto). A y B guardan la elección (`rememberSaveable` y `App::save`); prueba unitaria `the_choice_survives_recreation_and_process_death` |
 | La pantalla Java perdía al rotar la hora hasta la que el teléfono es visible y volvía a «Hacerme visible 10 minutos» | pantalla Java de la malla | La hora límite la guarda el servicio y la leen las tres variantes (`getStatusJson`, AIDL v2) |
 | Cada orden nueva del driver de pruebas reinicia su proceso y cortaba la captura de eventos en curso | banco de pruebas | Las posiciones se calculan antes de capturar; durante la captura solo se toca la pantalla |
+
+### Pantallas en Rust como únicas (2026-12-15)
+
+Con APP-1, APP-6, APP-7 y APP-8 en verde frente a A y A', las pantallas en
+Rust pasan a ser las de la ROM y las Java se borran:
+
+- **UnboundSettings** es `apps/ui-settings` (biblioteca de `rust/apps/settings`)
+  con el paquete de la app Java, `com.neomambi.unbound.settings`, su nombre e
+  icono. La entrada del lanzador conserva el componente Java
+  (`.MainActivity`, ahora `activity-alias` de la pantalla en Rust) y la acción
+  `OPEN_SETTINGS` con la que la notificación del túnel abre Ajustes, en
+  `singleTop` como antes. El asistente usa el mismo fichero (`ui.xml`,
+  `setup_done`), así que quien ya lo hizo en la app Java no lo repite.
+- **UnboundMesh** abre `MeshUiActivity` desde el lanzador (alias
+  `.MeshActivity`) y desde su notificación. Se borran `MeshActivity`,
+  `ConversationActivity`, `Qr` y sus recursos, y ZXing queda solo en las
+  pruebas como referencia de `rust/qr`.
+- **APK de la ROM**: `scripts/build-apks.sh` no compilaba el protocolo de
+  malla en Rust ni las bibliotecas de las pantallas, y la malla habría usado
+  el protocolo Java sin avisar. Ahora los compila
+  (`rust/scripts/build-android.sh` copia `libunbound_mesh.so` en `apps/mesh`)
+  y falla si a una APK le falta una biblioteca en alguna de las tres ABI.
+- **Oráculo**: los textos de las apps Java quedan en
+  `rust/apps/{settings,mesh}/tests/golden/java-strings.xml` y
+  `tests/java_texts.rs` comprueba que cada uno sigue en el código de la app
+  (falla si cambia un carácter). Las pruebas del emulador comparan con la
+  referencia en Compose y con esos textos.
+
+Resultados en el emulador `UnboundUi35` (pixel_7, API 35):
+
+| Prueba | Resultado |
+|---|---|
+| Actualización desde las apps Java del commit 85fadd25 (`tests/ui/e2e_upgrade.py`) | **13/13**: entradas del lanzador idénticas antes y después; Ajustes abre en Rust sin asistente; `OPEN_SETTINGS` con Ajustes delante no apila otra pantalla; la malla muestra la misma huella y el contacto añadido con la app Java, y el servicio usa el protocolo en Rust |
+| APP-1 (`e2e_status.py`) | **31/31** (las 3 comprobaciones de A' se retiran con ella) |
+| APP-6 (`e2e_mode.py`, `e2e_import.py`) | **62/62** y **75/75** |
+| APP-8 (`e2e_setup.py`) | **41/41** |
+| APP-7 (`e2e_mesh.py`) | **90/90** |
+
+Tamaños de las APK release de la ROM, con las tres ABI: UnboundSettings
+2,5 MB (0,67 MB la Java; la biblioteca de Ajustes ocupa 0,88 MB en arm64) y
+UnboundMesh 9,6 MB, de los que 8 MB son el `classes.dex` con el protocolo
+Java de respaldo y BouncyCastle (sin R8). Memoria (informativa, una tanda):
+asistente 17,4 MB en B frente a 18,9 MB en A; diálogo de modo abierto
+20,9 MB frente a 22,2 MB; la malla con su servicio y las pantallas en un
+solo proceso, 46,3 MB, frente a 49,4 MB entre el servicio (28,9 MB) y la
+referencia en Compose (20,5 MB) en procesos separados.
 
 ### Mediciones (emulador API 35 arm64, Mac cargado)
 
