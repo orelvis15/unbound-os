@@ -1,0 +1,20 @@
+#!/usr/bin/with-contenv bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Recalcula las sumas de verificación IP/TCP/UDP de lo que sale por wg0.
+#
+# Con Docker Desktop (Mac), la red del contenedor entrega el TCP de internet
+# con una suma falsa marcada como ya verificada (descarga de sumas de la VM).
+# El contenedor lo reenvía tal cual, el WireGuard del núcleo lo cifra sin
+# tocarlo y el núcleo de Android, que sí comprueba lo que llega a la TUN,
+# lo descarta: por la VPN de laboratorio solo funcionaba el UDP de IPv4
+# (suma 0 = sin suma) y ninguna conexión TCP se abría. Un servidor real,
+# con una NIC que verifica de verdad, no necesita esto.
+#
+# Servicio de s6 de las imágenes de linuxserver: espera a wg0, aplica la
+# acción csum de tc en su salida y se queda en espera.
+set -u
+until ip link show wg0 >/dev/null 2>&1; do sleep 1; done
+tc qdisc replace dev wg0 clsact
+tc filter replace dev wg0 egress pref 1 matchall action csum ip4h tcp udp
+echo "wg-checksums: csum activo en la salida de wg0"
+exec sleep infinity

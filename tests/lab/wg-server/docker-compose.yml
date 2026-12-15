@@ -4,6 +4,9 @@
 #
 #   docker compose -f tests/lab/wg-server/docker-compose.yml up -d
 #   bash tests/lab/wg-server/make-lab-bundles.sh
+#
+# custom-services.d/wg-checksums recalcula las sumas de lo que sale por wg0:
+# sin él, con Docker Desktop no se abre ninguna conexión TCP por la VPN.
 services:
   wg-lab-1:
     image: lscr.io/linuxserver/wireguard:latest
@@ -21,6 +24,7 @@ services:
       - LOG_CONFS=false
     volumes:
       - ${UNBOUND_WG_CONFIG:-./config}/lab-1:/config
+      - ./custom-services.d:/custom-services.d:ro
     ports:
       - "51820:51820/udp"
     sysctls:
@@ -43,6 +47,7 @@ services:
       - LOG_CONFS=false
     volumes:
       - ${UNBOUND_WG_CONFIG:-./config}/lab-2:/config
+      - ./custom-services.d:/custom-services.d:ro
     ports:
       - "51821:51820/udp"
     sysctls:
