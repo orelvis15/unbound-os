@@ -50,6 +50,7 @@ propietario del dispositivo y VPN permanente con bloqueo, igual que la ROM la im
 | NET-08 con captura (`tests/lab/trial-generations.sh`): cambios de modo con avisos tardíos del motor entregados por el mismo camino que los reales (`LabControlActivity`, solo debug): READY_TOR de la generación de Tor tras pasar a bloqueo, READY_TOR de una generación anterior y de una futura durante la conexión, y 20 cambios Tor/bloqueo seguidos sin esperar al motor | **PASS**, 0 fugas en 15.104 paquetes. Los cuatro avisos inyectados se descartan (registro `aviso descartado`) y el estado no se mueve: en bloqueo sigue BLOCKED, y durante la conexión, VERIFYING. Solo dos READY_TOR, los dos de la generación vigente y tras su VERIFYING (2 y 13, la del último de los 20 cambios); ninguna generación superada activa nada. En bloqueo la sonda no conecta a nada | `out/trials/net08-20261214` |
 | NET-06 con captura (`tests/lab/trial-users.sh`): en bloqueo, la sonda del usuario principal (también ligada a la red física) y la creación de un usuario secundario, un perfil de trabajo, uno clonado y el espacio privado | **PASS**, 0 fugas: la sonda no sale (`bound_physical`: `SocketException`) y el sistema rechaza los cuatro (`no_add_user`, `no_add_managed_profile`, `no_add_clone_profile`, `no_add_private_profile` en el usuario 0). El control sin el arreglo **falla**: el usuario secundario se crea, no tiene túnel y su sonda resuelve por fuera (14 fugas, la etiqueta en DNS en claro) | `out/trials/net06-20261214`, `out/trials/net06-control-20261214` |
 | NET-05 VPN con captura (`tests/lab/trial-endpoint.sh`): READY_VPN contra el WireGuard de laboratorio, sonda continua (rondas y un flujo TCP abierto por la VPN) y, a los 40 s, una regla de iptables en el contenedor tira todo lo que llega al extremo durante 166 s, mientras el servidor sigue enviando lo que tenía en curso | **PASS**, 0 fugas en 11.004 paquetes: todo a `10.0.2.2:51820/udp`. Sale de READY_VPN a los 20,6 s con `wg-no-reply` y la notificación «El servidor VPN no responde; puede que la red lo bloquee. Se reintentará.»; el modo pedido sigue siendo VPN, nunca READY_TOR, reintentos cada ~17 s; READY_VPN 5,7 s después de quitar la regla, sin tocar nada. Antes del corte el flujo TCP se abre y el DNS directo contesta 6 de 6; durante el corte, 0 de 7; después, 27 de 27. Antes de este arreglo seguía en READY_VPN («Protegido») 291 s sin que saliera nada, hasta que caducó la sesión de WireGuard (`wg-expired`), y sin TCP por la VPN de laboratorio (suma de verificación de Docker Desktop, ver LABORATORIO.md) | `out/trials/net05-vpn-20261215` |
+| DNS privado del sistema desactivado por defecto, con captura (`tests/lab/trial-privdns.sh`): Tor, sonda y dos SIGKILL del túnel; dos pasadas, cada una con los ajustes borrados como en un teléfono recién instalado y dos arranques. Control: el túnel sin `WRITE_SECURE_SETTINGS`, modo «Automático» de fábrica. Arreglo: con el permiso, como en la ROM | **PASS**. Control, desde el segundo arranque: 13 paquetes de DNS sobre TLS (al DNS de la red, `10.0.2.3:853`, y a las direcciones internas del túnel tras caer) y la consulta `*-dnsotls-ds.metric.gstatic.com`; 25 desde el primero. Arreglo: el túnel escribe `private_dns_default_mode=off` en el primer arranque (`LOCKED_BOOT_COMPLETED`) y deja `private_dns_mode` sin tocar; **0 paquetes al 853** y ninguna consulta `dnsotls` desde el primer arranque, 0 fugas en 1.448 paquetes, READY_TOR tras cada SIGKILL | `out/trials/privdns-20261215T122641Z` |
 | Una app ajena firmada con otra clave intenta administrar Unbound (R-05), con la lógica de control del túnel en Rust | **PASS** 16/16: sin `CONTROL`; enlazar el túnel o la malla y abrir el consentimiento VPN, `SecurityException`; el receptor de arranque ignora lo que no envía el sistema; con el binder filtrado, `setMode` rechazado sin llegar a la lógica; no se instala una app que ocupa el nombre del permiso (`tests/ui/e2e_r05.py`) |
 | Asistente de primera ejecución y malla local de Ajustes en Rust (APP-8) frente a Compose y a la app Java, con el consentimiento VPN real del sistema | **PASS** 64/64: Tor preseleccionado, la elección tras rotar, rechazar el consentimiento avisa y no cambia nada, aceptarlo pide exactamente un `setMode` del modo elegido y no vuelve el asistente; el resumen de la malla y abrir la app de mensajes. Encontró que la app Java abría dos consentimientos con dos toques (corregido) | `tests/ui/results/e2e-setup-*` |
 | Pantallas de la malla en Rust (APP-7) frente a Compose y a la app Java, contra el servicio de malla real y un segundo nodo de malla en el Mac (simulador de enlaces) | **PASS** 147/147: tarjeta propia, QR leído con ZXing igual a la tarjeta, añadir por texto, por imagen y por una foto girada en JPEG (en Rust, con el lector portado de ZXing), conversación con entrega confirmada y respuesta, claves cambiadas, reenviar, visibilidad, borrar cola, revocar y rotación. Encontró que la conversación Java se cerraba al enviar con el adaptador de laboratorio (corregido) | `tests/ui/results/e2e-mesh-*` |
@@ -74,11 +75,14 @@ memoria y motor también para `armeabi-v7a`.
 ### Excepciones del sistema observadas fuera del túnel (§2, auditar)
 
 En todas las capturas protegidas aparecen consultas y conexiones del propio Android, no de apps:
-validación de red de NetworkStack (`connectivitycheck.gstatic.com`, `www.google.com`), DNS
-privado oportunista del emulador (`10.0.2.3:853`, `*-dnsotls-ds.metric.gstatic.com`) y NTP
+validación de red de NetworkStack (`connectivitycheck.gstatic.com`, `www.google.com`) y NTP
 (`time.android.com`). No llevan datos de usuario, pero identifican el sistema ante la red.
-En la ROM, GrapheneOS sustituye estos servidores por los suyos. **Pendiente:** decidir para Unbound
-OS validación de red propia o desactivada, DNS privado desactivado y hora sin NTP en claro.
+En la ROM, GrapheneOS sustituye estos servidores por los suyos. El DNS sobre TLS del modo
+«Automático» (`10.0.2.3:853`, `*-dnsotls-ds.metric.gstatic.com`) ya no sale: el túnel deja el DNS
+privado desactivado por defecto (decidido el 15 de diciembre de 2026). A cambio, el DNS de esos
+componentes exentos va en claro hacia el DNS de la red; la persona puede elegir otro modo en Ajustes.
+**Pendiente:** decidir para Unbound OS validación de red propia o desactivada y hora sin NTP en
+claro.
 
 ## 3. No verificado todavía
 
@@ -111,9 +115,12 @@ OS validación de red propia o desactivada, DNS privado desactivado y hora sin N
   `fd75:6e62:6f75::53`, donde `6e62:6f75` es «nbou» en ASCII) que identificaban Unbound OS ante
   quien mirase la red. **Mitigado**: el túnel elige sus direcciones internas al azar en cada
   proceso (`TunAddresses`: ULA de RFC 4193 y una `10.A.B.0/24`), solo en memoria, así que los SYN
-  no dicen ni que es Unbound ni qué teléfono es. Queda el hecho de que existan; quitarlos del
-  todo pide desactivar el DoT oportunista en la ROM, con lo que el DNS de los componentes exentos
-  del sistema iría en claro: no se cambia sin decidirlo.
+  no dicen ni que es Unbound ni qué teléfono es. **Resuelto** después: el túnel deja el DNS
+  privado del sistema desactivado por defecto (`PrivateDnsDefault`) y los SYN ya no salen (0 al
+  puerto 853 en `trial-privdns.sh`, frente a 13 del control). El DNS de los componentes exentos
+  del sistema va en claro hacia el DNS de la red. Con el permiso que da la firma de plataforma
+  en la ROM; en el canal «aplicación complementaria» no hay forma de concederlo sin adb, y ahí
+  siguen saliendo.
 - Android 15 deja huérfano el servicio de VPN si su proceso muere de golpe (ver
   `GuardService`): sin el vigía, el bloqueo sigue pero el teléfono se queda sin red hasta que algo
   arranque el túnel. El vigía (proceso `:guard`, unos 18 MB de PSS) lo rearranca; si muere más
