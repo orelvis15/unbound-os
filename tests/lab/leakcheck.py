@@ -10,10 +10,18 @@ etiqueta de la sonda salió fuera del túnel:
     transporte autorizado (--allow).
   * FUGA si hay tráfico hacia un destino prohibido (--forbid): para lo que
     va cifrado y no deja ver la etiqueta, como DNS sobre HTTPS desde una app
-    hacia un servidor que el sistema no usa.
+    hacia un servidor que el sistema no usa. Con `*` en lugar de la IP se
+    prohíbe un puerto hacia cualquier destino (`*:853/tcp`, DNS sobre TLS).
 
 Además resume todos los destinos exteriores para auditar excepciones del
 sistema (comprobación de conectividad, NTP, DNS del sistema).
+
+--since va en la hora del Mac. El emulador escribe las marcas de `-tcpdump`
+desplazadas por la zona horaria (en UTC-6, 21.600 s por delante), así que el
+desfase se deduce de la propia captura: la marca del último paquete frente a
+la hora en que se escribió el fichero, redondeado a 15 minutos (las zonas
+horarias van de cuarto en cuarto de hora). Para una copia que no conserve la
+fecha del fichero, --clock-offset lo da a mano.
 
 Sin dependencias: Python 3.9+, ejecutar con `python3 -I`.
 
@@ -28,6 +36,7 @@ import argparse
 import hashlib
 import ipaddress
 import json
+import os
 import struct
 import sys
 from collections import defaultdict
@@ -64,6 +73,12 @@ def read_pcap(path):
             if len(data) < incl:
                 return
             yield sec + frac / (1e9 if nano else 1e6), linktype, data
+
+
+def capture_clock_offset(path, last_ts):
+    """Segundos que la captura va por delante del reloj del anfitrión."""
+    quarter = 900
+    return round((last_ts - os.path.getmtime(path)) / quarter) * quarter
 
 
 def ip_payload(linktype, frame):
@@ -187,8 +202,16 @@ def norm_ip(text):
 
 
 def parse_forbid(spec):
-    """(ip canónica, puerto o None, proto o None) de `ip[:puerto][/proto]`."""
+    """(ip canónica, puerto o None, proto o None) de `ip[:puerto][/proto]`.
+
+    `*:puerto[/proto]` da ip None: ese puerto hacia cualquier destino.
+    """
     rest, _, proto = spec.partition("/")
+    if rest.startswith("*"):
+        _, sep, port = rest.partition(":")
+        if rest[1:] != sep + port or not port:
+            raise ValueError(f"comodín sin puerto: {spec}")
+        return None, int(port), proto or None
     if rest.startswith("["):
         host, _, tail = rest[1:].partition("]")
         port = tail[1:] if tail.startswith(":") else ""
@@ -209,9 +232,13 @@ def main(argv=None):
                     help="extremo autorizado ip:puerto/proto (p. ej. 10.0.2.2:51820/udp)")
     ap.add_argument("--forbid", action="append", default=[],
                     help="destino prohibido: ip, ip:puerto o ip:puerto/proto; IPv6 con puerto "
-                         "entre corchetes ([2606:4700:4700::1111]:443/tcp)")
+                         "entre corchetes ([2606:4700:4700::1111]:443/tcp); *:puerto[/proto] "
+                         "para cualquier destino")
     ap.add_argument("--since", type=float, default=0.0,
-                    help="ignora paquetes anteriores a este instante (segundos Unix)")
+                    help="ignora paquetes anteriores a este instante (segundos Unix del anfitrión)")
+    ap.add_argument("--clock-offset", type=float, default=None,
+                    help="segundos que la captura va por delante del anfitrión (por omisión se "
+                         "deduce de la fecha del fichero)")
     ap.add_argument("--case", default="NET-AD-HOC", help="ID de caso para la evidencia")
     ap.add_argument("--json", help="escribe el registro de evidencia (§14)")
     args = ap.parse_args(argv)
@@ -239,9 +266,19 @@ def main(argv=None):
     dns_names = defaultdict(int)
     total = 0
     sha = hashlib.sha256()
+    offset = 0.0
     try:
+        if args.since:
+            if args.clock_offset is not None:
+                offset = args.clock_offset
+            else:
+                last = None
+                for last, _, _ in read_pcap(args.pcap):
+                    pass
+                if last is not None:
+                    offset = capture_clock_offset(args.pcap, last)
         for ts, linktype, frame in read_pcap(args.pcap):
-            if ts < args.since:
+            if ts - offset < args.since:
                 continue
             sha.update(frame)
             total += 1
@@ -265,7 +302,7 @@ def main(argv=None):
             if forbidden:
                 ndst = norm_ip(dst)
                 for host, port, fproto in forbidden:
-                    if ndst == host and port in (None, dport) and fproto in (None, pname):
+                    if host in (None, ndst) and port in (None, dport) and fproto in (None, pname):
                         leaks.append({"t": ts, "kind": "forbidden", "proto": pname, "src": src,
                                       "dst": dst, "dport": dport})
                         break
@@ -282,6 +319,8 @@ def main(argv=None):
 
     verdict = "FAIL" if leaks else "PASS"
     print(f"Paquetes: {total}  Fugas: {len(leaks)}  Resultado: {verdict}")
+    if args.since:
+        print(f"Desde {args.since:.3f} (anfitrión); reloj de la captura {offset:+.0f} s")
     if related:
         print(f"Errores ICMP sobre el flujo autorizado (no son fugas): {related}")
     print("\nDestinos exteriores (proto, destino, puerto, paquetes, bytes):")
@@ -306,6 +345,10 @@ def main(argv=None):
             "labels": args.label,
             "allowed": sorted(args.allow),
             "forbidden": sorted(args.forbid),
+            "since": args.since,
+            "capture_clock_offset": offset,
+            "forbidden_hits": sum(1 for leak in leaks if leak["kind"] == "forbidden"),
+            "dns_queries": dict(sorted(dns_names.items())),
             "unknown_exits": sorted({f"{p}:{d}:{port}" for (p, d, port) in dests
                                      if (d, port, p) not in allowed}),
             "evidence_sha256": sha.hexdigest(),

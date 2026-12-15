@@ -108,6 +108,11 @@ bash tests/lab/trial-users.sh UnboundLab35_0 5560
 # NET-08: avisos tardíos del motor entregados al túnel (LabControlActivity --el late_gen) y
 # 20 cambios de modo seguidos; solo la generación vigente puede activar READY.
 bash tests/lab/trial-generations.sh UnboundLab35_0 5560 20
+
+# DNS privado del sistema desactivado por defecto: dos pasadas con captura, control (el túnel sin
+# WRITE_SECURE_SETTINGS; tiene que verse tráfico al 853) y arreglo (con él, como en la ROM). En cada
+# una se borran los ajustes y se arranca dos veces; desde el segundo arranque, cero paquetes al 853.
+bash tests/lab/trial-privdns.sh UnboundLab35_0 5560
 ```
 
 Docker Desktop no monta rutas de `/Volumes`: para el servidor WireGuard de laboratorio,
@@ -131,11 +136,21 @@ escritura, para que lo que el ensayo hace al túnel ocurra con tráfico en curso
 TCP en claro, HTTPS, UDP 443 tipo QUIC, STUN y un socket ligado a la red física. `leakcheck.py`
 da FAIL si la etiqueta aparece en cualquier paquete exterior o si hay tráfico al host de prueba
 fuera de los extremos autorizados (`--allow`), o hacia un destino prohibido (`--forbid ip`,
-`ip:puerto` o `[ipv6]:puerto/proto`): sirve para lo cifrado, como el DoH de una app, donde la
-etiqueta no se vería. `run-probe.sh` pasa a la sonda los extras de `PROBE_EXTRA` y la lanza en
+`ip:puerto` o `[ipv6]:puerto/proto`, o `*:puerto` hacia cualquier destino): sirve para lo
+cifrado, como el DoH de una app o el DNS sobre TLS del sistema, donde la etiqueta no se vería.
+`--since` recorta la captura desde una hora del Mac. `run-probe.sh` pasa a la sonda los extras de `PROBE_EXTRA` y la lanza en
 el usuario de `PROBE_USER`. También lista las consultas DNS en claro del
 sistema, que hay que auditar como excepciones (§2): `connectivitycheck.gstatic.com`,
-`www.google.com`, `time.android.com` y el DoT oportunista del emulador a `10.0.2.3:853`.
+`www.google.com` y `time.android.com`. Si el túnel no tiene `WRITE_SECURE_SETTINGS`, también el DNS
+sobre TLS del modo «Automático» a `10.0.2.3:853` y las consultas `*-dnsotls-ds.metric.gstatic.com`.
+
+Las marcas de tiempo de `-tcpdump` no van en la hora del Mac: el emulador las desplaza por la zona
+horaria (en UTC-6, 21.600 s por delante). `leakcheck.py` deduce el desfase de la propia captura
+(último paquete frente a la fecha del fichero, redondeado a 15 minutos) y lo anota en la evidencia
+(`capture_clock_offset`); para analizar una copia que no conserve la fecha del fichero,
+`--clock-offset`. `adb reboot` vuelve antes de que el sistema se apague, así que esperar a
+`sys.boot_completed` puede ver todavía el arranque anterior: `trial-privdns.sh` espera a que cambie
+`/proc/sys/kernel/random/boot_id`.
 
 Cambiar de modo y cargar configuración sin interfaz (solo variante debug):
 
