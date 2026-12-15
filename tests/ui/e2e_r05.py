@@ -15,6 +15,11 @@ con la lógica de control del túnel en Rust (la predeterminada):
    Unbound) le pasa el binder del control del túnel. `getApiVersion` (sin
    datos) responde; `setMode` lanza SecurityException y la orden no llega a
    la lógica de control (ninguna línea `setMode` con su uid).
+   Lo mismo con el servicio de la malla, cuyas reglas decide Rust: con su
+   binder la intrusa obtiene la versión, pero `getFingerprint` y `sendLocal`
+   lanzan SecurityException. El driver, con la misma firma desde otro
+   paquete, sí obtiene la huella, y `sendLocal` con el cuerpo vacío o con una
+   vida de más de 24 h lanza IllegalArgumentException.
 6. Ocupar el nombre del permiso: una app que declara CONTROL como permiso
    normal no se puede instalar mientras Unbound lo define.
 
@@ -38,6 +43,7 @@ from device import ADB, DRIVER, REPO, SDK, Device  # noqa: E402
 from e2e_mesh import JAVA  # noqa: E402
 
 INTRUDER = "com.neomambi.unbound.ref.intruder"
+MESH = "com.neomambi.unbound.mesh"
 SQUAT = INTRUDER + ".squat"
 TUNNEL = "com.neomambi.unbound.tunnel"
 APKS = REPO / "tests/reference/intruder/build/outputs/apk"
@@ -182,6 +188,44 @@ def run(dev: Device, serial: str, checks: list, check) -> int:
     rec["control_log"] = [line for line in control.splitlines() if "setMode" in line]
     check("ningún setMode de la intrusa llega a la lógica de control",
           not any(f"uid={uid}" in line for line in rec["control_log"]), str(rec["control_log"]))
+
+    # 5 bis. Binder filtrado de la malla (reglas del servicio en Rust). El
+    # servicio se para antes, para que el enlace lo arranque y registre qué
+    # reglas usa.
+    dev.sh(f"am force-stop {MESH}")
+    dev.adb("logcat", "-c")
+    result = {}
+
+    def wait_mesh_leak() -> None:
+        result["leak"] = intrude(dev, "leak", target="mesh")
+
+    t = threading.Thread(target=wait_mesh_leak)
+    t.start()
+    for _ in range(20):
+        if "esperando binder" in logs(dev, "UnboundIntruder"):
+            break
+        time.sleep(0.5)
+    rec["driver_mesh_leak"] = (re.search(r"leak=(\S+)", dev.sh(
+        f"am instrument -w -e cmd leak -e target mesh -e to {INTRUDER} {DRIVER}", timeout=90)) or [None, "?"])[1]
+    t.join(timeout=60)
+    rec["mesh_leak"] = result.get("leak", "")
+    rules = re.search(r"reglas del servicio (\w+)", logs(dev, "UnboundMesh"))
+    check("la malla usa las reglas del servicio en Rust", bool(rules) and rules.group(1) == "rust",
+          rules.group(0) if rules else "sin registro")
+    own = dict(re.findall(r"(\w+)=(\w+)", rec["driver_mesh_leak"].partition("own:")[2]))
+    check("el driver enlaza la malla y pasa el binder", rec["driver_mesh_leak"].startswith("sent"),
+          rec["driver_mesh_leak"])
+    check("misma firma desde otro paquete: getFingerprint responde", own.get("fp") == "ok", str(own))
+    check("sendLocal con el cuerpo vacío: IllegalArgumentException", own.get("empty") == "IllegalArgumentException",
+          str(own))
+    check("sendLocal con más de 24 h de vida: IllegalArgumentException",
+          own.get("ttl") == "IllegalArgumentException", str(own))
+    calls = dict(re.findall(r"call(\d+)=(\w+)", rec["mesh_leak"]))
+    check("malla con el binder filtrado: getApiVersion responde", calls.get("1") == "ok", rec["mesh_leak"])
+    check("malla con el binder filtrado: getFingerprint, SecurityException",
+          calls.get("8") == "SecurityException", rec["mesh_leak"])
+    check("malla con el binder filtrado: sendLocal, SecurityException",
+          calls.get("2") == "SecurityException", rec["mesh_leak"])
 
     # 6. Ocupar el nombre del permiso.
     squat = signed("squat")

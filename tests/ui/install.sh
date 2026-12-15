@@ -18,7 +18,7 @@
 #   for app in settings mesh counter appearance peers chat launcher; do
 #     bash rust/scripts/build-ui-apps.sh "$app" arm64-v8a; done
 #   (cd apps && ./gradlew assembleDebug assembleRelease)
-#   (cd tests/reference && ./gradlew assembleDebug assembleRelease)
+#   apps/gradlew -p tests/reference assembleDebug assembleRelease
 set -euo pipefail
 serial="${1:?Uso: install.sh <serial>}"
 repo="$(cd "$(dirname "$0")/../.." && pwd)"

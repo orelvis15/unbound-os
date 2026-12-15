@@ -1,0 +1,115 @@
+{
+  "checks": [
+    {
+      "check": "la malla usa las reglas del servicio en Rust",
+      "ok": true,
+      "detail": "reglas del servicio rust"
+    },
+    {
+      "check": "batería 80 %, estado 3: reenvía",
+      "ok": true,
+      "detail": "True"
+    },
+    {
+      "check": "batería 5 %, estado 3: no reenvía",
+      "ok": true,
+      "detail": "False"
+    },
+    {
+      "check": "batería 20 %, estado 3: reenvía",
+      "ok": true,
+      "detail": "True"
+    },
+    {
+      "check": "batería 19 %, estado 3: no reenvía",
+      "ok": true,
+      "detail": "False"
+    },
+    {
+      "check": "batería 5 %, estado 2: reenvía",
+      "ok": true,
+      "detail": "True"
+    },
+    {
+      "check": "batería 5 %, estado 5: reenvía",
+      "ok": true,
+      "detail": "True"
+    },
+    {
+      "check": "batería 5 %, estado 4: no reenvía",
+      "ok": true,
+      "detail": "False"
+    },
+    {
+      "check": "batería 1 %, estado 3: no reenvía",
+      "ok": true,
+      "detail": "False"
+    },
+    {
+      "check": "batería 100 %, estado 3: reenvía",
+      "ok": true,
+      "detail": "True"
+    },
+    {
+      "check": "tras restablecer la batería del emulador, reenvío desactivado",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "cases": [
+    {
+      "level": 80,
+      "status": 3,
+      "want": true,
+      "got": true
+    },
+    {
+      "level": 5,
+      "status": 3,
+      "want": false,
+      "got": false
+    },
+    {
+      "level": 20,
+      "status": 3,
+      "want": true,
+      "got": true
+    },
+    {
+      "level": 19,
+      "status": 3,
+      "want": false,
+      "got": false
+    },
+    {
+      "level": 5,
+      "status": 2,
+      "want": true,
+      "got": true
+    },
+    {
+      "level": 5,
+      "status": 5,
+      "want": true,
+      "got": true
+    },
+    {
+      "level": 5,
+      "status": 4,
+      "want": false,
+      "got": false
+    },
+    {
+      "level": 1,
+      "status": 3,
+      "want": false,
+      "got": false
+    },
+    {
+      "level": 100,
+      "status": 3,
+      "want": true,
+      "got": true
+    }
+  ]
+}

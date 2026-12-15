@@ -43,6 +43,7 @@ public final class Intruder extends Instrumentation {
     private static final String PKG_TUNNEL = "com.neomambi.unbound.tunnel";
     private static final String PKG_MESH = "com.neomambi.unbound.mesh";
     private static final String TUNNEL_DESCRIPTOR = "com.neomambi.unbound.common.IUnboundTunnel";
+    private static final String MESH_DESCRIPTOR = "com.neomambi.unbound.common.IUnboundMesh";
 
     private Bundle args;
 
@@ -62,7 +63,7 @@ public final class Intruder extends Instrumentation {
                 case "perm" -> out.putString("result",
                         c.checkSelfPermission(PERMISSION) == PackageManager.PERMISSION_GRANTED ? "granted" : "denied");
                 case "bind" -> out.putString("result", bind(c, args.getString("target", "")));
-                case "leak" -> out.putString("result", leak(c));
+                case "leak" -> out.putString("result", leak(c, args.getString("target", "tunnel")));
                 case "vpn" -> {
                     Intent consent = android.net.VpnService.prepare(c);
                     if (consent == null) {
@@ -101,7 +102,7 @@ public final class Intruder extends Instrumentation {
     /** Acción de la difusión con el binder filtrado. */
     static final String ACTION_BINDER = "com.neomambi.unbound.ref.intruder.BINDER";
 
-    private static String leak(Context c) {
+    private static String leak(Context c, String target) {
         AtomicReference<IBinder> got = new AtomicReference<>();
         CountDownLatch received = new CountDownLatch(1);
         android.os.HandlerThread t = new android.os.HandlerThread("intruder-leak");
@@ -121,7 +122,7 @@ public final class Intruder extends Instrumentation {
             if (!received.await(30, TimeUnit.SECONDS) || got.get() == null) {
                 return "no-binder";
             }
-            return "got;" + call(got.get());
+            return "got;" + (target.equals("mesh") ? callMesh(got.get()) : call(got.get()));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return "interrupted";
@@ -167,6 +168,38 @@ public final class Intruder extends Instrumentation {
         } finally {
             c.unbindService(conn);
         }
+    }
+
+    /**
+     * Malla, con el binder crudo: getApiVersion (1) no pide permiso;
+     * getFingerprint (8) y sendLocal (2) deben lanzar SecurityException
+     * (firma distinta), antes de mirar los argumentos.
+     */
+    private static String callMesh(IBinder b) {
+        StringBuilder sb = new StringBuilder();
+        for (int n : new int[] {1, 8, 2}) {
+            Parcel data = Parcel.obtain();
+            Parcel reply = Parcel.obtain();
+            try {
+                data.writeInterfaceToken(MESH_DESCRIPTOR);
+                if (n == 2) {
+                    data.writeString("00");
+                    data.writeByteArray(new byte[] {1});
+                    data.writeLong(1_000L);
+                }
+                b.transact(IBinder.FIRST_CALL_TRANSACTION + n - 1, data, reply, 0);
+                reply.readException();
+                sb.append("call").append(n).append("=ok;");
+            } catch (SecurityException e) {
+                sb.append("call").append(n).append("=SecurityException;");
+            } catch (RemoteException | RuntimeException e) {
+                sb.append("call").append(n).append('=').append(e.getClass().getSimpleName()).append(';');
+            } finally {
+                data.recycle();
+                reply.recycle();
+            }
+        }
+        return sb.toString();
     }
 
     /** getApiVersion (1) y setMode(BLOCK) (2) con el binder crudo. */

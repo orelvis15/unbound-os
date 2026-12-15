@@ -50,9 +50,11 @@ public final class Driver extends Instrumentation {
             UiAutomation ua = getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES);
             String cmd = args.getString("cmd", "dump");
             if (cmd.equals("leak")) {
-                // R-05: enlaza el control del túnel (este driver va firmado
-                // como Unbound) y pasa el binder a la app intrusa, como una
-                // filtración. Mantiene el enlace unos segundos para que lo use.
+                // R-05: enlaza el control del túnel o el servicio de la malla
+                // (target=mesh; este driver va firmado como Unbound) y pasa el
+                // binder a la app intrusa, como una filtración. Mantiene el
+                // enlace unos segundos para que lo use.
+                boolean mesh = "mesh".equals(args.getString("target", "tunnel"));
                 Context c = getContext();
                 java.util.concurrent.atomic.AtomicReference<android.os.IBinder> got =
                         new java.util.concurrent.atomic.AtomicReference<>();
@@ -67,8 +69,11 @@ public final class Driver extends Instrumentation {
                     @Override
                     public void onServiceDisconnected(android.content.ComponentName n) {}
                 };
-                android.content.Intent bind = new android.content.Intent("com.neomambi.unbound.action.BIND_TUNNEL")
-                        .setPackage("com.neomambi.unbound.tunnel");
+                android.content.Intent bind = mesh
+                        ? new android.content.Intent("com.neomambi.unbound.action.BIND_MESH")
+                                .setPackage("com.neomambi.unbound.mesh")
+                        : new android.content.Intent("com.neomambi.unbound.action.BIND_TUNNEL")
+                                .setPackage("com.neomambi.unbound.tunnel");
                 String result;
                 try {
                     if (!c.bindService(bind, conn, Context.BIND_AUTO_CREATE)) {
@@ -76,13 +81,16 @@ public final class Driver extends Instrumentation {
                     } else if (!connected.await(8, java.util.concurrent.TimeUnit.SECONDS)) {
                         result = "no-connection";
                     } else {
+                        // Con la malla, antes las llamadas del propio driver: misma
+                        // firma desde otro paquete, y argumentos fuera de límites.
+                        String own = mesh ? ";own:" + meshCalls(got.get()) : "";
                         Bundle extras = new Bundle();
                         extras.putBinder("binder", got.get());
                         c.sendBroadcast(new android.content.Intent("com.neomambi.unbound.ref.intruder.BINDER")
                                 .setPackage(args.getString("to", "com.neomambi.unbound.ref.intruder"))
                                 .putExtras(extras));
                         Thread.sleep(6000);
-                        result = "sent";
+                        result = "sent" + own;
                     }
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
@@ -437,5 +445,40 @@ public final class Driver extends Instrumentation {
             sb.append(v);
         }
         sb.append(',');
+    }
+
+    /**
+     * R-05 con la malla, desde el driver (firmado como Unbound): getFingerprint
+     * debe responder y sendLocal con el cuerpo vacío o la vida por encima de
+     * 24 h debe lanzar IllegalArgumentException (reglas del servicio).
+     */
+    private static String meshCalls(android.os.IBinder b) {
+        String desc = "com.neomambi.unbound.common.IUnboundMesh";
+        int first = android.os.IBinder.FIRST_CALL_TRANSACTION;
+        StringBuilder sb = new StringBuilder();
+        String[] names = {"fp", "empty", "ttl"};
+        for (int i = 0; i < names.length; i++) {
+            android.os.Parcel data = android.os.Parcel.obtain();
+            android.os.Parcel reply = android.os.Parcel.obtain();
+            try {
+                data.writeInterfaceToken(desc);
+                int code = first + 7; // getFingerprint
+                if (i > 0) {
+                    code = first + 1; // sendLocal(contactId, body, ttlMillis)
+                    data.writeString("00");
+                    data.writeByteArray(i == 1 ? new byte[0] : new byte[] {1});
+                    data.writeLong(i == 1 ? 1_000L : 86_400_001L);
+                }
+                b.transact(code, data, reply, 0);
+                reply.readException();
+                sb.append(names[i]).append("=ok,");
+            } catch (android.os.RemoteException | RuntimeException e) {
+                sb.append(names[i]).append('=').append(e.getClass().getSimpleName()).append(',');
+            } finally {
+                data.recycle();
+                reply.recycle();
+            }
+        }
+        return sb.toString();
     }
 }

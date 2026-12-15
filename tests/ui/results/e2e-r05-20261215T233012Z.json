@@ -1,0 +1,148 @@
+{
+ "serial": "emulator-5570",
+ "core": "rust",
+ "records": {
+  "uid": "10209",
+  "perm": "denied",
+  "bind_tunnel": "SecurityException",
+  "bind_mesh": "SecurityException",
+  "consent": "SecurityException",
+  "boot_system": "SecurityException",
+  "boot_custom": "sent",
+  "boot_none": "sent",
+  "boot_log": [
+   "W/UnboundBoot(25861): difusión ignorada: acción ajena",
+   "W/UnboundBoot(25861): difusión ignorada: sin acción"
+  ],
+  "driver_leak": "sent",
+  "leak": "got;call1=ok;call2=SecurityException;",
+  "control_log": [],
+  "driver_mesh_leak": "sent;own:fp=ok,empty=IllegalArgumentException,ttl=IllegalArgumentException,",
+  "mesh_leak": "got;call1=ok;call8=SecurityException;call2=SecurityException;",
+  "squat": [
+   "Failure [INSTALL_FAILED_DUPLICATE_PERMISSION: Package com.neomambi.unbound.ref.intruder.squat attempting to redeclare permission com.neomambi.unbound.permission.CONTROL already owned by com.neomambi.unbound.tunnel]"
+  ]
+ },
+ "checks": [
+  {
+   "name": "túnel arrancado con la lógica de control en Rust",
+   "ok": true,
+   "detail": "rust"
+  },
+  {
+   "name": "arranque por la difusión del sistema",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "la intrusa va firmada con otra clave",
+   "ok": true,
+   "detail": "3c6d493cfcca… ≠ 6d4719dbfdae…"
+  },
+  {
+   "name": "CONTROL no concedido",
+   "ok": true,
+   "detail": "denied"
+  },
+  {
+   "name": "enlazar el control de tunnel: SecurityException",
+   "ok": true,
+   "detail": "SecurityException"
+  },
+  {
+   "name": "enlazar el control de mesh: SecurityException",
+   "ok": true,
+   "detail": "SecurityException"
+  },
+  {
+   "name": "abrir el consentimiento de la VPN: SecurityException",
+   "ok": true,
+   "detail": "SecurityException"
+  },
+  {
+   "name": "enviar BOOT_COMPLETED: SecurityException",
+   "ok": true,
+   "detail": "SecurityException"
+  },
+  {
+   "name": "un intent explícito con otra acción o sin acción no arranca nada",
+   "ok": true,
+   "detail": "sent, sent; registro: ['W/UnboundBoot(25861): difusión ignorada: acción ajena', 'W/UnboundBoot(25861): difusión ignorada: sin acción']"
+  },
+  {
+   "name": "el driver (firmado como Unbound) enlaza y pasa el binder",
+   "ok": true,
+   "detail": "sent"
+  },
+  {
+   "name": "con el binder filtrado, getApiVersion responde",
+   "ok": true,
+   "detail": "got;call1=ok;call2=SecurityException;"
+  },
+  {
+   "name": "con el binder filtrado, setMode: SecurityException",
+   "ok": true,
+   "detail": "got;call1=ok;call2=SecurityException;"
+  },
+  {
+   "name": "ningún setMode de la intrusa llega a la lógica de control",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "la malla usa las reglas del servicio en Rust",
+   "ok": true,
+   "detail": "reglas del servicio rust"
+  },
+  {
+   "name": "el driver enlaza la malla y pasa el binder",
+   "ok": true,
+   "detail": "sent;own:fp=ok,empty=IllegalArgumentException,ttl=IllegalArgumentException,"
+  },
+  {
+   "name": "misma firma desde otro paquete: getFingerprint responde",
+   "ok": true,
+   "detail": "{'fp': 'ok', 'empty': 'IllegalArgumentException', 'ttl': 'IllegalArgumentException'}"
+  },
+  {
+   "name": "sendLocal con el cuerpo vacío: IllegalArgumentException",
+   "ok": true,
+   "detail": "{'fp': 'ok', 'empty': 'IllegalArgumentException', 'ttl': 'IllegalArgumentException'}"
+  },
+  {
+   "name": "sendLocal con más de 24 h de vida: IllegalArgumentException",
+   "ok": true,
+   "detail": "{'fp': 'ok', 'empty': 'IllegalArgumentException', 'ttl': 'IllegalArgumentException'}"
+  },
+  {
+   "name": "malla con el binder filtrado: getApiVersion responde",
+   "ok": true,
+   "detail": "got;call1=ok;call8=SecurityException;call2=SecurityException;"
+  },
+  {
+   "name": "malla con el binder filtrado: getFingerprint, SecurityException",
+   "ok": true,
+   "detail": "got;call1=ok;call8=SecurityException;call2=SecurityException;"
+  },
+  {
+   "name": "malla con el binder filtrado: sendLocal, SecurityException",
+   "ok": true,
+   "detail": "got;call1=ok;call8=SecurityException;call2=SecurityException;"
+  },
+  {
+   "name": "declarar CONTROL en otra app: instalación rechazada",
+   "ok": true,
+   "detail": "['Failure [INSTALL_FAILED_DUPLICATE_PERMISSION: Package com.neomambi.unbound.ref.intruder.squat attempting to redeclare permission com.neomambi.unbound.permission.CONTROL already owned by com.neomambi.unbound.tunnel]']"
+  },
+  {
+   "name": "la app que ocupa el nombre no queda instalada",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "el túnel sigue en marcha",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}
