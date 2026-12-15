@@ -40,6 +40,7 @@ pieza está en [ESTADO.md](ESTADO.md).
 | `core/Backoff` | Espera exponencial 1–60 s con ±20 % de jitter. |
 | `core/ConfigBundle` | Verifica paquetes firmados `unbound-bundle/1` (ECDSA P-256, claves de confianza en recursos, `issued_at`/`expires_at`, máx. 64 KiB). |
 | `core/EngineConfig` | JSON del motor (`net/engine/README.md`). |
+| `core/ServiceRules` | Reglas de los servicios de abajo: quién usa la API de control, el permiso de cambio de modo y el resultado de cada operación, cuándo rearranca el vigía, las direcciones internas, las restricciones como propietario, el perfil de poca memoria, las difusiones de arranque, el DNS privado por defecto y qué clave WireGuard se usa. Corre en Rust (`net/policy/src/service.rs`); los servicios solo leen lo que sabe Android y aplican lo decidido. |
 | `TunnelService` | VpnService: hilo de control único, `NetworkCallback` de la red física, `protect()` + `Network.bindSocket` para los sockets del motor, atribución de UID con `getConnectionOwnerUid` para el aislamiento de circuitos Tor por app. |
 | `ControlService` | AIDL `IUnboundTunnel`, solo mismo usuario y misma firma; cambio de modo en dos pasos con nonce de un solo uso (120 s). |
 | `Lockdown` | Como propietario del dispositivo: `setAlwaysOnVpnPackage(lockdown)`, `DISALLOW_CONFIG_VPN`, `DISALLOW_CONFIG_TETHERING` y sin usuarios ni perfiles nuevos (`DISALLOW_ADD_USER`, perfiles de trabajo, clonados y el espacio privado; NET-06). Como app de sistema: `VpnManager.setAlwaysOnVpnPackageForUser`. |
@@ -78,6 +79,11 @@ asistente obtiene el consentimiento.
   (servicio `a7c1e3d4-…5b6c`, TX notify `…5b6d`, RX write `…5b6e`, una escritura = un paquete),
   pantallas en Rust (`rust/apps/mesh`, con el QR de `rust/qr`, sin red) en el mismo proceso que
   el servicio. Las pantallas Java se retiraron el 2026-12-15.
+- Historial de conversaciones: un fichero JSON por contacto (solo identificadores hexadecimales),
+  con los últimos 500 mensajes, en el almacenamiento cifrado por credenciales y sin copia de
+  seguridad. Con el protocolo en Rust lo lleva `rust/mesh/src/history.rs` (`NativeMessageLog`);
+  `MessageLog` (Java) es su oráculo y escribe los mismos ficheros. Revocar un contacto borra su
+  fichero y olvida sus mensajes: un cambio de estado tardío ya no lo vuelve a crear.
 - **Sin `INTERNET`** en la variante de distribución. La variante debug añade el adaptador TCP de
   laboratorio, que solo habla por `adb reverse` con `tests/lab/mesh_linksim.py`.
 - Reenvío para otros: solo con consentimiento explícito, cuota (2 MiB) y vencimiento (24 h); se

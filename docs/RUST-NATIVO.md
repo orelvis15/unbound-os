@@ -38,6 +38,7 @@ referencia, en pruebas automáticas y en el emulador:
 | Ruta | Crate o módulo | Sustituye a |
 |---|---|---|
 | `net/policy`, `net/engine` | Control del túnel en Rust (JNI) | `apps/tunnel/.../core/*.java` |
+| `net/policy/src/service.rs`, `net/engine/src/jni_service.rs` | Reglas de los servicios Android del túnel | Las decisiones de `ControlService`, `GuardService`, `Lockdown`, `DeviceProfile`, `BootReceiver`, `PrivateDnsDefault`, `TransportStore` y las direcciones de `TunnelService` (Java queda como oráculo en `core/ServiceRules.java`) |
 | `rust/mesh` | `unbound-mesh` (GPL-3.0-or-later) | `apps/meshcore` |
 | `rust/ui/layout` | `unbound-ui-layout` (Apache-2.0, deriva de Compose) | — |
 | `rust/ui/core` | `unbound-ui` | — |
@@ -82,6 +83,12 @@ referencia, en pruebas automáticas y en el emulador:
 - Bibliotecas nativas alineadas a 16 KiB, igual que `net/`.
 - Código derivado de AOSP o de androidx: se cita el archivo y la versión de
   origen, con su licencia Apache-2.0 en `NOTICE`.
+- Las pruebas de la JVM que cargan una biblioteca de Rust la declaran como
+  entrada de la tarea (`inputs.file`): si solo cambia el código Rust, Gradle
+  las repite en lugar de darlas por al día con el resultado anterior.
+- `apps/gradle.properties` desactiva la vigilancia de ficheros de Gradle
+  (`org.gradle.vfs.watch=false`): en el volumen de datos del Mac perdió el
+  cambio de un `.java` y empaquetó la clase anterior sin recompilar.
 
 ## Estado
 
@@ -89,6 +96,8 @@ referencia, en pruebas automáticas y en el emulador:
 |---|---|
 | 1. Control del túnel en Rust | **Paridad en la JVM**: 103 pruebas, cada clase contra Java y contra Rust, más diferenciales con semilla (200.000 eventos del controlador, 40.000 configuraciones, 15.945 paquetes alterados). **Predeterminado** en el servicio; la lógica de Java queda con `-Punbound.nativeCore=false`. **Ensayos con captura en el emulador: PASS** en API 35 (0 fugas en 6.025 paquetes) y en Android 8 con 2 GB y perfil ligero (0 fugas en 1.233 paquetes), bloqueo y Tor hasta READY_TOR, con el registro «lógica de control rust» |
 | 1. Protocolo de malla en Rust | **Paridad en la JVM**: 77 pruebas, escenarios en las dos implementaciones, redes mixtas Java↔Rust, migración del almacén en los dos sentidos y 10 semillas × 300 operaciones. **Predeterminado** en la app; el protocolo de Java queda con `-Punbound.nativeMesh=false`. **MESH-01 en tres emuladores: PASS** con la red entera en Rust y en las dos redes mixtas (B en Java entre A y C en Rust, y al revés): entrega guardando y reenviando en B, sobre conservado tras reiniciar B, una sola entrega y 0 tramas A–C |
+| 1. Reglas de los servicios del túnel en Rust | **Hecho** el 2026-12-15 (ver abajo): los servicios Java del túnel quedan como adaptadores de Android |
+| 1. Historial de la malla en Rust | **Hecho** el 2026-12-15 (ver abajo): `NativeMessageLog` con el protocolo en Rust, los mismos ficheros que la app Java |
 | 2. `unbound-ui-layout` contra Compose | **Hecho** (ver abajo) |
 | 2. `unbound-ui` y adaptador Android | **Hecho** con el dibujante de vistas |
 | 3. UI-1 (contador) | **Hecho en el emulador** |
@@ -414,6 +423,82 @@ asistente 17,4 MB en B frente a 18,9 MB en A; diálogo de modo abierto
 20,9 MB frente a 22,2 MB; la malla con su servicio y las pantallas en un
 solo proceso, 46,3 MB, frente a 49,4 MB entre el servicio (28,9 MB) y la
 referencia en Compose (20,5 MB) en procesos separados.
+
+### Reglas de los servicios del túnel en Rust (2026-12-15)
+
+Las decisiones que quedaban en los servicios Android del túnel pasan a
+`net/policy/src/service.rs` (sin dependencias ni `unsafe`) y se llaman por
+`net/engine/src/jni_service.rs` desde `Core.rules()`. Los servicios Java solo
+reúnen los datos de Android y aplican el resultado:
+
+| Regla | Antes en | Qué decide |
+|---|---|---|
+| Quién puede llamar al servicio de control | `ControlService` | Mismo usuario (uid / 100000) y, si lo es, misma firma |
+| Nonce del cambio de modo | `ControlService` | Nunca 0, caduca a los 120 s, sirve una sola vez y cualquier intento lo borra |
+| Cambio de modo | `ControlService` | Orden: nonce, modo válido, consentimiento VPN, configuración, aplicar |
+| Resultado de importar un paquete | `ControlService` | Firma incorrecta, caducado o inválido |
+| Rearranque tras una muerte | `GuardService` | 3 rearranques en 60 s y después esperas de 30 s |
+| Direcciones internas del túnel | `TunnelService` | ULA y 10/8 al azar en cada arranque |
+| Restricciones del propietario del dispositivo | `Lockdown` | VPN, anclaje y usuarios; clonados desde Android 14 y espacio privado desde 15 |
+| Perfil de poca memoria | `DeviceProfile` | Perfil `lite`, `isLowRamDevice` o ≤ 3 GiB |
+| Arranque del sistema | `BootReceiver` | Solo las tres acciones protegidas |
+| DNS privado por defecto | `PrivateDnsDefault` | `off`, sin tocar la elección del usuario |
+| Clave de laboratorio | `TransportStore` | Solo en debug |
+
+`core/ServiceRules.java` es el oráculo. `ServiceRulesTest` pasa los 24 casos
+de las cuatro pruebas Java que sustituye (y los nuevos) a las dos
+implementaciones: 48/48. `ServiceRulesDifferentialTest` compara las dos con
+semilla: 50.000 llamantes, 2.000 secuencias de 20 operaciones del nonce,
+30.000 cambios de modo, secuencias de muertes, 40.000 semillas de direcciones
+y las reglas pequeñas con todas sus entradas. Con el nonce válido hasta su
+caducidad incluida (`<=` en lugar de `<`) fallan 2 pruebas.
+
+Ensayos con captura en `UnboundLab35_0` (API 35), con el registro «lógica de
+control rust»:
+
+| Ensayo | Resultado |
+|---|---|
+| NET-02 (`trial-kill.sh`) | **PASS**, 0 fugas en 9.716 paquetes. Tras `kill -9`, el vigía rearranca el túnel en 0 ms y vuelve a READY_TOR en 3,0 s; `force-stop` se rechaza y la VPN sigue siendo del túnel |
+| NET-06 (`trial-users.sh`) | **PASS**, 0 fugas en 296 paquetes. Se rechazan el usuario secundario, el perfil de trabajo, el clonado y el espacio privado; el usuario principal tiene las cuatro restricciones |
+| DNS privado (`trial-privdns.sh`) | **PASS**: 13 paquetes al puerto 853 sin el permiso y 0 con él, 0 otras fugas, la elección del usuario intacta |
+
+En `UnboundUi35`, con el túnel nuevo: APP-1 31/31, APP-6 62/62 y 75/75, y en
+`LOCAL_ONLY` la interfaz `tun0` recibe direcciones elegidas por Rust
+(10.89.24.2/32 y fd25:e77a:85a7::2/128).
+
+Las bibliotecas de armeabi-v7a y x86_64 se habían quedado con 19 funciones
+de `NativeCore` mientras Java declaraba más: la app habría fallado al llamar
+a una que faltaba. `net/scripts/build-android.sh` y `scripts/build-apks.sh`
+exigen ahora en cada ABI exactamente una función por cada método nativo de
+`NativeCore.java` (33), y `rust/scripts/build-android.sh` lo mismo para
+`NativeMeshNode` (24) y `NativeMessageLog` (7).
+
+### Historial de la malla en Rust (2026-12-15)
+
+El historial de las conversaciones (`MessageLog`, un fichero JSON por
+contacto) pasa a `rust/mesh/src/history.rs`, con `NativeMessageLog` en
+`meshcore`. `MeshService` lo usa cuando el protocolo es el de Rust; los dos
+leen y escriben los mismos ficheros, así que se puede volver a Java sin
+perder nada. Reglas: sin duplicados por identificador, los últimos 500 por
+contacto, nombres de fichero solo para identificadores hexadecimales,
+escritura atómica y un fichero dañado se lee como vacío. El JSON sale con el
+mismo escapado que `JSONStringer` de Android, carácter a carácter.
+
+**Fallo de privacidad corregido en las dos.** Al revocar un contacto, el
+historial borraba su fichero pero recordaba a quién pertenecían sus mensajes
+enviados. Un acuse de entrega que llegaba después volvía a crear el fichero
+del contacto revocado. Ahora revocar también olvida esos mensajes.
+
+Pruebas: 8 en Rust y 4 en la JVM (`MessageHistoryDifferentialTest`): 60
+secuencias de 120 operaciones al azar comparando el JSON de cada contacto y
+los ficheros en disco, cada implementación leyendo lo que escribió la otra,
+el límite de 500 y la revocación con acuses tardíos. Si se quita el olvido
+al revocar en Rust, fallan 2.
+
+En `UnboundUi35`: actualización desde las apps Java de 85fadd25
+(`e2e_upgrade.py`) **17/17**: un mensaje enviado con la app Java sigue en el
+servicio, que ya usa el historial en Rust, y aparece en la conversación en
+Rust; APP-7 (`e2e_mesh.py`) **90/90**.
 
 ### Mediciones (emulador API 35 arm64, Mac cargado)
 
