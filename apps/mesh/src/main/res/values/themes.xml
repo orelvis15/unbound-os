@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- Android 8–9: sin tema DayNight del sistema. -->
-    <!-- Las pantallas Java. Las de Rust usan Theme.Unbound de uihost. -->
-    <style name="Theme.UnboundMesh" parent="@android:style/Theme.DeviceDefault.Light" />
-</resources>

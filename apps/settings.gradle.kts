@@ -31,7 +31,6 @@ include(":ui-chat")
 include(":ui-launcher")
 // Aplicaciones del sistema.
 include(":tunnel")
-include(":settings")
 include(":mesh")
 // Aplicación sonda para la matriz de aceptación (solo laboratorio).
 include(":probe")

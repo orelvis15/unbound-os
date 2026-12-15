@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Textos de las pantallas Java (apps/settings/src/main/res/values/strings.xml) tal como estaban al
+     sustituirlas por las de Rust (2026-12-15). Referencia fija de
+     tests/java_texts.rs: no se edita salvo que cambie un texto a propósito. -->
 <resources>
     <string name="app_name">Unbound</string>
 

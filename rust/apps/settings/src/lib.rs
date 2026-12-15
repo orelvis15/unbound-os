@@ -39,6 +39,9 @@
 //!   para abrir la app de mensajes, activo solo si está instalada.
 //!
 //! Los textos son los de la app Java (`apps/settings`), comprobados uno a uno.
+//! Esta app la sustituye desde el 2026-12-15 con el mismo paquete
+//! (`com.neomambi.unbound.settings`); la Java se retiró y sus textos quedan
+//! fijados en `tests/golden/java-strings.xml` (`tests/java_texts.rs`).
 
 pub mod status;
 

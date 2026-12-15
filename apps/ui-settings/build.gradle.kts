@@ -2,9 +2,11 @@ plugins {
     id("com.android.application")
 }
 
-// APP-1 (docs/RUST-NATIVO.md): la pantalla está en rust/apps/settings; este
-// módulo empaqueta la biblioteca (rust/scripts/build-ui-apps.sh settings), el
-// anfitrión fijo :uihost y el adaptador de la fuente unbound.tunnel.status.
+// UnboundSettings, la app de Ajustes de la ROM (APP-1, APP-6 y APP-8 en
+// docs/RUST-NATIVO.md): las pantallas y la lógica están en rust/apps/settings;
+// este módulo empaqueta la biblioteca (rust/scripts/build-ui-apps.sh settings),
+// el anfitrión fijo :uihost y los adaptadores del túnel y de la malla. Sustituye
+// a la app Java del mismo paquete.
 val unboundAbis = listOf("arm64-v8a", "armeabi-v7a", "x86_64")
 
 android {
@@ -12,7 +14,7 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.neomambi.unbound.settingsui"
+        applicationId = "com.neomambi.unbound.settings"
         minSdk = rootProject.extra["unboundMinSdk"] as Int
         targetSdk = 37
         versionCode = rootProject.extra["unboundVersionCode"] as Int

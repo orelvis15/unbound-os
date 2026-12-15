@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Nombre en el lanzador y en Ajustes del sistema: el de la app Java a la
+         que sustituye. Los textos de las pantallas están en rust/apps/settings. -->
+    <string name="app_name">Unbound</string>
+</resources>

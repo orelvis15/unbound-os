@@ -11,12 +11,26 @@
 
     <application
         android:allowBackup="false"
-        android:label="Estado Unbound"
+        android:icon="@drawable/ic_unbound"
+        android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.Unbound">
         <activity
             android:name=".StatusActivity"
-            android:exported="true">
+            android:exported="true"
+            android:launchMode="singleTop">
+            <meta-data
+                android:name="com.neomambi.unbound.ui.library"
+                android:value="unbound_app_settings" />
+        </activity>
+
+        <!-- Entrada con el nombre de la actividad Java a la que sustituye: los
+             iconos del lanzador y los intents explícitos de una versión
+             anterior siguen abriendo Ajustes tras actualizar. -->
+        <activity-alias
+            android:name="com.neomambi.unbound.settings.MainActivity"
+            android:exported="true"
+            android:targetActivity=".StatusActivity">
             <meta-data
                 android:name="com.neomambi.unbound.ui.library"
                 android:value="unbound_app_settings" />
@@ -24,6 +38,11 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+            <!-- La notificación del túnel abre Ajustes con esta acción. -->
+            <intent-filter>
+                <action android:name="com.neomambi.unbound.action.OPEN_SETTINGS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
     </application>
 </manifest>
