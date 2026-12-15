@@ -61,6 +61,14 @@ public final class TunnelService extends VpnService {
 
     private static volatile TunnelService instance;
 
+    /**
+     * Arrancado sin consentimiento VPN: se para sin crear nada. Pasa cuando
+     * Android rearranca el servicio (START_STICKY) tras una muerte del proceso
+     * y entre tanto otra app tomó la VPN o se retiró el permiso; el vigía ya no
+     * lo rearranca en ese caso, pero el sistema sí.
+     */
+    private boolean withoutConsent;
+
     private final SecureRandom random = new SecureRandom();
     /**
      * Direcciones internas de la interfaz, al azar en cada proceso: si la VPN
@@ -100,6 +108,17 @@ public final class TunnelService extends VpnService {
     @Override
     public void onCreate() {
         super.onCreate();
+        // Sin consentimiento, startForeground con el tipo systemExempted lanza
+        // SecurityException desde Android 14 y la app entra en un bucle de
+        // cierres que arrastra al servicio de control (Ajustes se queda sin
+        // estado). Sin la VPN preparada no hay nada que proteger aquí: el
+        // estado lo da ControlService («sin consentimiento VPN»).
+        if (prepare(this) != null) {
+            withoutConsent = true;
+            Log.w(TAG, "sin consentimiento VPN: el túnel no arranca");
+            stopSelf();
+            return;
+        }
         instance = this;
         policy = new PolicyStore(this);
         transports = new TransportStore(this);
@@ -141,6 +160,10 @@ public final class TunnelService extends VpnService {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        if (withoutConsent) {
+            stopSelf(startId);
+            return START_NOT_STICKY;
+        }
         startForegroundCompat();
         return START_STICKY;
     }
@@ -156,6 +179,10 @@ public final class TunnelService extends VpnService {
 
     @Override
     public void onDestroy() {
+        if (withoutConsent) {
+            super.onDestroy();
+            return;
+        }
         instance = null;
         // Parada normal: que el vigía no la tome por una muerte.
         GuardService.release(guard);

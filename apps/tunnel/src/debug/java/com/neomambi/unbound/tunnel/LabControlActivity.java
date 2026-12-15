@@ -1,6 +1,7 @@
 package com.neomambi.unbound.tunnel;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
 
@@ -18,11 +19,14 @@ import java.nio.file.Files;
  * adb shell am start -n com.neomambi.unbound.tunnel/.LabControlActivity --ei mode 2
  * adb shell am start -n com.neomambi.unbound.tunnel/.LabControlActivity --ez clear true
  * adb shell am start -n com.neomambi.unbound.tunnel/.LabControlActivity --el late_gen 3 --ei late_state 4
+ * adb shell am start -n com.neomambi.unbound.tunnel/.LabControlActivity --ez plain_start true
  * adb logcat -s UnboundLab
  * </pre>
  * Modos: 0 bloqueo, 1 Tor, 2 VPN, 3 solo malla. {@code late_gen} entrega al
  * túnel un aviso del motor de esa generación con el estado {@code late_state}
  * (NET-08: uno de una generación anterior debe descartarse).
+ * {@code plain_start} arranca el servicio como lo rearranca Android tras una muerte
+ * (tests/ui/e2e_tunnel_consent.py).
  */
 public final class LabControlActivity extends Activity {
 
@@ -65,6 +69,13 @@ public final class LabControlActivity extends Activity {
                 s.setMode(mode);
             }
             Log.i(TAG, "mode " + mode);
+        }
+        if (getIntent().getBooleanExtra("plain_start", false)) {
+            // Como el rearranque de Android tras una muerte (START_STICKY): un
+            // startService normal, sin exigir primer plano ni comprobar el
+            // consentimiento. Sin consentimiento, el servicio debe pararse solo.
+            startService(new Intent(this, TunnelService.class));
+            Log.i(TAG, "plain_start");
         }
         if (getIntent().hasExtra("late_gen")) {
             TunnelService s = TunnelService.instance();
