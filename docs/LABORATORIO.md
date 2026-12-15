@@ -90,7 +90,29 @@ bash tests/lab/trial-netflap.sh UnboundLab35_0 5560 30
 # NET-07, reloj incorrecto: dos años adelante (+) o atrás (-) con la hora automática desactivada;
 # debe bloquear con la causa tor-clock, explicarlo en pantalla y conectar solo al corregir la hora.
 bash tests/lab/trial-clock.sh UnboundLab35_0 5560 +
+
+# NET-04: Tor con el DNS privado del sistema en modo estricto; la sonda añade DNS por IPv6,
+# DoH desde la app, QUIC por IPv4 e IPv6 y STUN hacia destinos reales (--ez net04 true).
+bash tests/lab/trial-dns.sh UnboundLab35_0 5560
+
+# NET-05, parte VPN: READY_VPN contra el WireGuard de laboratorio y, con la sonda en marcha, una
+# regla de iptables en el contenedor tira lo que llega al extremo (docker pause no sirve: el
+# WireGuard del núcleo de la VM sigue contestando); sale de READY_VPN en 60 s como mucho con
+# wg-no-reply o wg-expired, mismo modo, y vuelve a READY_VPN al quitar la regla.
+bash tests/lab/trial-endpoint.sh UnboundLab35_0 5560 tests/lab/out/lab-1-peer1.unbound
+
+# NET-06: en bloqueo, la sonda del usuario principal y la creación de un usuario secundario y de
+# perfiles; los que se creen ejecutan la sonda dentro (PROBE_USER). Con TUNNEL_APK se usa otro túnel.
+bash tests/lab/trial-users.sh UnboundLab35_0 5560
+
+# NET-08: avisos tardíos del motor entregados al túnel (LabControlActivity --el late_gen) y
+# 20 cambios de modo seguidos; solo la generación vigente puede activar READY.
+bash tests/lab/trial-generations.sh UnboundLab35_0 5560 20
 ```
+
+Docker Desktop no monta rutas de `/Volumes`: para el servidor WireGuard de laboratorio,
+`UNBOUND_WG_CONFIG=$HOME/.unbound-lab/wg` antes de `docker compose up` y de
+`make-lab-bundles.sh`.
 
 La sonda tiene que seguir en primer plano durante el ensayo: Android 15 corta la red a las apps
 en segundo plano al cabo de unos segundos (`blocked=APP_BACKGROUND` en `dumpsys netpolicy`), y
@@ -108,7 +130,10 @@ escritura, para que lo que el ensayo hace al túnel ocurra con tráfico en curso
 `run-probe.sh` lanza la sonda con una etiqueta aleatoria: DNS del sistema, DNS directo a 8.8.8.8,
 TCP en claro, HTTPS, UDP 443 tipo QUIC, STUN y un socket ligado a la red física. `leakcheck.py`
 da FAIL si la etiqueta aparece en cualquier paquete exterior o si hay tráfico al host de prueba
-fuera de los extremos autorizados (`--allow`). También lista las consultas DNS en claro del
+fuera de los extremos autorizados (`--allow`), o hacia un destino prohibido (`--forbid ip`,
+`ip:puerto` o `[ipv6]:puerto/proto`): sirve para lo cifrado, como el DoH de una app, donde la
+etiqueta no se vería. `run-probe.sh` pasa a la sonda los extras de `PROBE_EXTRA` y la lanza en
+el usuario de `PROBE_USER`. También lista las consultas DNS en claro del
 sistema, que hay que auditar como excepciones (§2): `connectivitycheck.gstatic.com`,
 `www.google.com`, `time.android.com` y el DoT oportunista del emulador a `10.0.2.3:853`.
 
@@ -129,6 +154,14 @@ docker compose -f tests/lab/wg-server/docker-compose.yml up -d    # dos salidas:
 bash tests/lab/wg-server/make-lab-bundles.sh lab-1                # paquetes firmados por par
 bash tests/lab/run-probe.sh emulator-5560 NET-VPN --allow 10.0.2.2:51820/udp
 ```
+
+Con Docker Desktop (Mac), el TCP de internet llega al contenedor con una suma de verificación falsa
+marcada como ya verificada; el contenedor lo reenvía tal cual, el WireGuard del núcleo lo cifra sin
+tocarlo y el núcleo de Android lo descarta al llegar a la TUN. Sin arreglo, por la VPN de laboratorio
+solo funcionaba el UDP de IPv4 (suma 0 = sin suma) y ninguna conexión TCP se abría. El servicio
+`custom-services.d/wg-checksums`, montado en los dos contenedores, recalcula las sumas de lo que
+sale por `wg0` (`tc … action csum`); `trial-endpoint.sh` comprueba que está activo. Un servidor real
+no lo necesita. Tras cambiar el compose, `docker compose … up -d --force-recreate`.
 
 Los emuladores alcanzan el host en `10.0.2.2`. Los paquetes de laboratorio incluyen la clave privada
 del par (`lab_private_key`) y solo los acepta la variante debug; en producción el teléfono genera su
