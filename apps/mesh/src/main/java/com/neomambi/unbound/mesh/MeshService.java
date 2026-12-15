@@ -26,6 +26,7 @@ import android.util.Log;
 
 import com.neomambi.unbound.common.IUnboundMesh;
 import com.neomambi.unbound.common.IUnboundMeshListener;
+import com.neomambi.unbound.mesh.ui.MeshUiActivity;
 import com.neomambi.unbound.meshcore.MeshConfig;
 import com.neomambi.unbound.meshcore.MeshException;
 import com.neomambi.unbound.meshcore.MeshListener;
@@ -247,7 +248,7 @@ public final class MeshService extends Service {
 
     private Notification notification() {
         MeshNode.QueueStats q = node.queueStats();
-        PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MeshActivity.class),
+        PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MeshUiActivity.class),
                 PendingIntent.FLAG_IMMUTABLE);
         return new Notification.Builder(this, CHANNEL)
                 .setSmallIcon(R.drawable.ic_mesh)

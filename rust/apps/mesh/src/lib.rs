@@ -1,5 +1,8 @@
 //! APP-7: mensajes locales por la malla, las pantallas de `apps/mesh`
-//! (`MeshActivity` y `ConversationActivity`) en Rust.
+//! (`MeshActivity` y `ConversationActivity`) en Rust. Desde el 2026-12-15 son
+//! las únicas: las Java se retiraron y sus textos quedan fijados en
+//! `tests/golden/java-strings.xml` (`tests/java_texts.rs`). Los nombres de
+//! métodos Java que se citan abajo son de esa versión (historial de git).
 //!
 //! Prueba decisiva: con el mismo servicio y los mismos datos, la pantalla
 //! hace exactamente las mismas llamadas que la app Java y muestra los mismos

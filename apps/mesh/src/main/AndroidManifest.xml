@@ -28,7 +28,7 @@
         android:icon="@drawable/ic_mesh"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.UnboundMesh">
+        android:theme="@style/Theme.Unbound">
 
         <service
             android:name=".MeshService"
@@ -40,30 +40,30 @@
             </intent-filter>
         </service>
 
-        <activity
-            android:name=".MeshActivity"
-            android:exported="true"
-            android:launchMode="singleTop">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
-
-        <activity
-            android:name=".ConversationActivity"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize" />
-
-        <!-- Las mismas pantallas en Rust (rust/apps/mesh), con el mismo servicio. -->
+        <!-- Pantallas de la malla en Rust (rust/apps/mesh), en el mismo proceso
+             que el servicio. -->
         <activity
             android:name=".ui.MeshUiActivity"
             android:exported="true"
-            android:label="@string/app_name"
-            android:theme="@style/Theme.Unbound">
+            android:launchMode="singleTop">
             <meta-data
                 android:name="com.neomambi.unbound.ui.library"
                 android:value="unbound_app_mesh" />
         </activity>
+
+        <!-- Entrada con el nombre de la pantalla Java a la que sustituye: los
+             iconos del lanzador de una versión anterior siguen abriendo la app. -->
+        <activity-alias
+            android:name=".MeshActivity"
+            android:exported="true"
+            android:targetActivity=".ui.MeshUiActivity">
+            <meta-data
+                android:name="com.neomambi.unbound.ui.library"
+                android:value="unbound_app_mesh" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
     </application>
 </manifest>

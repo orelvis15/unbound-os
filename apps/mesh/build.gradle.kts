@@ -66,7 +66,8 @@ dependencies {
     implementation(project(":meshcore"))
     // Anfitrión de las pantallas en Rust (rust/apps/mesh).
     implementation(project(":uihost"))
-    // Solo codificación y lectura de QR (Apache-2.0, Java puro, sin red).
-    implementation("com.google.zxing:core:3.5.4")
+    // ZXing (Apache-2.0) solo en las pruebas: referencia del codificador QR en
+    // Rust (QrGoldenTest). Las pantallas leen y dibujan el QR con rust/qr.
+    testImplementation("com.google.zxing:core:3.5.4")
     testImplementation("junit:junit:4.13.2")
 }

@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Textos de las pantallas Java (apps/mesh/src/main/res/values/strings.xml) tal como estaban al
+     sustituirlas por las de Rust (2026-12-15). Referencia fija de
+     tests/java_texts.rs: no se edita salvo que cambie un texto a propósito. -->
+<resources>
+    <string name="app_name">Mensajes locales</string>
+    <string name="notif_channel">Malla local</string>
+    <string name="notif_title">Mensajes locales activos</string>
+    <string name="notif_text">Cola: %1$d propios, %2$d de otros. Reenvío: %3$s.</string>
+    <string name="on">activado</string>
+    <string name="off">desactivado</string>
+
+    <string name="warning">Los mensajes locales viajan por Bluetooth entre teléfonos cercanos. Están cifrados de extremo a extremo, pero quien esté cerca puede notar que hay un teléfono usando la malla. Si otra persona reenvía tu mensaje, ve que existe un mensaje y su tamaño, no su contenido. «Aceptado por un vecino» no significa entregado.</string>
+    <string name="my_card">Mi tarjeta de contacto</string>
+    <string name="fingerprint">Huella: %1$s</string>
+    <string name="show_qr">Mostrar QR</string>
+    <string name="copy_card">Copiar tarjeta</string>
+    <string name="add_contact">Añadir contacto</string>
+    <string name="add_from_image">Leer QR de una imagen</string>
+    <string name="add_from_text">Pegar tarjeta</string>
+    <string name="contacts">Contactos verificados</string>
+    <string name="no_contacts">Aún no hay contactos. Escanea en persona la tarjeta de la otra persona y compara la huella.</string>
+    <string name="contact_line">%1$s · %2$s</string>
+    <string name="present">cerca</string>
+    <string name="absent">no visible</string>
+    <string name="identity_changed">IDENTIDAD CAMBIADA: verificar de nuevo</string>
+
+    <string name="relay_title">Ayudar a reenviar mensajes de otros</string>
+    <string name="relay_text">Guarda hasta %1$s de mensajes cifrados de otras personas durante 24 h y los entrega cuando se encuentra con su destino. No puedes leerlos. Se desactiva con batería baja.</string>
+    <string name="discovery">Hacerme visible 10 minutos</string>
+    <string name="discovery_active">Visible hasta %1$s</string>
+    <string name="queue">Cola: %1$d propios, %2$d de otros, %3$s</string>
+    <string name="purge_queue">Borrar cola</string>
+    <string name="purge_confirm">¿Borrar todos los mensajes pendientes, propios y de otros? No se puede deshacer.</string>
+    <string name="revoke">Revocar contacto</string>
+    <string name="revoke_confirm">¿Revocar a %1$s? Se cancelan sus sesiones y los mensajes pendientes para esa persona.</string>
+    <string name="confirm_identity">Aceptar claves nuevas</string>
+    <string name="confirm_identity_text">%1$s presenta claves nuevas.\n\nHuella nueva:\n%2$s\n\nAcéptalas solo si la habéis comparado en persona.</string>
+    <string name="yes">Sí</string>
+    <string name="cancel">Cancelar</string>
+    <string name="ok">Aceptar</string>
+
+    <string name="added">Contacto añadido</string>
+    <string name="add_known">Ya era un contacto</string>
+    <string name="add_invalid">La tarjeta no es válida</string>
+    <string name="add_key_changed">Ese contacto tiene ahora otras claves: compara la huella antes de aceptar</string>
+    <string name="add_self">Es tu propia tarjeta</string>
+    <string name="add_same_name">Ya hay un contacto con ese nombre. ¿Es otra persona?</string>
+    <string name="add_as_new">Es otra persona</string>
+    <string name="paste_hint">neomambi://contact?…</string>
+    <string name="no_qr">No se encontró un QR en la imagen</string>
+    <string name="permissions_needed">Sin permiso de dispositivos cercanos la malla no puede usar Bluetooth.</string>
+    <string name="bluetooth_off">Bluetooth está apagado.</string>
+    <string name="service_unavailable">Servicio de malla no disponible.</string>
+
+    <string name="message_hint">Mensaje</string>
+    <string name="send">Enviar</string>
+    <string name="ttl_label">Caduca en</string>
+    <string name="ttl_1h">1 hora</string>
+    <string name="ttl_6h">6 horas</string>
+    <string name="ttl_24h">24 horas</string>
+    <string name="state_queued">En cola</string>
+    <string name="state_relay">Aceptado por un vecino (no entregado)</string>
+    <string name="state_delivered">Entregado</string>
+    <string name="state_expired">Caducado</string>
+    <string name="state_rejected">Cancelado</string>
+    <string name="state_unknown">—</string>
+    <string name="send_error">No se pudo enviar: %1$s</string>
+    <string name="too_long">El mensaje es demasiado largo</string>
+</resources>
