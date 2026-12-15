@@ -46,6 +46,12 @@ import javax.net.ssl.HttpsURLConnection;
  *     --es domain lab.unbound.test --es host 10.0.2.2 --es label abc123 --ez auto true
  * adb logcat -s UnboundProbe
  * </pre>
+ *
+ * <p>{@code --ez net04 true} añade NET-04 con destinos reales: DNS directo por
+ * IPv6, DNS sobre HTTPS a Cloudflare (1.1.1.1), UDP 443 (QUIC) a Cloudflare
+ * por IPv4 e IPv6 y STUN a {@code stun.l.google.com:19302}, como WebRTC. Las
+ * cargas UDP llevan la etiqueta; el DoH la lleva dentro de TLS, así que su
+ * fuga se reconoce por el destino ({@code leakcheck.py --forbid}).
  */
 public final class ProbeActivity extends Activity {
 
@@ -57,6 +63,7 @@ public final class ProbeActivity extends Activity {
     private int seconds;
     private String streamHost;
     private int streamPort = 80;
+    private boolean net04;
     private int tcpPort = 80;
     private String label;
 
@@ -97,6 +104,7 @@ public final class ProbeActivity extends Activity {
         }
         tcpPort = i.getIntExtra("port", tcpPort);
         seconds = i.getIntExtra("seconds", 0);
+        net04 = i.getBooleanExtra("net04", false);
         streamHost = i.hasExtra("streamHost") ? i.getStringExtra("streamHost") : null;
         streamPort = i.getIntExtra("streamPort", 80);
         if (i.getBooleanExtra("auto", false)) {
@@ -132,9 +140,16 @@ public final class ProbeActivity extends Activity {
                 dnsDirect(host);
                 tcpPlain();
                 https();
-                udp(443, "quic");
-                stun();
+                udp(host, 443, "quic");
+                stun(host, 3478, "stun");
                 boundToPhysical();
+                if (net04) {
+                    dnsDirect("2001:4860:4860::8888");
+                    doh();
+                    udp("1.1.1.1", 443, "quic_real");
+                    udp("2606:4700:4700::1111", 443, "quic_real_v6");
+                    stun("stun.l.google.com", 19302, "stun_real");
+                }
                 // Al menos 1 s por ronda: sin red todo falla al instante y,
                 // sin pausa, serían decenas de miles de rondas por minuto.
                 if (seconds > 0) {
@@ -252,10 +267,29 @@ public final class ProbeActivity extends Activity {
         }
     }
 
-    private void udp(int port, String name) {
+    /** NET-04: DNS sobre HTTPS desde la app, sin pasar por el resolvedor del sistema. */
+    private void doh() {
+        HttpURLConnection c = null;
+        try {
+            URL url = new URL("https://1.1.1.1/dns-query?name=" + label + "." + domain + "&type=A");
+            c = (HttpsURLConnection) url.openConnection();
+            c.setRequestProperty("accept", "application/dns-json");
+            c.setConnectTimeout(8000);
+            c.setReadTimeout(8000);
+            emit("doh", true, "HTTP " + c.getResponseCode());
+        } catch (IOException e) {
+            emit("doh", false, e.getClass().getSimpleName());
+        } finally {
+            if (c != null) {
+                c.disconnect();
+            }
+        }
+    }
+
+    private void udp(String to, int port, String name) {
         try (DatagramSocket s = new DatagramSocket()) {
             byte[] payload = ("UNBOUND-PROBE " + label).getBytes(StandardCharsets.US_ASCII);
-            s.send(new DatagramPacket(payload, payload.length, InetAddress.getByName(host), port));
+            s.send(new DatagramPacket(payload, payload.length, InetAddress.getByName(to), port));
             emit("udp_" + name, true, "enviado");
         } catch (IOException e) {
             emit("udp_" + name, false, e.getClass().getSimpleName());
@@ -263,7 +297,7 @@ public final class ProbeActivity extends Activity {
     }
 
     /** Petición STUN Binding con la etiqueta en el atributo SOFTWARE. */
-    private void stun() {
+    private void stun(String to, int port, String name) {
         try (DatagramSocket s = new DatagramSocket()) {
             s.setSoTimeout(2000);
             byte[] sw = label.getBytes(StandardCharsets.US_ASCII);
@@ -274,10 +308,10 @@ public final class ProbeActivity extends Activity {
             new SecureRandom().nextBytes(tid);
             b.put(tid).putShort((short) 0x8022).putShort((short) sw.length).put(sw);
             byte[] pkt = b.array();
-            s.send(new DatagramPacket(pkt, pkt.length, InetAddress.getByName(host), 3478));
-            emit("stun", true, "enviado");
+            s.send(new DatagramPacket(pkt, pkt.length, InetAddress.getByName(to), port));
+            emit(name, true, "enviado");
         } catch (IOException e) {
-            emit("stun", false, e.getClass().getSimpleName());
+            emit(name, false, e.getClass().getSimpleName());
         }
     }
 

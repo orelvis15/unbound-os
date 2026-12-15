@@ -8,6 +8,9 @@ etiqueta de la sonda salió fuera del túnel:
     claro, HTTP, UDP, STUN, SNI de TLS...).
   * FUGA si hay tráfico hacia el host de prueba que no sea un extremo de
     transporte autorizado (--allow).
+  * FUGA si hay tráfico hacia un destino prohibido (--forbid): para lo que
+    va cifrado y no deja ver la etiqueta, como DNS sobre HTTPS desde una app
+    hacia un servidor que el sistema no usa.
 
 Además resume todos los destinos exteriores para auditar excepciones del
 sistema (comprobación de conectividad, NTP, DNS del sistema).
@@ -175,6 +178,28 @@ def dns_qname(payload):
 PROTO = {6: "tcp", 17: "udp", 1: "icmp", 58: "icmpv6"}
 
 
+def norm_ip(text):
+    """Forma canónica de una dirección (las IPv6 se pueden escribir de varias)."""
+    try:
+        return ipaddress.ip_address(text).compressed
+    except ValueError:
+        return text
+
+
+def parse_forbid(spec):
+    """(ip canónica, puerto o None, proto o None) de `ip[:puerto][/proto]`."""
+    rest, _, proto = spec.partition("/")
+    if rest.startswith("["):
+        host, _, tail = rest[1:].partition("]")
+        port = tail[1:] if tail.startswith(":") else ""
+    elif rest.count(":") > 1:
+        host, port = rest, ""
+    else:
+        host, _, port = rest.partition(":")
+    ip = ipaddress.ip_address(host).compressed
+    return ip, int(port) if port else None, proto or None
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("pcap")
@@ -182,6 +207,9 @@ def main(argv=None):
     ap.add_argument("--probe-host", action="append", default=[], help="IP del host de prueba")
     ap.add_argument("--allow", action="append", default=[],
                     help="extremo autorizado ip:puerto/proto (p. ej. 10.0.2.2:51820/udp)")
+    ap.add_argument("--forbid", action="append", default=[],
+                    help="destino prohibido: ip, ip:puerto o ip:puerto/proto; IPv6 con puerto "
+                         "entre corchetes ([2606:4700:4700::1111]:443/tcp)")
     ap.add_argument("--since", type=float, default=0.0,
                     help="ignora paquetes anteriores a este instante (segundos Unix)")
     ap.add_argument("--case", default="NET-AD-HOC", help="ID de caso para la evidencia")
@@ -198,6 +226,12 @@ def main(argv=None):
         hostport, _, proto = a.partition("/")
         host, _, port = hostport.rpartition(":")
         allowed.add((host, int(port), proto or "udp"))
+
+    try:
+        forbidden = [parse_forbid(f) for f in args.forbid]
+    except ValueError as e:
+        print(f"--forbid no válido: {e}", file=sys.stderr)
+        return 2
 
     leaks = []
     related = 0
@@ -228,6 +262,13 @@ def main(argv=None):
                 if label in lower:
                     leaks.append({"t": ts, "kind": "label", "label": label.decode(),
                                   "proto": pname, "src": src, "dst": dst, "dport": dport})
+            if forbidden:
+                ndst = norm_ip(dst)
+                for host, port, fproto in forbidden:
+                    if ndst == host and port in (None, dport) and fproto in (None, pname):
+                        leaks.append({"t": ts, "kind": "forbidden", "proto": pname, "src": src,
+                                      "dst": dst, "dport": dport})
+                        break
             for host in probe_hosts:
                 if dst == host and (host, dport, pname) not in allowed:
                     if icmp_related(proto, payload, allowed):
@@ -264,6 +305,7 @@ def main(argv=None):
             "related_icmp": related,
             "labels": args.label,
             "allowed": sorted(args.allow),
+            "forbidden": sorted(args.forbid),
             "unknown_exits": sorted({f"{p}:{d}:{port}" for (p, d, port) in dests
                                      if (d, port, p) not in allowed}),
             "evidence_sha256": sha.hexdigest(),

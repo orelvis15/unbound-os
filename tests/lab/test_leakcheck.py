@@ -92,6 +92,26 @@ class LeakcheckTest(unittest.TestCase):
         leak = ether(ipv4_udp("10.0.2.15", "1.1.1.1", 40003, 80, b"GET /MPDEADBEEF01 HTTP/1.1"))
         self.assertEqual(self.run_check([leak]), 1)
 
+    def test_forbidden_destination_fails_even_without_label(self):
+        doh = ether(ipv4_udp("10.0.2.15", "1.1.1.1", 40004, 443, os.urandom(64)))
+        self.assertEqual(self.run_check([doh], "--forbid", "1.1.1.1:443"), 1)
+        self.assertEqual(self.run_check([doh], "--forbid", "1.1.1.1"), 1)
+        self.assertEqual(self.run_check([doh], "--forbid", "1.1.1.1:443/udp"), 1)
+
+    def test_forbid_respects_port_and_protocol(self):
+        doh = ether(ipv4_udp("10.0.2.15", "1.1.1.1", 40005, 443, os.urandom(64)))
+        self.assertEqual(self.run_check([doh], "--forbid", "1.1.1.1:853"), 0)
+        self.assertEqual(self.run_check([doh], "--forbid", "1.1.1.1:443/tcp"), 0)
+        self.assertEqual(self.run_check([doh], "--forbid", "1.0.0.1"), 0)
+
+    def test_forbid_parses_ipv6_forms(self):
+        self.assertEqual(leakcheck.parse_forbid("[2606:4700:4700:0::1111]:443/tcp"),
+                         ("2606:4700:4700::1111", 443, "tcp"))
+        self.assertEqual(leakcheck.parse_forbid("2001:4860:4860::8888"),
+                         ("2001:4860:4860::8888", None, None))
+        self.assertEqual(leakcheck.parse_forbid("8.8.8.8:53/udp"), ("8.8.8.8", 53, "udp"))
+        self.assertEqual(self.run_check([], "--forbid", "no-es-ip"), 2)
+
     def test_invalid_input(self):
         fd, path = tempfile.mkstemp()
         os.write(fd, b"no")
