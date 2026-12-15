@@ -1,0 +1,921 @@
+{
+  "checks": [
+    {
+      "check": "compose: estado verificado y opciones de modo",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "rust: estado verificado y opciones de modo",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "B marca el modo que marca A",
+      "ok": true,
+      "detail": "A=mode-block B=mode-block"
+    },
+    {
+      "check": "pantalla: semántica igual a Compose",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "pantalla: geometría igual a Compose (±2 dp)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "final de la pantalla: semántica igual a Compose",
+      "ok": true,
+      "detail": "['device-key', 'import']"
+    },
+    {
+      "check": "final de la pantalla: geometría igual a Compose (±2 dp)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "clave del equipo igual a A",
+      "ok": true,
+      "detail": "A='2W/tvRtewJMybQN4Yf/P0V/euMjxK5Ilg2hbJpX8mhw=' B='2W/tvRtewJMybQN4Yf/P0V/euMjxK5Ilg2hbJpX8mhw='"
+    },
+    {
+      "check": "textos de las opciones: los de la app Java",
+      "ok": true,
+      "detail": "{'mode-tor': 'Tor (recomendado)', 'mode-vpn': 'VPN rápida (WireGuard)', 'mode-local': 'Solo malla', 'mode-block': 'Bloquear todo'}"
+    },
+    {
+      "check": "botón «Abrir ajustes de VPN» con la misma visibilidad que A",
+      "ok": true,
+      "detail": "A=False B=False"
+    },
+    {
+      "check": "compose: el diálogo se abre",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "compose: en su propia ventana, más pequeña que la pantalla",
+      "ok": true,
+      "detail": "[{'layer': 0, 'focused': True, 'active': True, 'title': '', 'bounds': [120, 894, 960, 1578]}]"
+    },
+    {
+      "check": "rust: el diálogo se abre",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "rust: en su propia ventana, más pequeña que la pantalla",
+      "ok": true,
+      "detail": "[{'layer': 0, 'focused': True, 'active': True, 'title': '', 'bounds': [120, 894, 960, 1578]}]"
+    },
+    {
+      "check": "B: textos del diálogo (los de la app Java)",
+      "ok": true,
+      "detail": "{\"dialog-title\": \"¿Cambiar a Tor (recomendado)?\", \"dialog-text\": \"El tráfico quedará bloqueado mientras se conecta y verifica el nuevo modo. Nunca se cambia de modo sin tu confirmación.\", \"confirm\": \"Cambiar\", \"dismiss\": \"Cancelar\"}"
+    },
+    {
+      "check": "diálogo: semántica igual a Compose",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "diálogo: geometría igual a Compose (±2 dp)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "diálogo: título del panel igual a Compose",
+      "ok": true,
+      "detail": "A=['Dialog'] B=['Dialog']"
+    },
+    {
+      "check": "ventana del diálogo con los límites de Compose (±2 dp)",
+      "ok": true,
+      "detail": "A=[45.7, 340.6, 365.7, 601.1] B=[45.7, 340.6, 365.7, 601.1]"
+    },
+    {
+      "check": "diálogo: anuncios del lector iguales a Compose",
+      "ok": true,
+      "detail": "A=['[]', '[Dialog]', '[]'] B=['[Dialog]', '[]', '[]']"
+    },
+    {
+      "check": "compose: «Cancelar» cierra",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "compose: atrás cierra",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "compose: un toque fuera cierra",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "compose: sigue en la actividad",
+      "ok": true,
+      "detail": "com.neomambi.unbound.ref.status"
+    },
+    {
+      "check": "compose: ningún setMode",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "compose: la opción marcada no cambia",
+      "ok": true,
+      "detail": "mode-block → mode-block"
+    },
+    {
+      "check": "rust: «Cancelar» cierra",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "rust: atrás cierra",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "rust: un toque fuera cierra",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "rust: sigue en la actividad",
+      "ok": true,
+      "detail": "com.neomambi.unbound.settings"
+    },
+    {
+      "check": "rust: ningún setMode",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "rust: la opción marcada no cambia",
+      "ok": true,
+      "detail": "mode-block → mode-block"
+    },
+    {
+      "check": "compose: abierto tras rotar",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "compose: proceso eliminado en segundo plano",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "compose: abierto tras recrear el proceso",
+      "ok": true,
+      "detail": "'¿Cambiar a Tor (recomendado)?'"
+    },
+    {
+      "check": "rust: abierto tras rotar",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "rust: proceso eliminado en segundo plano",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "rust: abierto tras recrear el proceso",
+      "ok": true,
+      "detail": "'¿Cambiar a Tor (recomendado)?'"
+    },
+    {
+      "check": "compose: un setMode NEEDS_CONSENT",
+      "ok": true,
+      "detail": "[(1, 10210, 1)]"
+    },
+    {
+      "check": "compose: abre la petición de consentimiento",
+      "ok": true,
+      "detail": "com.android.vpndialogs"
+    },
+    {
+      "check": "compose: la petición se rechaza con «Cancelar»",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "rust: un setMode NEEDS_CONSENT",
+      "ok": true,
+      "detail": "[(1, 10208, 1)]"
+    },
+    {
+      "check": "rust: abre la petición de consentimiento",
+      "ok": true,
+      "detail": "com.android.vpndialogs"
+    },
+    {
+      "check": "rust: la petición se rechaza con «Cancelar»",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "rust: un setMode OK hacia mode-tor",
+      "ok": true,
+      "detail": "[(1, 10208, 0)]"
+    },
+    {
+      "check": "rust: la opción marcada pasa a mode-tor",
+      "ok": true,
+      "detail": "mode-tor"
+    },
+    {
+      "check": "rust: el diálogo se abre para volver a mode-block",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "rust: dos toques sobre «Cambiar», un setMode",
+      "ok": true,
+      "detail": "[(0, 10208, 0)]"
+    },
+    {
+      "check": "compose: un setMode OK hacia mode-tor",
+      "ok": true,
+      "detail": "[(1, 10210, 0)]"
+    },
+    {
+      "check": "compose: la opción marcada pasa a mode-tor",
+      "ok": true,
+      "detail": "mode-tor"
+    },
+    {
+      "check": "compose: el diálogo se abre para volver a mode-block",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "compose: dos toques sobre «Cambiar», un setMode",
+      "ok": true,
+      "detail": "[(0, 10210, 0)]"
+    },
+    {
+      "check": "rust: aviso de VPN sin configurar",
+      "ok": true,
+      "detail": "['Modo guardado, pero sin configuración VPN: el tráfico sigue bloqueado., Unbound'] (5.1 s)"
+    },
+    {
+      "check": "rust: un setMode NOT_CONFIGURED",
+      "ok": true,
+      "detail": "[(2, 10208, 2)]"
+    },
+    {
+      "check": "rust: vuelve a mode-block",
+      "ok": true,
+      "detail": "mode-block"
+    },
+    {
+      "check": "compose: aviso de VPN sin configurar",
+      "ok": true,
+      "detail": "['Modo guardado, pero sin configuración VPN: el tráfico sigue bloqueado.'] (5.2 s)"
+    },
+    {
+      "check": "compose: un setMode NOT_CONFIGURED",
+      "ok": true,
+      "detail": "[(2, 10210, 2)]"
+    },
+    {
+      "check": "compose: vuelve a mode-block",
+      "ok": true,
+      "detail": "mode-block"
+    },
+    {
+      "check": "rust: la clave del equipo se muestra",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "rust: tocar la clave muestra «Clave copiada»",
+      "ok": true,
+      "detail": "['Clave copiada, Unbound']; eventos: [(1, 'com.neomambi.unbound.settings'), (64, 'com.neomambi.unbound.settings'), (32, 'com.android.systemui')]"
+    },
+    {
+      "check": "compose: la clave del equipo se muestra",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "compose: tocar la clave muestra «Clave copiada»",
+      "ok": true,
+      "detail": "['Clave copiada']; eventos: [(2048, 'com.neomambi.unbound.ref.status'), (64, 'com.neomambi.unbound.ref.status'), (32, 'com.android.systemui'), (2048, 'com.neomambi.unbound.ref.status')]"
+    }
+  ],
+  "serial": "emulator-5570",
+  "screen": {
+    "compose": {
+      "modes": {
+        "text": "Tor (recomendado) VPN rápida (WireGuard) Solo malla Bloquear todo",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 0,
+        "actionClick": false,
+        "actionLongClick": false,
+        "longClickLabel": null,
+        "role": "group",
+        "checkable": false,
+        "checked": false,
+        "coll": "4x1 mode 0",
+        "item": null,
+        "scrollForward": false,
+        "scrollBackward": false,
+        "box_dp": [
+          24.0,
+          400.4,
+          363.4,
+          224.0
+        ]
+      },
+      "mode-tor": {
+        "text": "Tor (recomendado)",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 0,
+        "actionClick": true,
+        "actionLongClick": false,
+        "longClickLabel": null,
+        "role": "radio",
+        "checkable": true,
+        "checked": false,
+        "coll": null,
+        "item": "0,0",
+        "scrollForward": false,
+        "scrollBackward": false,
+        "box_dp": [
+          24.0,
+          400.4,
+          363.4,
+          56.0
+        ]
+      },
+      "mode-vpn": {
+        "text": "VPN rápida (WireGuard)",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 0,
+        "actionClick": true,
+        "actionLongClick": false,
+        "longClickLabel": null,
+        "role": "radio",
+        "checkable": true,
+        "checked": false,
+        "coll": null,
+        "item": "1,0",
+        "scrollForward": false,
+        "scrollBackward": false,
+        "box_dp": [
+          24.0,
+          456.4,
+          363.4,
+          56.0
+        ]
+      },
+      "mode-local": {
+        "text": "Solo malla",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 0,
+        "actionClick": true,
+        "actionLongClick": false,
+        "longClickLabel": null,
+        "role": "radio",
+        "checkable": true,
+        "checked": false,
+        "coll": null,
+        "item": "2,0",
+        "scrollForward": false,
+        "scrollBackward": false,
+        "box_dp": [
+          24.0,
+          512.4,
+          363.4,
+          56.0
+        ]
+      },
+      "mode-block": {
+        "text": "Bloquear todo",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 0,
+        "actionClick": false,
+        "actionLongClick": false,
+        "longClickLabel": null,
+        "role": "radio",
+        "checkable": true,
+        "checked": true,
+        "coll": null,
+        "item": "3,0 selected",
+        "scrollForward": false,
+        "scrollBackward": false,
+        "box_dp": [
+          24.0,
+          568.4,
+          363.4,
+          56.0
+        ]
+      },
+      "import": {
+        "text": "Importar configuración firmada",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 0,
+        "actionClick": true,
+        "actionLongClick": false,
+        "longClickLabel": null,
+        "role": "button",
+        "checkable": false,
+        "checked": false,
+        "coll": null,
+        "item": null,
+        "scrollForward": false,
+        "scrollBackward": false,
+        "box_dp": [
+          24.0,
+          640.8,
+          363.4,
+          48.0
+        ]
+      },
+      "device-key": {
+        "text": "2W/tvRtewJMybQN4Yf/P0V/euMjxK5Ilg2hbJpX8mhw=",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 0,
+        "actionClick": true,
+        "actionLongClick": false,
+        "longClickLabel": null,
+        "role": "text",
+        "checkable": false,
+        "checked": false,
+        "coll": null,
+        "item": null,
+        "scrollForward": false,
+        "scrollBackward": false,
+        "box_dp": [
+          24.0,
+          764.6,
+          363.4,
+          48.0
+        ]
+      }
+    },
+    "rust": {
+      "modes": {
+        "text": "Tor (recomendado) VPN rápida (WireGuard) Solo malla Bloquear todo",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 0,
+        "actionClick": false,
+        "actionLongClick": false,
+        "longClickLabel": null,
+        "role": "group",
+        "checkable": false,
+        "checked": false,
+        "coll": "4x1 mode 0",
+        "item": null,
+        "scrollForward": false,
+        "scrollBackward": false,
+        "box_dp": [
+          24.0,
+          400.4,
+          363.4,
+          224.0
+        ]
+      },
+      "mode-tor": {
+        "text": "Tor (recomendado)",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 0,
+        "actionClick": true,
+        "actionLongClick": false,
+        "longClickLabel": null,
+        "role": "radio",
+        "checkable": true,
+        "checked": false,
+        "coll": null,
+        "item": "0,0",
+        "scrollForward": false,
+        "scrollBackward": false,
+        "box_dp": [
+          24.0,
+          400.4,
+          363.4,
+          56.0
+        ]
+      },
+      "mode-vpn": {
+        "text": "VPN rápida (WireGuard)",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 0,
+        "actionClick": true,
+        "actionLongClick": false,
+        "longClickLabel": null,
+        "role": "radio",
+        "checkable": true,
+        "checked": false,
+        "coll": null,
+        "item": "1,0",
+        "scrollForward": false,
+        "scrollBackward": false,
+        "box_dp": [
+          24.0,
+          456.4,
+          363.4,
+          56.0
+        ]
+      },
+      "mode-local": {
+        "text": "Solo malla",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 0,
+        "actionClick": true,
+        "actionLongClick": false,
+        "longClickLabel": null,
+        "role": "radio",
+        "checkable": true,
+        "checked": false,
+        "coll": null,
+        "item": "2,0",
+        "scrollForward": false,
+        "scrollBackward": false,
+        "box_dp": [
+          24.0,
+          512.4,
+          363.4,
+          56.0
+        ]
+      },
+      "mode-block": {
+        "text": "Bloquear todo",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 0,
+        "actionClick": false,
+        "actionLongClick": false,
+        "longClickLabel": null,
+        "role": "radio",
+        "checkable": true,
+        "checked": true,
+        "coll": null,
+        "item": "3,0 selected",
+        "scrollForward": false,
+        "scrollBackward": false,
+        "box_dp": [
+          24.0,
+          568.4,
+          363.4,
+          56.0
+        ]
+      },
+      "import": {
+        "text": "Importar configuración firmada",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 0,
+        "actionClick": true,
+        "actionLongClick": false,
+        "longClickLabel": null,
+        "role": "button",
+        "checkable": false,
+        "checked": false,
+        "coll": null,
+        "item": null,
+        "scrollForward": false,
+        "scrollBackward": false,
+        "box_dp": [
+          24.0,
+          640.4,
+          363.4,
+          48.0
+        ]
+      },
+      "device-key": {
+        "text": "2W/tvRtewJMybQN4Yf/P0V/euMjxK5Ilg2hbJpX8mhw=",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 0,
+        "actionClick": true,
+        "actionLongClick": false,
+        "longClickLabel": null,
+        "role": "text",
+        "checkable": false,
+        "checked": false,
+        "coll": null,
+        "item": null,
+        "scrollForward": false,
+        "scrollBackward": false,
+        "box_dp": [
+          24.0,
+          764.6,
+          363.4,
+          48.0
+        ]
+      }
+    }
+  },
+  "dialog_sem": {
+    "compose": {
+      "dialog-title": {
+        "text": "¿Cambiar a Tor (recomendado)?",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 0,
+        "actionClick": false,
+        "actionLongClick": false,
+        "longClickLabel": null,
+        "role": "text",
+        "checkable": false,
+        "checked": false,
+        "coll": null,
+        "item": null,
+        "scrollForward": false,
+        "scrollBackward": false,
+        "box_dp": [
+          69.7,
+          364.6,
+          272.0,
+          64.0
+        ]
+      },
+      "dialog-text": {
+        "text": "El tráfico quedará bloqueado mientras se conecta y verifica el nuevo modo. Nunca se cambia de modo sin tu confirmación.",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 0,
+        "actionClick": false,
+        "actionLongClick": false,
+        "longClickLabel": null,
+        "role": "text",
+        "checkable": false,
+        "checked": false,
+        "coll": null,
+        "item": null,
+        "scrollForward": false,
+        "scrollBackward": false,
+        "box_dp": [
+          69.7,
+          444.6,
+          272.0,
+          60.6
+        ]
+      },
+      "dismiss": {
+        "text": "Cancelar",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 0,
+        "actionClick": true,
+        "actionLongClick": false,
+        "longClickLabel": null,
+        "role": "button",
+        "checkable": false,
+        "checked": false,
+        "coll": null,
+        "item": null,
+        "scrollForward": false,
+        "scrollBackward": false,
+        "box_dp": [
+          177.1,
+          529.5,
+          79.6,
+          48.0
+        ]
+      },
+      "confirm": {
+        "text": "Cambiar",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 0,
+        "actionClick": true,
+        "actionLongClick": false,
+        "longClickLabel": null,
+        "role": "button",
+        "checkable": false,
+        "checked": false,
+        "coll": null,
+        "item": null,
+        "scrollForward": false,
+        "scrollBackward": false,
+        "box_dp": [
+          264.8,
+          529.5,
+          77.0,
+          48.0
+        ]
+      }
+    },
+    "rust": {
+      "dialog-title": {
+        "text": "¿Cambiar a Tor (recomendado)?",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 0,
+        "actionClick": false,
+        "actionLongClick": false,
+        "longClickLabel": null,
+        "role": "text",
+        "checkable": false,
+        "checked": false,
+        "coll": null,
+        "item": null,
+        "scrollForward": false,
+        "scrollBackward": false,
+        "box_dp": [
+          69.7,
+          364.6,
+          272.0,
+          64.0
+        ]
+      },
+      "dialog-text": {
+        "text": "El tráfico quedará bloqueado mientras se conecta y verifica el nuevo modo. Nunca se cambia de modo sin tu confirmación.",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 0,
+        "actionClick": false,
+        "actionLongClick": false,
+        "longClickLabel": null,
+        "role": "text",
+        "checkable": false,
+        "checked": false,
+        "coll": null,
+        "item": null,
+        "scrollForward": false,
+        "scrollBackward": false,
+        "box_dp": [
+          69.7,
+          444.6,
+          272.0,
+          60.6
+        ]
+      },
+      "dismiss": {
+        "text": "Cancelar",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 0,
+        "actionClick": true,
+        "actionLongClick": false,
+        "longClickLabel": null,
+        "role": "button",
+        "checkable": false,
+        "checked": false,
+        "coll": null,
+        "item": null,
+        "scrollForward": false,
+        "scrollBackward": false,
+        "box_dp": [
+          177.9,
+          529.1,
+          79.2,
+          48.0
+        ]
+      },
+      "confirm": {
+        "text": "Cambiar",
+        "desc": null,
+        "enabled": true,
+        "heading": false,
+        "live": 0,
+        "actionClick": true,
+        "actionLongClick": false,
+        "longClickLabel": null,
+        "role": "button",
+        "checkable": false,
+        "checked": false,
+        "coll": null,
+        "item": null,
+        "scrollForward": false,
+        "scrollBackward": false,
+        "box_dp": [
+          265.1,
+          529.1,
+          76.6,
+          48.0
+        ]
+      }
+    }
+  },
+  "dialog": {
+    "texts": {
+      "compose": {
+        "dialog-title": "¿Cambiar a Tor (recomendado)?",
+        "dialog-text": "El tráfico quedará bloqueado mientras se conecta y verifica el nuevo modo. Nunca se cambia de modo sin tu confirmación.",
+        "confirm": "Cambiar",
+        "dismiss": "Cancelar"
+      },
+      "rust": {
+        "dialog-title": "¿Cambiar a Tor (recomendado)?",
+        "dialog-text": "El tráfico quedará bloqueado mientras se conecta y verifica el nuevo modo. Nunca se cambia de modo sin tu confirmación.",
+        "confirm": "Cambiar",
+        "dismiss": "Cancelar"
+      }
+    },
+    "panes": {
+      "compose": [
+        "Dialog"
+      ],
+      "rust": [
+        "Dialog"
+      ]
+    },
+    "windows": {
+      "compose": [
+        {
+          "layer": 0,
+          "focused": true,
+          "active": true,
+          "title": "",
+          "bounds": [
+            120,
+            894,
+            960,
+            1578
+          ]
+        }
+      ],
+      "rust": [
+        {
+          "layer": 0,
+          "focused": true,
+          "active": true,
+          "title": "",
+          "bounds": [
+            120,
+            894,
+            960,
+            1578
+          ]
+        }
+      ]
+    },
+    "announced": {
+      "compose": [
+        "[]",
+        "[Dialog]",
+        "[]"
+      ],
+      "rust": [
+        "[Dialog]",
+        "[]",
+        "[]"
+      ]
+    }
+  },
+  "perf": {
+    "compose": {
+      "gfx_5_cycles": {
+        "frames": "277",
+        "janky": "22",
+        "p50_ms": "17",
+        "p90_ms": "27",
+        "p99_ms": "48"
+      },
+      "pss_kb_dialog_open": 22316
+    },
+    "rust": {
+      "gfx_5_cycles": {
+        "frames": "302",
+        "janky": "29",
+        "p50_ms": "17",
+        "p90_ms": "27",
+        "p99_ms": "42"
+      },
+      "pss_kb_dialog_open": 21216
+    }
+  }
+}

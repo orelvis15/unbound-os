@@ -17,6 +17,10 @@ datos, y la prueba comprueba que nada se pierde por el cambio de pantallas:
 4. La malla conserva la identidad y los contactos: la pantalla en Rust
    muestra la huella y el contacto de antes, y el servicio usa el protocolo
    en Rust.
+5. El historial que escribió la app Java (MessageLog) lo lee el historial en
+   Rust (NativeMessageLog, desde el 2026-12-15): el mensaje enviado antes de
+   actualizar sigue en el servicio y en la conversación, y su estado se
+   sigue actualizando.
 
 Uso:
     git worktree add OLD 85fadd25
@@ -51,6 +55,8 @@ MESH = "com.neomambi.unbound.mesh"
 OPEN_SETTINGS = "com.neomambi.unbound.action.OPEN_SETTINGS"
 SETUP_TITLE = "Bienvenido a Unbound OS"
 CONTACT_NICK = "V"
+# Sin espacios: va como argumento de `am start` por adb.
+OLD_MESSAGE = "historial-de-la-app-java"
 
 
 def launcher_entries(dev: Device) -> list[str]:
@@ -81,6 +87,22 @@ def identity(dev: Device) -> tuple[str | None, str | None]:
     url = next((x[len("identity "):] for x in lines if x.startswith("identity ")), None)
     fp = next((x[len("fingerprint "):] for x in lines if x.startswith("fingerprint ")), None)
     return url, fp
+
+
+def contact_id(dev: Device, nickname: str) -> str | None:
+    """Identificador del contacto con ese apodo (orden «contacts» del laboratorio)."""
+    line = next((x for x in lab(dev, "--es cmd contacts") if x.startswith("contacts ")), "contacts []")
+    try:
+        contacts = json.loads(line[len("contacts "):])
+    except ValueError:
+        return None
+    return next((c.get("id") for c in contacts if c.get("nickname") == nickname), None)
+
+
+def inbox(dev: Device, contact: str | None) -> list[list[str]]:
+    """Historial del servicio para un contacto: [sentido, id, estado, texto] por mensaje."""
+    lines = lab(dev, f"--es cmd inbox --es contact {contact}")
+    return [x.split(" ", 4)[1:] for x in lines if x.startswith("msg ")]
 
 
 def records_of(dev: Device, package: str) -> set[str]:
@@ -126,6 +148,12 @@ def main() -> int:
     peer.close()
     added = lab(dev, f"--es cmd add --es url '{card}'")
     c.check("Java: contacto añadido", any(x == "add 0" for x in added), str(added))
+    contact = contact_id(dev, CONTACT_NICK)
+    sent = lab(dev, f"--es cmd send --es contact {contact} --es text {OLD_MESSAGE}")
+    msg_id = next((x[len("sent "):] for x in sent if x.startswith("sent ")), None)
+    before_inbox = inbox(dev, contact)
+    c.check("Java: mensaje enviado en el historial",
+            any(m[1] == msg_id and m[3] == OLD_MESSAGE for m in before_inbox), str(before_inbox))
     report["identity_before"] = {"fingerprint": fp}
 
     print("== actualización a Rust")
@@ -170,6 +198,28 @@ def main() -> int:
             next((ln for ln in proto.splitlines() if "protocolo de malla" in ln), "sin registro"))
     url2, fp2 = identity(dev)
     c.check("la identidad del servicio no cambia", (url2, fp2) == (url, fp), f"{fp} → {fp2}")
+
+    # Historial: el de la app Java, leído ahora por el de Rust.
+    c.check("el servicio usa el historial en Rust", "historial rust" in proto,
+            next((ln for ln in proto.splitlines() if "historial" in ln), "sin registro"))
+    after_inbox = inbox(dev, contact)
+    # Sentido, id y texto (el estado de entrega puede avanzar entre tanto).
+    def same(m: list[str]) -> tuple[str, ...]:
+        return (m[0], m[1], m[3]) if len(m) == 4 else tuple(m)
+    c.check("el historial de la app Java sigue (leído en Rust)",
+            [same(m) for m in after_inbox if m[1] == msg_id] == [same(m) for m in before_inbox if m[1] == msg_id]
+            and bool(msg_id), f"{before_inbox} → {after_inbox}")
+    dev.sh(f"am start -W -n {MESH}/.MeshActivity")
+    row = poll(lambda: next((n for n in dev.dump()
+                             if (n.get("text") or "").startswith(f"{CONTACT_NICK} · ")), None), 10)
+    if row is not None:
+        x1, y1, x2, y2 = row["bounds"]
+        dev.tap((x1 + x2) // 2, (y1 + y2) // 2)
+    # Las filas llevan la hora delante y el estado detrás: «hh:mm Tú: texto · …».
+    shown_msg = poll(lambda: next((n.get("text") for n in dev.dump()
+                                   if OLD_MESSAGE in (n.get("text") or "")), None), 10)
+    c.check("la conversación en Rust muestra el mensaje de la app Java", shown_msg is not None,
+            str(shown_msg))
 
     failed = [r for r in c.results if not r["ok"]]
     out = REPO / "tests/ui/results"

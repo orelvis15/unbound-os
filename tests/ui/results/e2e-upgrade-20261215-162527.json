@@ -1,0 +1,101 @@
+{
+  "checks": [
+    {
+      "check": "Java: entradas del lanzador",
+      "ok": true,
+      "detail": "['com.neomambi.unbound.mesh/.MeshActivity', 'com.neomambi.unbound.settings/.MainActivity']"
+    },
+    {
+      "check": "Java: Ajustes abre la pantalla principal",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "Java: identidad de la malla",
+      "ok": true,
+      "detail": "neomambi://contact?p=a20f983b74b545e7&f=a20f983b74b545e7960aed7c3d762a85d1857d17e468a794a0c530837c4fddfb&n=AnÃ%B3nimo&np=f7bc0365b2a28b1d7f7355d5325576181d35360cf318f5a5b7619c3819dfb07c&sp=d0af902e8f2632c98b78e89e858957e1e934f4003f53999ebd5504e7ec59ce3c a20f983b74b545e7960aed7c3d762a85d1857d17e468a794a0c530837c4fddfb"
+    },
+    {
+      "check": "Java: contacto añadido",
+      "ok": true,
+      "detail": "['add 0']"
+    },
+    {
+      "check": "Java: mensaje enviado en el historial",
+      "ok": true,
+      "detail": "[['out', '8edd0c9ffb12250f528e1d1f611d631f', '1', 'historial-de-la-app-java']]"
+    },
+    {
+      "check": "las entradas del lanzador no cambian",
+      "ok": true,
+      "detail": "['com.neomambi.unbound.mesh/.MeshActivity', 'com.neomambi.unbound.settings/.MainActivity'] → ['com.neomambi.unbound.mesh/.MeshActivity', 'com.neomambi.unbound.settings/.MainActivity']"
+    },
+    {
+      "check": "Ajustes abre la pantalla en Rust",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "sin asistente (el de la app Java ya estaba hecho)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "OPEN_SETTINGS con Ajustes delante: una sola pantalla",
+      "ok": true,
+      "detail": "{'2a484ba'}"
+    },
+    {
+      "check": "OPEN_SETTINGS desde Inicio abre Ajustes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "la malla muestra la misma huella",
+      "ok": true,
+      "detail": "'a20f983b74b545e7960aed7c3d762a85d1857d17e468a794a0c530837c4fddfb' ≠ 'Huella: a20f 983b 74b5 45e7 960a ed7c 3d76 2a85\\nd185 7d17 e468 a794 a0c5 3083 7c4f ddfb'"
+    },
+    {
+      "check": "el contacto sigue en la lista",
+      "ok": true,
+      "detail": "V · no visible"
+    },
+    {
+      "check": "el servicio usa el protocolo en Rust",
+      "ok": true,
+      "detail": "12-15 16:25:19.601 17742 17742 I UnboundMesh: protocolo de malla rust"
+    },
+    {
+      "check": "la identidad del servicio no cambia",
+      "ok": true,
+      "detail": "a20f983b74b545e7960aed7c3d762a85d1857d17e468a794a0c530837c4fddfb → a20f983b74b545e7960aed7c3d762a85d1857d17e468a794a0c530837c4fddfb"
+    },
+    {
+      "check": "el servicio usa el historial en Rust",
+      "ok": true,
+      "detail": "12-15 16:25:19.601 17742 17742 I UnboundMesh: historial rust"
+    },
+    {
+      "check": "el historial de la app Java sigue (leído en Rust)",
+      "ok": true,
+      "detail": "[['out', '8edd0c9ffb12250f528e1d1f611d631f', '1', 'historial-de-la-app-java']] → [['out', '8edd0c9ffb12250f528e1d1f611d631f', '1', 'historial-de-la-app-java']]"
+    },
+    {
+      "check": "la conversación en Rust muestra el mensaje de la app Java",
+      "ok": true,
+      "detail": "4:25 PM · Tú: historial-de-la-app-java\n    En cola"
+    }
+  ],
+  "serial": "emulator-5570",
+  "launcher_before": [
+    "com.neomambi.unbound.mesh/.MeshActivity",
+    "com.neomambi.unbound.settings/.MainActivity"
+  ],
+  "identity_before": {
+    "fingerprint": "a20f983b74b545e7960aed7c3d762a85d1857d17e468a794a0c530837c4fddfb"
+  },
+  "launcher_after": [
+    "com.neomambi.unbound.mesh/.MeshActivity",
+    "com.neomambi.unbound.settings/.MainActivity"
+  ]
+}
