@@ -117,6 +117,12 @@ struct RawTimeouts {
     verify_s: Option<u64>,
     #[serde(default)]
     bootstrap_s: Option<u64>,
+    #[serde(default)]
+    silence_s: Option<u64>,
+    #[serde(default)]
+    liveness_s: Option<u64>,
+    #[serde(default)]
+    liveness_probe_s: Option<u64>,
 }
 
 fn default_true() -> bool {
@@ -197,6 +203,18 @@ pub struct Timeouts {
     pub verify: Duration,
     /// Hasta completar el arranque de Tor.
     pub bootstrap: Duration,
+    /// VPN en READY: enviado sin recibir nada del servidor durante este
+    /// tiempo, se sondea (`BYTES_RX_TIMEOUT` de la comprobación de
+    /// conectividad de Mullvad, `talpid-wireguard`).
+    pub silence: Duration,
+    /// VPN en READY: con tráfico saliente, edad máxima de la última prueba
+    /// de vida (sonda contestada o handshake completo). Cubre el bloqueo en
+    /// un solo sentido, en el que siguen llegando paquetes del servidor y la
+    /// regla anterior no salta.
+    pub liveness: Duration,
+    /// VPN en READY: plazo de la sonda; sin respuesta, `wg-no-reply`
+    /// (`PING_TIMEOUT` de Mullvad).
+    pub liveness_probe: Duration,
 }
 
 impl Default for Timeouts {
@@ -205,6 +223,9 @@ impl Default for Timeouts {
             handshake: Duration::from_secs(15),
             verify: Duration::from_secs(15),
             bootstrap: Duration::from_secs(180),
+            silence: Duration::from_secs(5),
+            liveness: Duration::from_secs(30),
+            liveness_probe: Duration::from_secs(15),
         }
     }
 }
@@ -438,6 +459,13 @@ fn validate_timeouts(t: Option<RawTimeouts>) -> Result<Timeouts, ConfigError> {
     out.handshake = secs(t.handshake_s, "timeouts.handshake_s", out.handshake)?;
     out.verify = secs(t.verify_s, "timeouts.verify_s", out.verify)?;
     out.bootstrap = secs(t.bootstrap_s, "timeouts.bootstrap_s", out.bootstrap)?;
+    out.silence = secs(t.silence_s, "timeouts.silence_s", out.silence)?;
+    out.liveness = secs(t.liveness_s, "timeouts.liveness_s", out.liveness)?;
+    out.liveness_probe = secs(
+        t.liveness_probe_s,
+        "timeouts.liveness_probe_s",
+        out.liveness_probe,
+    )?;
     Ok(out)
 }
 
@@ -892,9 +920,24 @@ mod tests {
         };
         assert_eq!(cfg.timeouts.handshake, Duration::from_secs(2));
         assert_eq!(cfg.timeouts.verify, Timeouts::default().verify);
+        assert_eq!(cfg.timeouts.silence, Duration::from_secs(5));
+        assert_eq!(cfg.timeouts.liveness, Duration::from_secs(30));
+        assert_eq!(cfg.timeouts.liveness_probe, Duration::from_secs(15));
         assert_eq!(
             invalid_field(r#"{"generation":1,"mode":"BLOCK","timeouts":{"verify_s":0}}"#),
             "timeouts.verify_s"
+        );
+        let Parsed::Ok(cfg) = parse(
+            r#"{"generation":1,"mode":"BLOCK","timeouts":{"silence_s":1,"liveness_s":3,"liveness_probe_s":2}}"#,
+        ) else {
+            panic!()
+        };
+        assert_eq!(cfg.timeouts.silence, Duration::from_secs(1));
+        assert_eq!(cfg.timeouts.liveness, Duration::from_secs(3));
+        assert_eq!(cfg.timeouts.liveness_probe, Duration::from_secs(2));
+        assert_eq!(
+            invalid_field(r#"{"generation":1,"mode":"BLOCK","timeouts":{"liveness_s":601}}"#),
+            "timeouts.liveness_s"
         );
     }
 

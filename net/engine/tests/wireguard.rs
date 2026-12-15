@@ -33,6 +33,11 @@ struct TestPeer {
     first_datagram: Arc<Mutex<Option<Instant>>>,
     datagrams: Arc<AtomicUsize>,
     answer_dns: Arc<AtomicBool>,
+    /// Descarta todo lo que le llega, como un bloqueo hacia el servidor.
+    mute: Arc<AtomicBool>,
+    /// Sigue enviando datos al cliente cada 200 ms (retransmisiones de
+    /// flujos abiertos), como en un bloqueo en un solo sentido.
+    chatter: Arc<AtomicBool>,
     stop: Arc<AtomicBool>,
     thread: Option<JoinHandle<()>>,
 }
@@ -58,14 +63,18 @@ impl TestPeer {
         let first_datagram = Arc::new(Mutex::new(None));
         let datagrams = Arc::new(AtomicUsize::new(0));
         let answer_dns = Arc::new(AtomicBool::new(true));
+        let mute = Arc::new(AtomicBool::new(false));
+        let chatter = Arc::new(AtomicBool::new(false));
         let stop = Arc::new(AtomicBool::new(false));
 
         let thread = {
-            let (seen, first, count, answer, stop) = (
+            let (seen, first, count, answer, mute_in, chatter_out, stop) = (
                 seen.clone(),
                 first_datagram.clone(),
                 datagrams.clone(),
                 answer_dns.clone(),
+                mute.clone(),
+                chatter.clone(),
                 stop.clone(),
             );
             std::thread::spawn(move || {
@@ -81,6 +90,7 @@ impl TestPeer {
                 );
                 let mut client: Option<SocketAddr> = None;
                 let mut last_tick = Instant::now();
+                let mut last_chatter = Instant::now();
                 let mut buf = vec![0u8; 65535];
                 while !stop.load(Ordering::SeqCst) {
                     if last_tick.elapsed() > Duration::from_millis(250) {
@@ -89,9 +99,27 @@ impl TestPeer {
                             let _ = sock.send_to(&to_vec(p), c);
                         }
                     }
+                    if let (true, Some(c)) = (chatter_out.load(Ordering::SeqCst), client) {
+                        if last_chatter.elapsed() > Duration::from_millis(200) {
+                            last_chatter = Instant::now();
+                            let data = wire::build_udp(
+                                "203.0.113.7:9999".parse().unwrap(),
+                                "10.66.0.2:5555".parse().unwrap(),
+                                b"retransmision",
+                            )
+                            .unwrap();
+                            let pkt = Packet::from_bytes(BytesMut::from(&data[..]));
+                            if let Some(k) = tunn.handle_outgoing_packet(pkt, || 1420) {
+                                let _ = sock.send_to(&to_vec(k), c);
+                            }
+                        }
+                    }
                     let Ok((n, from)) = sock.recv_from(&mut buf) else {
                         continue;
                     };
+                    if mute_in.load(Ordering::SeqCst) {
+                        continue;
+                    }
                     first.lock().unwrap().get_or_insert_with(Instant::now);
                     count.fetch_add(1, Ordering::SeqCst);
                     client = Some(from);
@@ -133,9 +161,19 @@ impl TestPeer {
             first_datagram,
             datagrams,
             answer_dns,
+            mute,
+            chatter,
             stop,
             thread: Some(thread),
         }
+    }
+
+    /// Consultas DNS al servidor del túnel vistas hasta ahora (sondas).
+    fn dns_queries(&self) -> usize {
+        self.seen()
+            .iter()
+            .filter(|p| wire::parse_udp(p).is_some_and(|u| u.dst.port() == 53))
+            .count()
     }
 
     fn seen(&self) -> Vec<Vec<u8>> {
@@ -203,6 +241,59 @@ fn vpn_cfg(
         tun_json(),
         server.public_b64
     )
+}
+
+/// Como `vpn_cfg`, con los plazos de la vigilancia en READY_VPN.
+fn vpn_cfg_live(
+    generation: u64,
+    private_b64: &str,
+    server: &TestPeer,
+    silence_s: u64,
+    liveness_s: u64,
+    probe_s: u64,
+) -> String {
+    let base = vpn_cfg(generation, private_b64, server, server.addr, 5);
+    let old = r#""verify_s":5}"#;
+    assert!(base.contains(old));
+    base.replace(
+        old,
+        &format!(
+            r#""verify_s":5,"silence_s":{silence_s},"liveness_s":{liveness_s},"liveness_probe_s":{probe_s}}}"#
+        ),
+    )
+}
+
+/// Tráfico de una app hacia el eco del servidor cada 200 ms mientras dure.
+fn app_traffic(c: &Client, until: Instant) {
+    while Instant::now() < until {
+        c.peer
+            .send(udp("10.111.0.2:5555", "203.0.113.7:9999", b"app"));
+        std::thread::sleep(Duration::from_millis(200));
+    }
+}
+
+/// Tráfico de una app cada 200 ms hasta que el motor pase a BLOCKED con
+/// `cause` (devuelve cuánto tardó desde `from`) o se agote `max`.
+fn traffic_until_blocked(
+    c: &Client,
+    cause: &str,
+    from: Instant,
+    max: Duration,
+) -> Option<Duration> {
+    while from.elapsed() < max {
+        let blocked = c
+            .rec
+            .states()
+            .iter()
+            .any(|(_, st, cs)| *st == State::Blocked && cs == cause);
+        if blocked {
+            return Some(from.elapsed());
+        }
+        c.peer
+            .send(udp("10.111.0.2:5555", "203.0.113.7:9999", b"app"));
+        std::thread::sleep(Duration::from_millis(200));
+    }
+    None
 }
 
 fn client_keys() -> (String, String) {
@@ -496,5 +587,112 @@ fn network_change_recreates_and_reprotects_socket() {
         .recv_timeout(Duration::from_secs(3))
         .expect("eco tras el cambio");
     assert_eq!(wire::parse_udp(&back).unwrap().payload, b"after-change");
+    c.h.stop();
+}
+
+/// NET-05: el servidor deja de recibir y de contestar (bloqueo en los dos
+/// sentidos). Con tráfico de las apps, la vigilancia sale de READY_VPN con
+/// `wg-no-reply` en `silence` + `liveness_probe`, sin esperar a que caduque
+/// la sesión de WireGuard (90 s de handshakes como mínimo).
+#[test]
+fn silent_server_leaves_ready_with_no_reply() {
+    let (cs, cp) = client_keys();
+    let server = TestPeer::spawn(&cp);
+    let c = start_client(
+        &vpn_cfg_live(21, &cs, &server, 1, 30, 2),
+        Arc::new(GenerationGate::new()),
+    );
+    assert!(c
+        .rec
+        .wait_state(State::ReadyVpn, Duration::from_secs(8))
+        .is_some());
+    // Con el servidor contestando, el tráfico no dispara nada.
+    app_traffic(&c, Instant::now() + Duration::from_secs(3));
+    assert_eq!(c.rec.state_seq().last(), Some(&State::ReadyVpn));
+
+    server.mute.store(true, Ordering::SeqCst);
+    let cut = Instant::now();
+    let took = traffic_until_blocked(&c, "wg-no-reply", cut, Duration::from_secs(10));
+    // silence (1 s) + liveness_probe (2 s) + pasos de 1 s, con holgura.
+    assert!(
+        took.is_some_and(|t| t <= Duration::from_secs(7)),
+        "{took:?} {:?}",
+        c.rec.states()
+    );
+    c.h.stop();
+}
+
+/// NET-05: bloqueo en un solo sentido, como el del ensayo en el emulador:
+/// lo del cliente no llega, pero el servidor sigue enviando. Cada paquete
+/// recibido reinicia la señal «envié y no recibí»; la regla de la edad de
+/// la última prueba de vida (`liveness`) lo detecta.
+#[test]
+fn one_way_block_leaves_ready_with_no_reply() {
+    let (cs, cp) = client_keys();
+    let server = TestPeer::spawn(&cp);
+    let c = start_client(
+        &vpn_cfg_live(22, &cs, &server, 1, 4, 2),
+        Arc::new(GenerationGate::new()),
+    );
+    assert!(c
+        .rec
+        .wait_state(State::ReadyVpn, Duration::from_secs(8))
+        .is_some());
+    server.chatter.store(true, Ordering::SeqCst);
+    std::thread::sleep(Duration::from_millis(500));
+    server.mute.store(true, Ordering::SeqCst);
+    let cut = Instant::now();
+    let took = traffic_until_blocked(&c, "wg-no-reply", cut, Duration::from_secs(12));
+    // Con lo que sigue llegando, la regla de silencio (1 s + 2 s de sonda)
+    // no salta: la detección es de la regla de la edad, liveness (4 s
+    // desde la última prueba) + liveness_probe (2 s) + pasos de 1 s.
+    assert!(
+        took.is_some_and(|t| t >= Duration::from_millis(3500) && t <= Duration::from_secs(10)),
+        "{took:?} {:?}",
+        c.rec.states()
+    );
+    c.h.stop();
+}
+
+/// Sin falsos positivos: con tráfico continuo y el servidor contestando,
+/// las sondas de vida se contestan y el túnel sigue en READY_VPN; sin
+/// tráfico de las apps no se sondea.
+#[test]
+fn healthy_tunnel_stays_ready_and_idle_one_sends_no_probes() {
+    let (cs, cp) = client_keys();
+    let server = TestPeer::spawn(&cp);
+    let c = start_client(
+        &vpn_cfg_live(23, &cs, &server, 1, 1, 2),
+        Arc::new(GenerationGate::new()),
+    );
+    assert!(c
+        .rec
+        .wait_state(State::ReadyVpn, Duration::from_secs(8))
+        .is_some());
+    let after_verify = server.dns_queries();
+    app_traffic(&c, Instant::now() + Duration::from_secs(6));
+    assert_eq!(
+        c.rec.state_seq().last(),
+        Some(&State::ReadyVpn),
+        "{:?}",
+        c.rec.states()
+    );
+    assert!(!c.rec.state_seq().contains(&State::Blocked));
+    let with_traffic = server.dns_queries();
+    assert!(
+        with_traffic >= after_verify + 3,
+        "sondas de vida contestadas: {}",
+        with_traffic - after_verify
+    );
+    // Las respuestas a las sondas no llegan a las apps (solo el eco).
+    assert!(c
+        .peer
+        .drain_for(Duration::from_millis(300))
+        .iter()
+        .all(|p| wire::parse_udp(p).is_some_and(|u| u.src.port() == ECHO_PORT)));
+    // Inactivo: ninguna sonda más.
+    std::thread::sleep(Duration::from_secs(4));
+    assert_eq!(server.dns_queries(), with_traffic);
+    assert_eq!(c.rec.state_seq().last(), Some(&State::ReadyVpn));
     c.h.stop();
 }

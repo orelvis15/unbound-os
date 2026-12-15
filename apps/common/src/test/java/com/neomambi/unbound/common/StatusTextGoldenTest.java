@@ -21,7 +21,7 @@ public class StatusTextGoldenTest {
 
     static final String[] CAUSES = {
         "", "mode-block", "stale-generation", "superseded", "network-changed", "handshake",
-        "dns-probe", "tor-probe", "verified", "handshake-timeout", "wg-expired",
+        "dns-probe", "tor-probe", "verified", "handshake-timeout", "wg-expired", "wg-no-reply",
         "bootstrap-timeout", "bootstrap-failed", "tor-clock", "verify-timeout", "verify-failed",
         "pt-unsupported", "pt-unavailable", "pt-start", "pt-config", "pt-random",
         "verify-config", "tor-init", "tor-config", "tor-storage", "tor-runtime",

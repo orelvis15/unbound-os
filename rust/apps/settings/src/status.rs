@@ -172,7 +172,7 @@ fn cause_text(c: &str) -> Option<&'static str> {
         "handshake-timeout" => {
             "El servidor VPN no responde; puede que la red lo bloquee. Se reintentará."
         }
-        "wg-expired" => {
+        "wg-expired" | "wg-no-reply" => {
             "El servidor VPN dejó de responder; puede que la red lo bloquee. Se reintentará."
         }
         "bootstrap-timeout" | "bootstrap-failed" => {

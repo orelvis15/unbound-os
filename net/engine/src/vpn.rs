@@ -8,6 +8,15 @@
 //!    aquí, con la dirección WireGuard como origen) al primer DNS
 //!    configurado; se espera una respuesta válida.
 //! 3. READY_VPN: TUN ⇄ WireGuard en ambos sentidos.
+//! 4. Vigilancia en READY_VPN, como la comprobación de conectividad que
+//!    Mullvad pone sobre gotatun (`talpid-wireguard`): si se envía y no
+//!    llega nada del servidor en `silence` (5 s), o si hay tráfico saliente
+//!    y la última prueba de vida tiene más de `liveness` (30 s), se repite
+//!    la sonda DNS cada 3 s; sin respuesta en `liveness_probe` (15 s), el
+//!    intento falla con `wg-no-reply`. La segunda regla cubre el bloqueo en
+//!    un solo sentido: lo que el servidor sigue enviando (retransmisiones)
+//!    reinicia los temporizadores de WireGuard y la sesión solo caducaba a
+//!    los ~5 min, con el túnel en READY sin que saliera nada (NET-05).
 //!
 //! Antes de READY ningún paquete de aplicación entra en el túnel
 //! (`unbound_policy::route`). Un fallo deja el motor en BLOCKED (Java
@@ -21,8 +30,9 @@
 
 use std::net::{IpAddr, SocketAddr};
 use std::os::fd::AsRawFd;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use bytes::BytesMut;
 use gotatun::noise::errors::WireGuardError;
@@ -49,6 +59,10 @@ use crate::wire;
 const TIMER_TICK: Duration = Duration::from_millis(250);
 /// Reenvío de la sonda DNS mientras se verifica.
 const PROBE_RETRY: Duration = Duration::from_secs(2);
+/// Cadencia de la vigilancia en READY_VPN.
+const LIVENESS_TICK: Duration = Duration::from_secs(1);
+/// Reenvío de la sonda de vida (`SECONDS_PER_PING` de Mullvad).
+const LIVENESS_RESEND: Duration = Duration::from_secs(3);
 
 /// Eventos del receptor UDP y los temporizadores hacia el supervisor.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -62,6 +76,69 @@ enum Outcome {
     NetworkChanged,
     Failed(&'static str),
     Cancelled,
+}
+
+/// Señales de vida del túnel, en milisegundos desde `base` más uno
+/// (0 = nunca).
+struct Liveness {
+    base: Instant,
+    /// Último paquete de las apps enviado al servidor.
+    last_tx: AtomicU64,
+    /// Primer envío sin nada recibido del servidor desde entonces.
+    unanswered_since: AtomicU64,
+}
+
+impl Liveness {
+    fn new() -> Liveness {
+        Liveness {
+            base: Instant::now(),
+            last_tx: AtomicU64::new(0),
+            unanswered_since: AtomicU64::new(0),
+        }
+    }
+
+    fn now_ms(&self) -> u64 {
+        u64::try_from(self.base.elapsed().as_millis()).unwrap_or(u64::MAX - 1) + 1
+    }
+
+    fn sent(&self) {
+        let t = self.now_ms();
+        self.last_tx.store(t, Ordering::Relaxed);
+        let _ = self
+            .unanswered_since
+            .compare_exchange(0, t, Ordering::Relaxed, Ordering::Relaxed);
+    }
+
+    /// Cualquier paquete autenticado del servidor.
+    fn received(&self) {
+        self.unanswered_since.store(0, Ordering::Relaxed);
+    }
+
+    fn reset(&self) {
+        self.last_tx.store(0, Ordering::Relaxed);
+        self.unanswered_since.store(0, Ordering::Relaxed);
+    }
+
+    fn since(&self, t: u64) -> Option<Duration> {
+        (t != 0).then(|| Duration::from_millis(self.now_ms().saturating_sub(t)))
+    }
+
+    /// Tiempo enviando sin recibir nada.
+    fn unanswered_for(&self) -> Option<Duration> {
+        self.since(self.unanswered_since.load(Ordering::Relaxed))
+    }
+
+    /// Tiempo desde el último envío de las apps.
+    fn since_tx(&self) -> Option<Duration> {
+        self.since(self.last_tx.load(Ordering::Relaxed))
+    }
+}
+
+/// Sonda de vida en curso.
+#[derive(Clone, Copy)]
+struct LiveProbe {
+    started: Instant,
+    sent: Instant,
 }
 
 /// Aborta una tarea al salir de ámbito.
@@ -284,6 +361,7 @@ pub(crate) async fn run(mut ctx: Ctx) {
     let slot: SocketSlot = Arc::new(Mutex::new(None));
     let probe: Arc<Mutex<Option<Probe>>> = Arc::new(Mutex::new(None));
     let (ev_tx, mut ev_rx) = mpsc::unbounded_channel::<WgEvent>();
+    let live = Arc::new(Liveness::new());
 
     // TUN → WireGuard (con la política aplicada a cada paquete).
     let inbound = std::mem::replace(&mut ctx.inbound, mpsc::channel(1).1);
@@ -295,6 +373,7 @@ pub(crate) async fn run(mut ctx: Ctx) {
         nat.clone(),
         wg.clone(),
         ctx.tun().virtual_dns(),
+        live.clone(),
     )));
 
     let mut net_rx = ctx.net_changed.clone();
@@ -307,7 +386,7 @@ pub(crate) async fn run(mut ctx: Ctx) {
         let outcome = tokio::select! {
             _ = ctx.cancel.cancelled() => Outcome::Cancelled,
             _ = net_rx.changed() => Outcome::NetworkChanged,
-            o = attempt(&ctx, &dev, &slot, &probe, &nat, &wg, &ev_tx, &mut ev_rx) => o,
+            o = attempt(&ctx, &dev, &slot, &probe, &nat, &wg, &live, &ev_tx, &mut ev_rx) => o,
         };
         // Cierra el socket del intento anterior (las tareas ya se abortaron).
         set_socket(&slot, None);
@@ -333,6 +412,7 @@ async fn attempt(
     probe: &Arc<Mutex<Option<Probe>>>,
     nat: &Arc<Nat>,
     wg: &Arc<WgConfig>,
+    live: &Arc<Liveness>,
     ev_tx: &mpsc::UnboundedSender<WgEvent>,
     ev_rx: &mut mpsc::UnboundedReceiver<WgEvent>,
 ) -> Outcome {
@@ -357,6 +437,7 @@ async fn attempt(
         nat.clone(),
         wg.clone(),
         probe.clone(),
+        live.clone(),
         ev_tx.clone(),
     )));
     let _timers = AbortOnDrop(tokio::spawn(timers(
@@ -400,22 +481,7 @@ async fn attempt(
     };
     let verified = tokio::time::timeout(timeouts.verify, async {
         loop {
-            let id = random_u16();
-            let port = 20_000 + random_u16() % 40_000;
-            let p = Probe {
-                id,
-                src: SocketAddr::new(src_ip, port),
-                server: SocketAddr::new(server, 53),
-                name: wg.verify_dns_name.clone(),
-            };
-            let query = dns::build_query(id, &p.name, dns::TYPE_A);
-            let Some(pkt) = wire::build_udp(p.src, p.server, &query) else {
-                return Err("verify-config");
-            };
-            set_probe(probe, Some(p));
-            if let Some(enc) = dev.encapsulate(&pkt) {
-                let _ = sock.send(&enc).await;
-            }
+            let id = send_probe(dev, &sock, probe, wg, src_ip, server).await?;
             let wait = tokio::time::timeout(PROBE_RETRY, async {
                 loop {
                     match ev_rx.recv().await {
@@ -441,15 +507,91 @@ async fn attempt(
     }
 
     // 3. READY (solo si la generación sigue vigente).
+    live.reset();
     if !shared.report(State::ReadyVpn, "verified") {
         return Outcome::Failed("superseded");
     }
+
+    // 4. Vigilancia (ver el comentario del módulo).
+    let mut last_proof = Instant::now();
+    let mut live_probe: Option<LiveProbe> = None;
+    let mut tick = tokio::time::interval(LIVENESS_TICK);
+    tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
     loop {
-        match ev_rx.recv().await {
-            Some(WgEvent::Expired) | None => return Outcome::Failed("wg-expired"),
-            Some(_) => {}
+        tokio::select! {
+            ev = ev_rx.recv() => match ev {
+                Some(WgEvent::Expired) | None => {
+                    set_probe(probe, None);
+                    return Outcome::Failed("wg-expired");
+                }
+                // Solo se emite para la sonda vigente; un handshake
+                // completo también prueba que el servidor contesta.
+                Some(WgEvent::ProbeAnswered(_)) | Some(WgEvent::HandshakeDone) => {
+                    if live_probe.take().is_some() {
+                        set_probe(probe, None);
+                    }
+                    last_proof = Instant::now();
+                }
+            },
+            _ = tick.tick() => {
+                let now = Instant::now();
+                match live_probe {
+                    Some(lp) if now - lp.started >= timeouts.liveness_probe => {
+                        set_probe(probe, None);
+                        return Outcome::Failed("wg-no-reply");
+                    }
+                    Some(lp) if now - lp.sent >= LIVENESS_RESEND => {
+                        if let Err(c) = send_probe(dev, &sock, probe, wg, src_ip, server).await {
+                            return Outcome::Failed(c);
+                        }
+                        live_probe = Some(LiveProbe { sent: now, ..lp });
+                    }
+                    Some(_) => {}
+                    None => {
+                        let silent = live.unanswered_for().is_some_and(|d| d >= timeouts.silence);
+                        let stale = live.since_tx().is_some_and(|d| d < timeouts.liveness)
+                            && now - last_proof >= timeouts.liveness;
+                        if silent || stale {
+                            if let Err(c) = send_probe(dev, &sock, probe, wg, src_ip, server).await {
+                                return Outcome::Failed(c);
+                            }
+                            live_probe = Some(LiveProbe { started: now, sent: now });
+                        }
+                    }
+                }
+            }
         }
     }
+}
+
+/// Envía por el túnel una consulta DNS real al servidor DNS de la
+/// configuración y la deja registrada para reconocer su respuesta, que no
+/// llega a las apps. Devuelve su identificador.
+async fn send_probe(
+    dev: &WgDevice,
+    sock: &UdpSocket,
+    probe: &Mutex<Option<Probe>>,
+    wg: &WgConfig,
+    src_ip: IpAddr,
+    server: IpAddr,
+) -> Result<u16, &'static str> {
+    let id = random_u16();
+    let port = 20_000 + random_u16() % 40_000;
+    let p = Probe {
+        id,
+        src: SocketAddr::new(src_ip, port),
+        server: SocketAddr::new(server, 53),
+        name: wg.verify_dns_name.clone(),
+    };
+    let query = dns::build_query(id, &p.name, dns::TYPE_A);
+    let Some(pkt) = wire::build_udp(p.src, p.server, &query) else {
+        return Err("verify-config");
+    };
+    set_probe(probe, Some(p));
+    if let Some(enc) = dev.encapsulate(&pkt) {
+        let _ = sock.send(&enc).await;
+    }
+    Ok(id)
 }
 
 fn set_probe(probe: &Mutex<Option<Probe>>, p: Option<Probe>) {
@@ -503,6 +645,7 @@ async fn udp_rx(
     nat: Arc<Nat>,
     wg: Arc<WgConfig>,
     probe: Arc<Mutex<Option<Probe>>>,
+    live: Arc<Liveness>,
     ev: mpsc::UnboundedSender<WgEvent>,
 ) {
     let mut buf = vec![0u8; 65_535];
@@ -526,6 +669,9 @@ async fn udp_rx(
             let q: Vec<Vec<u8>> = t.get_queued_packets(|| mtu).map(to_bytes).collect();
             (r, q)
         };
+        if !matches!(result, TunnResult::Err(_)) {
+            live.received();
+        }
         match result {
             TunnResult::WriteToNetwork(p) => {
                 let _ = sock.send(&to_bytes(p)).await;
@@ -596,6 +742,7 @@ fn deliver(
 }
 
 /// TUN → WireGuard.
+#[allow(clippy::too_many_arguments)]
 async fn tun_to_wg(
     mut inbound: mpsc::Receiver<Vec<u8>>,
     shared: Arc<Shared>,
@@ -604,6 +751,7 @@ async fn tun_to_wg(
     nat: Arc<Nat>,
     wg: Arc<WgConfig>,
     vdns: VirtualDns,
+    live: Arc<Liveness>,
 ) {
     while let Some(mut pkt) = inbound.recv().await {
         let info = classify(&pkt, &vdns);
@@ -645,7 +793,9 @@ async fn tun_to_wg(
             continue;
         };
         if let Some(enc) = dev.encapsulate(&pkt) {
-            let _ = sock.send(&enc).await;
+            if sock.send(&enc).await.is_ok() {
+                live.sent();
+            }
         }
     }
 }

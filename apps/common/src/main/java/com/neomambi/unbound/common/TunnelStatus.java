@@ -130,6 +130,7 @@ public final class TunnelStatus implements Parcelable {
             case "handshake-timeout":
                 return "El servidor VPN no responde; puede que la red lo bloquee. Se reintentará.";
             case "wg-expired":
+            case "wg-no-reply":
                 return "El servidor VPN dejó de responder; puede que la red lo bloquee. Se reintentará.";
             case "bootstrap-timeout":
             case "bootstrap-failed":
