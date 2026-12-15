@@ -32,7 +32,9 @@ import com.neomambi.unbound.meshcore.MeshException;
 import com.neomambi.unbound.meshcore.MeshListener;
 import com.neomambi.unbound.meshcore.MeshNode;
 import com.neomambi.unbound.meshcore.MeshNodeApi;
+import com.neomambi.unbound.meshcore.MessageHistory;
 import com.neomambi.unbound.meshcore.NativeMeshNode;
+import com.neomambi.unbound.meshcore.NativeMessageLog;
 import com.neomambi.unbound.meshcore.crypto.RandomSource;
 import com.neomambi.unbound.meshcore.store.FileStore;
 import com.neomambi.unbound.meshcore.transport.Transport;
@@ -67,7 +69,7 @@ public final class MeshService extends Service {
     private HandlerThread thread;
     private Handler handler;
     private MeshNodeApi node;
-    private MessageLog log;
+    private MessageHistory log;
     private final List<Transport> transports = new ArrayList<>();
     private final RemoteCallbackList<IUnboundMeshListener> listeners = new RemoteCallbackList<>();
     private boolean foreground;
@@ -96,7 +98,8 @@ public final class MeshService extends Service {
         return node;
     }
 
-    MessageLog log() {
+    /** Historial (en Rust con el protocolo en Rust); lo usa LabMeshActivity. */
+    MessageHistory log() {
         return log;
     }
 
@@ -158,7 +161,11 @@ public final class MeshService extends Service {
                     ? new NativeMeshNode(cfg, store, Clock.SYSTEM, RandomSource.secure())
                     : new MeshNode(cfg, store, Clock.SYSTEM, RandomSource.secure());
             Log.i(TAG, "protocolo de malla " + (node instanceof NativeMeshNode ? "rust" : "java"));
-            log = new MessageLog(new File(getNoBackupFilesDir(), "history"));
+            // El historial va con el protocolo: en Rust si el nodo es el de
+            // Rust. Los dos leen y escriben los mismos ficheros.
+            File history = new File(getNoBackupFilesDir(), "history");
+            log = node instanceof NativeMeshNode ? new NativeMessageLog(history) : new MessageLog(history);
+            Log.i(TAG, "historial " + (log instanceof NativeMessageLog ? "rust" : "java"));
         } catch (IOException e) {
             Log.e(TAG, "no se pudo abrir el almacén de la malla");
             node = null;
@@ -208,6 +215,7 @@ public final class MeshService extends Service {
             }
             node.shutdown();
             node.close();
+            log.close();
         }
         listeners.kill();
         thread.quitSafely();

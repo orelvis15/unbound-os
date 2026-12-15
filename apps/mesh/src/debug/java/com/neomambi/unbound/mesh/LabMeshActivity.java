@@ -12,6 +12,9 @@ import com.neomambi.unbound.meshcore.MeshException;
 import com.neomambi.unbound.meshcore.MeshNodeApi;
 
 import java.nio.charset.StandardCharsets;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
 
 /**
  * Control de laboratorio (solo debug) para automatizar MESH-* sin interfaz:
@@ -97,8 +100,16 @@ public final class LabMeshActivity extends Activity {
                     Log.i(TAG, "queue " + node.queueStatsJson());
                     break;
                 case "inbox":
-                    for (MessageLog.Entry e : svc.log().entries(intent.getStringExtra("contact"))) {
-                        Log.i(TAG, "msg " + (e.outgoing ? "out " : "in ") + e.id + " " + e.state + " " + e.text);
+                    // Del JSON común: el mismo con el historial en Java o en Rust.
+                    try {
+                        JSONArray a = new JSONArray(svc.log().json(intent.getStringExtra("contact")));
+                        for (int i = 0; i < a.length(); i++) {
+                            JSONObject e = a.getJSONObject(i);
+                            Log.i(TAG, "msg " + (e.getBoolean("out") ? "out " : "in ") + e.getString("id") + " "
+                                    + e.optInt("state") + " " + e.getString("text"));
+                        }
+                    } catch (JSONException e) {
+                        Log.i(TAG, "error historial ilegible");
                     }
                     Log.i(TAG, "inbox end");
                     break;

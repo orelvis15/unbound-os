@@ -13,6 +13,7 @@
 pub mod crypto;
 pub mod envelope;
 pub mod error;
+pub mod history;
 pub mod neomambi;
 pub mod node;
 pub mod noise;

@@ -115,8 +115,16 @@ for abi in "${abis[@]}"; do
 
     # Comprobaciones: símbolos JNI exportados, alineación de 16 KB y dependencias.
     readelf="$toolchain/bin/llvm-readelf"
-    exported="$("$readelf" --dyn-syms --wide "$out" | grep -c 'Java_com_neomambi_unbound_meshcore_NativeMeshNode_' || true)"
-    [[ "$exported" -ge 24 ]] || die "$abi: solo $exported símbolos JNI exportados"
+    # Uno por cada método nativo de NativeMeshNode.java y NativeMessageLog.java:
+    # con uno de menos, Java cargaría la biblioteca y fallaría al llamarlo.
+    syms="$("$readelf" --dyn-syms --wide "$out")"
+    exported=0
+    for cls in NativeMeshNode NativeMessageLog; do
+        have="$(grep -c "Java_com_neomambi_unbound_meshcore_${cls}_" <<<"$syms" || true)"
+        want="$(grep -c ' native ' "$rust_dir/../apps/meshcore/src/main/java/com/neomambi/unbound/meshcore/$cls.java")"
+        [[ "$have" -eq "$want" ]] || die "$abi: $have símbolos de $cls exportados; $cls.java declara $want"
+        exported=$((exported + have))
+    done
     if "$readelf" --program-headers --wide "$out" | awk '$1=="LOAD" && $NF!="0x4000" {bad=1} END {exit !bad}'; then
         die "$abi: algún segmento LOAD no está alineado a 16 KB"
     fi

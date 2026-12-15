@@ -56,6 +56,15 @@ android {
             val qrGolden = rootProject.file("../rust/qr/tests/golden/zxing-matrices.txt")
             it.inputs.file(qrGolden)
             it.systemProperty("unbound.qrGolden", qrGolden.absolutePath)
+            // Historial en Rust (NativeMessageLog) frente a MessageLog: la
+            // biblioteca anfitriona que compila :meshcore (-PskipMeshNative la omite).
+            if (!providers.gradleProperty("skipMeshNative").isPresent) {
+                val meshLib = rootProject.file("../rust/target/release/" + System.mapLibraryName("unbound_mesh"))
+                it.dependsOn(":meshcore:buildMeshNative")
+                // Entrada de la tarea: si la biblioteca cambia, las pruebas se repiten.
+                it.inputs.file(meshLib).withPropertyName("meshNative").withPathSensitivity(PathSensitivity.NONE)
+                it.systemProperty("unbound.mesh.native", meshLib.absolutePath)
+            }
         }
     }
 }
@@ -70,4 +79,6 @@ dependencies {
     // Rust (QrGoldenTest). Las pantallas leen y dibujan el QR con rust/qr.
     testImplementation("com.google.zxing:core:3.5.4")
     testImplementation("junit:junit:4.13.2")
+    // org.json real para MessageLog en la JVM (android.jar solo trae stubs).
+    testImplementation("org.json:json:20250517")
 }

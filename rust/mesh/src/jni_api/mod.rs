@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Neo Mambi, LLC
-//! Frontera JNI: `com.neomambi.unbound.meshcore.NativeMeshNode` (y `NativeBench`).
+//! Frontera JNI: `com.neomambi.unbound.meshcore.NativeMeshNode`, `NativeMessageLog`
+//! (en [`history`]) y `NativeBench`.
 //!
 //! Solo se compila con la característica `jni`; el núcleo no depende de ella.
 //!
@@ -410,6 +411,8 @@ fn node(handle: i64) -> Result<Arc<MeshNode>, Fault> {
 enum Fault {
     Node(NodeError),
     Closed,
+    /// Historial cerrado (`NativeMessageLog`).
+    LogClosed,
     Jni(jni::errors::Error),
     Io(io::Error),
 }
@@ -462,6 +465,11 @@ fn raise_fault(env: &mut Env, class: &JClass, fault: Fault) -> jni::errors::Resu
             env,
             "java/lang/IllegalStateException",
             "NativeMeshNode cerrado",
+        ),
+        Fault::LogClosed => throw_new(
+            env,
+            "java/lang/IllegalStateException",
+            "NativeMessageLog cerrado",
         ),
         Fault::Io(e) => throw_new(env, "java/io/IOException", &e.to_string()),
         Fault::Node(NodeError::Mesh(m)) => {
@@ -888,3 +896,6 @@ export!(
         })
     }
 );
+
+// Historial de conversaciones (NativeMessageLog); usa `export!` de arriba.
+mod history;

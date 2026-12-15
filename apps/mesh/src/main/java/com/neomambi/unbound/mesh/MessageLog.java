@@ -5,6 +5,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import com.neomambi.unbound.meshcore.MessageHistory;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -19,8 +20,12 @@ import java.util.Map;
  * Historial local de conversaciones, un fichero JSON por contacto en el
  * almacenamiento cifrado por credenciales de la app (sin copia de seguridad).
  * Limitado a los últimos {@link #MAX_PER_CONTACT} mensajes por contacto.
+ *
+ * <p>Es el oráculo de la versión en Rust ({@code NativeMessageLog}, que usa
+ * el servicio con el protocolo en Rust): mismos ficheros y mismo
+ * comportamiento, comprobado en {@code MessageHistoryDifferentialTest}.
  */
-final class MessageLog {
+final class MessageLog implements MessageHistory {
 
     static final int MAX_PER_CONTACT = 500;
 
@@ -44,7 +49,6 @@ final class MessageLog {
     private final Map<String, List<Entry>> cache = new HashMap<>();
     /** messageId → contacto, para aplicar cambios de estado. */
     private final Map<String, String> owner = new HashMap<>();
-    private Runnable onChange;
 
     MessageLog(File dir) throws IOException {
         this.dir = dir;
@@ -65,16 +69,9 @@ final class MessageLog {
         }
     }
 
-    synchronized void setOnChange(Runnable r) {
-        onChange = r;
-    }
-
-    synchronized List<Entry> entries(String contactId) {
-        return new ArrayList<>(load(contactId));
-    }
-
     /** Historial de un contacto con el formato del fichero (IUnboundMesh.getConversationJson). */
-    synchronized String json(String contactId) {
+    @Override
+    public synchronized String json(String contactId) {
         try {
             return toJson(load(contactId)).toString();
         } catch (JSONException e) {
@@ -91,68 +88,62 @@ final class MessageLog {
         return a;
     }
 
-    void incoming(String contactId, String messageId, byte[] body, long sentAt) {
+    @Override
+    public void incoming(String contactId, String messageId, byte[] body, long sentAt) {
         add(contactId, new Entry(messageId, false, new String(body, StandardCharsets.UTF_8), sentAt, 0));
     }
 
-    void outgoing(String contactId, String messageId, byte[] body, long at) {
+    @Override
+    public void outgoing(String contactId, String messageId, byte[] body, long at) {
         synchronized (this) {
             owner.put(messageId, contactId);
         }
         add(contactId, new Entry(messageId, true, new String(body, StandardCharsets.UTF_8), at, 1));
     }
 
-    void state(String messageId, int state) {
-        Runnable r;
-        synchronized (this) {
-            String contact = owner.get(messageId);
-            if (contact == null) {
-                return;
-            }
-            List<Entry> list = load(contact);
-            for (Entry e : list) {
-                if (e.id.equals(messageId)) {
-                    e.state = state;
-                }
-            }
-            save(contact, list);
-            r = onChange;
+    @Override
+    public synchronized void state(String messageId, int state) {
+        String contact = owner.get(messageId);
+        if (contact == null) {
+            return;
         }
-        if (r != null) {
-            r.run();
+        List<Entry> list = load(contact);
+        for (Entry e : list) {
+            if (e.id.equals(messageId)) {
+                e.state = state;
+            }
+        }
+        save(contact, list);
+    }
+
+    /**
+     * Olvida también a quién pertenecían sus mensajes: si no, un cambio de
+     * estado tardío volvía a crear {@code <id>.json} vacío y el identificador
+     * del contacto revocado quedaba en el disco.
+     */
+    @Override
+    public synchronized void forget(String contactId) {
+        cache.remove(contactId);
+        owner.values().removeIf(c -> c.equals(contactId));
+        File f = file(contactId);
+        if (f != null) {
+            f.delete();
         }
     }
 
-    void forget(String contactId) {
-        synchronized (this) {
-            cache.remove(contactId);
-            File f = file(contactId);
-            if (f != null) {
-                f.delete();
+    private synchronized void add(String contactId, Entry e) {
+        List<Entry> list = load(contactId);
+        for (Entry x : list) {
+            if (x.id.equals(e.id)) {
+                return; // entregado una sola vez
             }
         }
-    }
-
-    private void add(String contactId, Entry e) {
-        Runnable r;
-        synchronized (this) {
-            List<Entry> list = load(contactId);
-            for (Entry x : list) {
-                if (x.id.equals(e.id)) {
-                    return; // entregado una sola vez
-                }
-            }
-            list.add(e);
-            while (list.size() > MAX_PER_CONTACT) {
-                Entry old = list.remove(0);
-                owner.remove(old.id);
-            }
-            save(contactId, list);
-            r = onChange;
+        list.add(e);
+        while (list.size() > MAX_PER_CONTACT) {
+            Entry old = list.remove(0);
+            owner.remove(old.id);
         }
-        if (r != null) {
-            r.run();
-        }
+        save(contactId, list);
     }
 
     /** Solo identificadores hexadecimales como nombre de fichero. */
