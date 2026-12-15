@@ -219,6 +219,16 @@ public final class TunnelService extends VpnService {
         return transports;
     }
 
+    /**
+     * Laboratorio (solo debug, NET-08): entrega un aviso del motor por el mismo
+     * camino que los reales, como si llegara tarde de la generación indicada.
+     */
+    void labEngineState(long generation, int state, String cause) {
+        if (BuildConfig.DEBUG) {
+            callbacks.onState(generation, state, cause);
+        }
+    }
+
     /** Se volvió a importar el catálogo: reconectar con la configuración nueva. */
     void configChanged() {
         handler.post(() -> controller.setMode(controller.requestedMode()));
@@ -453,7 +463,15 @@ public final class TunnelService extends VpnService {
 
         @Override
         public void onState(long generation, int state, String cause) {
-            handler.post(() -> controller.onEngineState(generation, state, cause));
+            handler.post(() -> {
+                long late = controller.lateEvents();
+                controller.onEngineState(generation, state, cause);
+                if (controller.lateEvents() != late) {
+                    // NET-08: solo la generación vigente cambia el estado.
+                    Log.i(TAG, "aviso descartado " + TunnelStatus.stateName(state) + " gen=" + generation
+                            + " vigente=" + controller.generation());
+                }
+            });
         }
     };
 

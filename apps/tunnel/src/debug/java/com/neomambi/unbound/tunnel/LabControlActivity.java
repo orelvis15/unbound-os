@@ -17,9 +17,12 @@ import java.nio.file.Files;
  * adb shell am start -n com.neomambi.unbound.tunnel/.LabControlActivity --ez import true
  * adb shell am start -n com.neomambi.unbound.tunnel/.LabControlActivity --ei mode 2
  * adb shell am start -n com.neomambi.unbound.tunnel/.LabControlActivity --ez clear true
+ * adb shell am start -n com.neomambi.unbound.tunnel/.LabControlActivity --el late_gen 3 --ei late_state 4
  * adb logcat -s UnboundLab
  * </pre>
- * Modos: 0 bloqueo, 1 Tor, 2 VPN, 3 solo malla.
+ * Modos: 0 bloqueo, 1 Tor, 2 VPN, 3 solo malla. {@code late_gen} entrega al
+ * túnel un aviso del motor de esa generación con el estado {@code late_state}
+ * (NET-08: uno de una generación anterior debe descartarse).
  */
 public final class LabControlActivity extends Activity {
 
@@ -63,10 +66,21 @@ public final class LabControlActivity extends Activity {
             }
             Log.i(TAG, "mode " + mode);
         }
+        if (getIntent().hasExtra("late_gen")) {
+            TunnelService s = TunnelService.instance();
+            long gen = getIntent().getLongExtra("late_gen", -1);
+            int state = getIntent().getIntExtra("late_state", -1);
+            if (s != null) {
+                s.labEngineState(gen, state, "");
+            }
+            Log.i(TAG, "late gen=" + gen + " state=" + state + (s == null ? " sin servicio" : ""));
+        }
         TunnelService s = TunnelService.instance();
         if (s != null) {
             TunnelStatus st = s.status();
-            Log.i(TAG, "status " + st.state + " " + st.cause + " aislamiento_por_app=" + st.perAppIsolation
+            Log.i(TAG, "status " + st.state + " " + st.cause + " gen=" + st.generation
+                    + " modo=" + st.requestedMode
+                    + " aislamiento_por_app=" + st.perAppIsolation
                     + " bytes_in=" + st.bytesIn + " bytes_out=" + st.bytesOut);
         }
         finish();
