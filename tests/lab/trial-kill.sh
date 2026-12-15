@@ -92,7 +92,7 @@ timeline "arranque: bloqueo=$(lockdown) $(a logcat -d -s UnboundTunnel | grep -o
 a shell am start -n $T/.LabControlActivity --ei mode 1 >/dev/null
 first="$(wait_ready 240)" || { timeline "Tor no llegó a READY_TOR"; bash "$here/session.sh" stop "$serial" || true; exit 1; }
 timeline "READY_TOR pid=$first"
-a shell am start -n $M/.MeshActivity >/dev/null
+a shell am start -n $M/.ui.MeshUiActivity >/dev/null
 sleep 5
 mesh_pid="$(pid_of $M)"
 mesh_fg="$(a shell dumpsys activity services $M | grep -c 'isForeground=true' || true)"

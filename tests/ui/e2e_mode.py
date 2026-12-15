@@ -1,22 +1,24 @@
 #!/usr/bin/env python3
 """E2E de APP-6 (cambio de modo con confirmación) en el emulador.
 
-Compara la pantalla en Rust (B) con la referencia en Compose + Material 3 (A)
-y con la pantalla Java actual (A'), contra el servicio de túnel real, y
-comprueba la regla de §25: el modo solo cambia tras confirmarlo, con
-exactamente un `setMode` por confirmación (lo cuenta el registro de auditoría
-del túnel, `UnboundControl`).
+Compara la pantalla en Rust (B, la app de Ajustes) con la referencia en
+Compose + Material 3 (A), contra el servicio de túnel real, y comprueba la
+regla de §25: el modo solo cambia tras confirmarlo, con exactamente un
+`setMode` por confirmación (lo cuenta el registro de auditoría del túnel,
+`UnboundControl`). La pantalla Java a la que sustituyó B (A') se retiró el
+2026-12-15, tras pasar estas comprobaciones; los textos que aquí se exigen son
+los suyos (rust/apps/settings/tests/golden/java-strings.xml).
 
 1. Pantalla: opciones de modo, clave del equipo y botón de ajustes VPN con la
-   misma semántica y geometría que A, y los mismos textos que A'.
+   misma semántica y geometría que A, y los textos de la app Java.
 2. Diálogo: ventana propia, panel anunciado, título, texto y botones con la
-   semántica y la geometría de `AlertDialog` de Material 3; textos de A'.
+   semántica y la geometría de `AlertDialog` de Material 3; textos de la app
+   Java.
 3. Cerrar sin cambiar nada: «Cancelar», atrás y un toque fuera del diálogo.
    Ningún `setMode`.
-4. El diálogo sobrevive a la rotación y a la muerte del proceso (A y B; A'
-   usa un AlertDialog sin estado guardado y no se compara aquí).
+4. El diálogo sobrevive a la rotación y a la muerte del proceso.
 5. Confirmar sin consentimiento VPN: un `setMode` (NEEDS_CONSENT) y se abre la
-   petición de consentimiento del sistema, en las tres variantes.
+   petición de consentimiento del sistema, en las dos variantes.
 6. Confirmar con consentimiento: un `setMode` (OK) y la opción marcada pasa
    al modo nuevo cuando lo informa el servicio. Dos toques seguidos sobre
    «Cambiar»: sigue siendo un solo `setMode`.
@@ -27,8 +29,8 @@ del túnel, `UnboundControl`).
    con el diálogo abierto, A frente a B.
 
 Uso: python3 tests/ui/e2e_mode.py --serial emulator-5570
-Requiere instalados el túnel, A (status-compose), A' (apps/settings), B
-(apps/ui-settings), el driver y el lector de pruebas.
+Requiere instalados el túnel, A (status-compose), B (apps/ui-settings), el
+driver y el lector de pruebas.
 """
 
 from __future__ import annotations
@@ -49,7 +51,6 @@ TUNNEL = "com.neomambi.unbound.tunnel"
 UNVERIFIED = "Sin verificar"
 MODES = {"mode-tor": 1, "mode-vpn": 2, "mode-local": 3, "mode-block": 0}
 TAG_OF = {v: k for k, v in MODES.items()}
-JAVA_MODE_IDS = {"mode-tor": "mode_tor", "mode-vpn": "mode_vpn", "mode-local": "mode_local", "mode-block": "mode_block"}
 CONFIRM_MSG = ("El tráfico quedará bloqueado mientras se conecta y verifica el nuevo modo. "
                "Nunca se cambia de modo sin tu confirmación.")
 NOT_CONFIGURED = "Modo guardado, pero sin configuración VPN: el tráfico sigue bloqueado."
@@ -82,7 +83,7 @@ def poll(fn, timeout: float, step: float = 0.3):
 
 
 class Screen:
-    """Una variante en pantalla: A (compose), B (rust) o A' (java)."""
+    """Una variante en pantalla: A (compose) o B (rust)."""
 
     def __init__(self, dev: Device, name: str):
         self.dev, self.name = dev, name
@@ -98,18 +99,10 @@ class Screen:
 
     def checked(self) -> str | None:
         """Etiqueta (mode-*) de la opción marcada."""
-        if self.name == "java":
-            by = {n.get("res"): n for n in self.nodes()}
-            return next((t for t, rid in JAVA_MODE_IDS.items()
-                         if by.get(f"{self.v.package}:id/{rid}", {}).get("checked")), None)
         s = self.sem()
         return next((t for t in MODES if s.get(t, {}).get("checked")), None)
 
     def verified(self) -> bool:
-        if self.name == "java":
-            by = {n.get("res"): n for n in self.nodes()}
-            st = by.get(f"{self.v.package}:id/status_label", {}).get("text")
-            return bool(st) and st != UNVERIFIED and self.checked() is not None
         s = self.sem()
         return s.get("state", {}).get("text") not in (None, UNVERIFIED) and "modes" in s
 
@@ -117,27 +110,19 @@ class Screen:
         """La ventana activa es el diálogo (es modal: la de la actividad deja
         de ser interactiva y no se lista)."""
         res = {n.get("res") for n in self.nodes()}
-        return ("android:id/button1" in res) if self.name == "java" else ("confirm" in res)
+        return "confirm" in res
 
     def dialog(self) -> dict[str, str | None]:
         """Título, texto y botones del diálogo, como los lee una persona."""
-        nodes = self.nodes()
-        if self.name == "java":
-            by = {n.get("res"): n for n in nodes}
-            g = lambda rid: (by.get(f"android:id/{rid}") or {}).get("text")  # noqa: E731
-            return {"dialog-title": g("alertTitle"), "dialog-text": g("message"),
-                    "confirm": g("button1"), "dismiss": g("button2")}
-        s = tagged(nodes, self.dev.density())
+        s = tagged(self.nodes(), self.dev.density())
         return {t: s.get(t, {}).get("text") for t in DIALOG_TAGS}
 
     def center(self, tag: str) -> tuple[int, int]:
         """Centro del nodo cuando deja de moverse: tras un cambio de estado la
         pantalla puede recolocarse (aparece o desaparece un aviso) y un toque
         con las coordenadas viejas caería en otra opción."""
-        res = tag if self.name != "java" else f"{self.v.package}:id/{JAVA_MODE_IDS.get(tag, tag)}"
-
         def bounds():
-            return next((n["bounds"] for n in self.nodes() if n.get("res") == res), None)
+            return next((n["bounds"] for n in self.nodes() if n.get("res") == tag), None)
 
         prev = bounds()
         for _ in range(8):
@@ -151,9 +136,8 @@ class Screen:
 
     def button(self, which: str) -> tuple[int, int]:
         """Centro de «Cambiar» (confirm) o «Cancelar» (dismiss)."""
-        res = which if self.name != "java" else {"confirm": "android:id/button1", "dismiss": "android:id/button2"}[which]
         for n in self.nodes():
-            if n.get("res") == res:
+            if n.get("res") == which:
                 l, t, r, b = n["bounds"]
                 return (l + r) // 2, (t + b) // 2
         raise KeyError(f"{self.name}: no está {which}")
@@ -185,7 +169,7 @@ class Screen:
         self.dev.tap(x, y)
         if not poll(self.dialog_open, 5):
             return False
-        return self.dialog()["dialog-title"] == f"¿Cambiar a {J_name(tag)}?"
+        return self.dialog()["dialog-title"] == f"¿Cambiar a {mode_name(tag)}?"
 
     def press(self, which: str) -> bool:
         x, y = self.button(which)
@@ -227,7 +211,7 @@ def toasts(evs: list[dict], package: str) -> list[str]:
 
 def toast_is(got: list[str], want: str) -> bool:
     """Un aviso con ese texto. Desde Android 12 el sistema dibuja el aviso y,
-    si la app tiene icono propio (A'), añade su nombre al evento: «texto, App»."""
+    si la app tiene icono propio (B), añade su nombre al evento: «texto, App»."""
     return len(got) == 1 and (got[0] == want or got[0].startswith(want + ", "))
 
 
@@ -277,8 +261,7 @@ def main() -> int:
             print(f"falta {v.package}")
             return 2
     dev.sh(f"pm enable {TUNNEL}", check=False)
-    java_pkg = VARIANTS["status"]["java"].package
-    # Las tres variantes abren el asistente la primera vez: se marca como hecho.
+    # Las dos variantes abren el asistente la primera vez: se marca como hecho.
     for _v in VARIANTS["status"].values():
         dev.set_setup_done(_v.package, True)
     consent_before = dev.sh(f"appops get {TUNNEL} ACTIVATE_VPN", check=False).split(":")[-1].split(";")[0].strip()
@@ -288,17 +271,17 @@ def main() -> int:
     if not deny_consent(dev):
         print("no se pudo cerrar la petición de consentimiento VPN")
         return 2
-    A, B, J = Screen(dev, "compose"), Screen(dev, "rust"), Screen(dev, "java")
-    uids = {s.name: uid_of(dev, s.v.package) for s in (A, B, J)}
+    A, B = Screen(dev, "compose"), Screen(dev, "rust")
+    uids = {s.name: uid_of(dev, s.v.package) for s in (A, B)}
 
     print("== 1. pantalla")
-    for s in (J, A, B):
+    for s in (A, B):
         c.check(f"{s.name}: estado verificado y opciones de modo", s.open(fresh=True))
-    J.open()
-    start_tag = J.checked()
+    A.open()
+    start_tag = A.checked()
     B.open()
     b_tag = B.checked()
-    c.check("B marca el modo que marca A'", b_tag == start_tag, f"A'={start_tag} B={b_tag}")
+    c.check("B marca el modo que marca A", b_tag == start_tag, f"A={start_tag} B={b_tag}")
     A.open()
     a_sem = {k: v for k, v in A.sem().items() if k in SCREEN_TAGS}
     B.open()
@@ -319,24 +302,19 @@ def main() -> int:
     c.check("final de la pantalla: semántica igual a Compose", "device-key" in a_end and not behaviour,
             "; ".join(behaviour) or str(sorted(a_end)))
     c.check("final de la pantalla: geometría igual a Compose (±2 dp)", not geometry, "; ".join(geometry))
-    J.open()
-    to_end(dev)
-    j_key = next((n.get("text") for n in J.nodes() if n.get("res") == f"{java_pkg}:id/device_key"), None)
-    jby = {n.get("res"): n for n in J.nodes()} if J.open(fresh=True) else {}
-    c.check("clave del equipo igual a A'", b_end.get("device-key", {}).get("text") == j_key,
-            f"A'={j_key!r} B={b_end.get('device-key', {}).get('text')!r}")
-    j_texts = {t: (jby.get(f"{java_pkg}:id/{rid}") or {}).get("text") for t, rid in JAVA_MODE_IDS.items()}
-    c.check("textos de las opciones iguales a A'", all(b_sem.get(t, {}).get("text") == j_texts[t] for t in MODES),
-            f"A'={j_texts}")
-    j_vpn = f"{java_pkg}:id/open_vpn_settings" in jby and jby[f"{java_pkg}:id/open_vpn_settings"].get("visible")
-    c.check("botón «Abrir ajustes de VPN» con la misma visibilidad que A'", bool(j_vpn) == ("open-vpn" in b_sem),
-            f"A'={bool(j_vpn)} B={'open-vpn' in b_sem}")
+    a_key, b_key = a_end.get("device-key", {}).get("text"), b_end.get("device-key", {}).get("text")
+    c.check("clave del equipo igual a A", b_key == a_key, f"A={a_key!r} B={b_key!r}")
+    c.check("textos de las opciones: los de la app Java",
+            all(b_sem.get(t, {}).get("text") == mode_name(t) for t in MODES),
+            str({t: b_sem.get(t, {}).get("text") for t in MODES}))
+    c.check("botón «Abrir ajustes de VPN» con la misma visibilidad que A", ("open-vpn" in a_sem) == ("open-vpn" in b_sem),
+            f"A={'open-vpn' in a_sem} B={'open-vpn' in b_sem}")
     report["screen"] = {"compose": a_sem, "rust": b_sem}
 
     print("== 2. diálogo")
     target = other(start_tag or "mode-block")
     dialogs, panes, windows, announced = {}, {}, {}, {}
-    for s in (A, B, J):
+    for s in (A, B):
         s.open()
         # Durante la captura solo se toca: otra orden del driver la cortaría.
         x, y = s.center(target)
@@ -352,15 +330,13 @@ def main() -> int:
         c.check(f"{s.name}: en su propia ventana, más pequeña que la pantalla",
                 len(w) == 1 and w[0]["focused"] and w[0]["bounds"] != [0, 0, sw, sh], str(w))
         announced[s.name] = [e["text"] for e in evs if e["type"] == WINDOW_EVENT and e.get("pkg") == s.v.package]
-        if s is not J:
-            report.setdefault("dialog_sem", {})[s.name] = {k: v for k, v in tagged(nodes, dev.density()).items()
-                                                           if k in DIALOG_TAGS}
+        report.setdefault("dialog_sem", {})[s.name] = {k: v for k, v in tagged(nodes, dev.density()).items()
+                                                       if k in DIALOG_TAGS}
         s.press("dismiss")
-    want = {"dialog-title": f"¿Cambiar a {J_name(target)}?", "dialog-text": CONFIRM_MSG,
+    want = {"dialog-title": f"¿Cambiar a {mode_name(target)}?", "dialog-text": CONFIRM_MSG,
             "confirm": "Cambiar", "dismiss": "Cancelar"}
-    c.check("B: textos del diálogo", dialogs["rust"] == want, json.dumps(dialogs["rust"], ensure_ascii=False))
-    c.check("B: mismos textos que A'", {k: (v or "").lower() for k, v in dialogs["rust"].items()}
-            == {k: (v or "").lower() for k, v in dialogs["java"].items()}, json.dumps(dialogs["java"], ensure_ascii=False))
+    c.check("B: textos del diálogo (los de la app Java)", dialogs["rust"] == want,
+            json.dumps(dialogs["rust"], ensure_ascii=False))
     behaviour, geometry = compare(report["dialog_sem"]["compose"], report["dialog_sem"]["rust"])
     c.check("diálogo: semántica igual a Compose", not behaviour, "; ".join(behaviour))
     c.check("diálogo: geometría igual a Compose (±2 dp)", not geometry, "; ".join(geometry))
@@ -380,7 +356,7 @@ def main() -> int:
     report["dialog"] = {"texts": dialogs, "panes": panes, "windows": windows, "announced": announced}
 
     print("== 3. cerrar sin cambiar nada")
-    for s in (A, B, J):
+    for s in (A, B):
         s.open()
         dev.adb("logcat", "-c")
         before = s.checked()
@@ -420,7 +396,7 @@ def main() -> int:
             s.press("dismiss")
 
     print("== 5. confirmar sin consentimiento VPN")
-    for s in (A, B, J):
+    for s in (A, B):
         s.open()
         dev.adb("logcat", "-c")
         s.pick(target)
@@ -434,7 +410,7 @@ def main() -> int:
     print("== 6. confirmar con consentimiento")
     dev.sh(f"appops set {TUNNEL} ACTIVATE_VPN allow")
     current = start_tag or "mode-block"
-    for s in (B, A, J):
+    for s in (B, A):
         s.open()
         nxt = other(current, "mode-local")
         dev.adb("logcat", "-c")
@@ -460,7 +436,7 @@ def main() -> int:
         current = s.checked() or back
 
     print("== 7. VPN sin configuración")
-    for s in (B, A, J):
+    for s in (B, A):
         s.open()
         dev.adb("logcat", "-c")
         s.pick("mode-vpn")
@@ -479,9 +455,9 @@ def main() -> int:
         c.check(f"{s.name}: vuelve a {current}", bool(poll(lambda: s.checked() == current, 15)), str(s.checked()))
 
     print("== 8. clave del equipo")
-    for s in (B, A, J):
+    for s in (B, A):
         s.open()
-        key_tag = "device-key" if s is not J else f"{java_pkg}:id/device_key"
+        key_tag = "device-key"
 
         def key_node() -> dict | None:
             n = next((n for n in s.nodes() if n.get("res") == key_tag), None)
@@ -521,11 +497,11 @@ def main() -> int:
     report["perf"] = perf
 
     # Deja el túnel como estaba.
-    J.open()
-    if start_tag and J.checked() != start_tag:
-        J.pick(start_tag)
-        J.press("confirm")
-        poll(lambda: J.checked() == start_tag, 15)
+    B.open()
+    if start_tag and B.checked() != start_tag:
+        B.pick(start_tag)
+        B.press("confirm")
+        poll(lambda: B.checked() == start_tag, 15)
     dev.sh(f"appops set {TUNNEL} ACTIVATE_VPN {consent_before or 'default'}", check=False)
 
     failed = [r for r in c.results if not r["ok"]]
@@ -537,7 +513,8 @@ def main() -> int:
     return 1 if failed else 0
 
 
-def J_name(tag: str) -> str:  # noqa: N802
+def mode_name(tag: str) -> str:
+    """Nombre de cada modo en la app Java (mode_tor… en java-strings.xml)."""
     return {"mode-tor": "Tor (recomendado)", "mode-vpn": "VPN rápida (WireGuard)", "mode-local": "Solo malla",
             "mode-block": "Bloquear todo"}[tag]
 

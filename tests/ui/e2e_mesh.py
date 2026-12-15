@@ -2,16 +2,18 @@
 """E2E de APP-7 (pantallas de la malla) en el emulador.
 
 Compara las pantallas de la malla en Rust (B, `rust/apps/mesh` dentro de
-`apps/mesh`) con la referencia en Compose + Material 3 (A) y con las
-pantallas Java actuales (A'), contra el servicio de malla real y un segundo
-nodo de malla en el anfitrión (`rust/mesh/examples/lab_peer.rs`), unidos por
-el simulador de enlaces del laboratorio (`tests/lab/mesh_linksim.py`).
+`apps/mesh`) con la referencia en Compose + Material 3 (A), contra el servicio
+de malla real y un segundo nodo de malla en el anfitrión
+(`rust/mesh/examples/lab_peer.rs`), unidos por el simulador de enlaces del
+laboratorio (`tests/lab/mesh_linksim.py`). Las pantallas Java a las que
+sustituyó B (A') se retiraron el 2026-12-15, tras pasar estas comprobaciones;
+los avisos que se exigen son los suyos
+(rust/apps/mesh/tests/golden/java-strings.xml).
 
 Cada variante empieza con la malla recién instalada (identidad nueva) y un
 nodo vecino nuevo, y recorre lo mismo:
 
-1. Pantalla principal: los mismos textos que A' y la misma semántica y
-   geometría que A.
+1. Pantalla principal: los mismos textos, semántica y geometría que A.
 2. Mi tarjeta: «Copiar tarjeta» y «Pegar tarjeta» rellena el campo con la
    propia tarjeta; añadirla avisa «Es tu propia tarjeta». El QR en pantalla
    se lee (ZXing en el anfitrión) y es exactamente la tarjeta.
@@ -25,8 +27,8 @@ nodo vecino nuevo, y recorre lo mismo:
    lo muestra.
 6. Revocar con pulsación larga y volver a añadir leyendo el QR de una imagen
    con el selector del sistema; una imagen sin QR avisa.
-7. Solo A y B: el borrador y los diálogos sobreviven a la rotación (A' pierde
-   los diálogos, ver docs/RUST-NATIVO.md).
+7. El borrador y los diálogos sobreviven a la rotación (las pantallas Java
+   perdían los diálogos, ver docs/RUST-NATIVO.md).
 8. Medidas (informativas): arranque en frío, memoria y fotogramas al abrir y
    cerrar el QR cinco veces.
 
@@ -85,12 +87,6 @@ TTL_NAMES = ["1 hora", "6 horas", "24 horas"]
 TIME_ANY = re.compile(r"\d{1,2}:\d{2}(?:\u202f?\s?[AaPp]\.?\s?[Mm]\.?)?")
 TIME = re.compile(r"^\d{1,2}:\d{2}(?: ?\s?[AaPp]\.?\s?[Mm]\.?)? · ")
 
-JAVA_IDS = {
-    "status": "status", "fingerprint": "fingerprint", "show-qr": "show_qr", "copy-card": "copy_card",
-    "add-image": "add_image", "add-text": "add_text", "relay": "relay", "relay-text": "relay_text",
-    "discovery": "discovery", "queue": "queue", "purge": "purge", "input": "input", "send": "send",
-    "ttl": "ttl", "messages": "messages",
-}
 HOME_TAGS = ("warning", "my-card", "fingerprint", "show-qr", "copy-card", "add-title", "add-image", "add-text",
              "contacts-title", "no-contacts")
 
@@ -180,32 +176,27 @@ class Sim:
 
 
 class Screen:
-    """Una variante en pantalla: A (compose), A' (java) o B (rust)."""
+    """Una variante en pantalla: A (compose) o B (rust)."""
 
     def __init__(self, dev: Device, name: str):
         self.dev, self.name = dev, name
         self.v: Variant = VARIANTS["mesh"][name]
         self.ui_pkg = self.v.package
 
-    def res(self, tag: str) -> str:
-        return f"{MESH}:id/{JAVA_IDS[tag]}" if self.name == "java" else tag
-
     def nodes(self) -> list[dict]:
         return self.dev.dump()
 
     def node(self, tag: str, nodes: list[dict] | None = None) -> dict | None:
-        res = self.res(tag)
-        return next((n for n in (nodes or self.nodes()) if n.get("res") == res and n.get("visible", True)), None)
+        return next((n for n in (nodes or self.nodes()) if n.get("res") == tag and n.get("visible", True)), None)
 
     def text(self, tag: str, nodes: list[dict] | None = None) -> str | None:
         """Lo que lee una persona: en Compose el texto de un botón está en un
         nodo hijo fusionado, así que se toma el texto combinado."""
         nodes = nodes or self.nodes()
-        res = self.res(tag)
-        i = next((i for i, n in enumerate(nodes) if n.get("res") == res and n.get("visible", True)), None)
+        i = next((i for i, n in enumerate(nodes) if n.get("res") == tag and n.get("visible", True)), None)
         if i is None:
             return None
-        return (nodes[i].get("text") if self.name == "java" else merged_text(nodes, i)) or ""
+        return merged_text(nodes, i) or ""
 
     def field_text(self) -> str | None:
         """Texto escrito en el campo visible ("" si solo se ve la pista)."""
@@ -263,24 +254,17 @@ class Screen:
 
     def dialog_open(self) -> bool:
         res = {n.get("res") for n in self.nodes()}
-        return ("android:id/button1" in res or "android:id/button2" in res) if self.name == "java" \
-            else ("confirm" in res or "dismiss" in res)
+        return "confirm" in res or "dismiss" in res
 
     def dialog(self) -> dict[str, str | None]:
         nodes = self.nodes()
-        if self.name == "java":
-            by = {n.get("res"): n for n in nodes}
-            g = lambda rid: (by.get(f"android:id/{rid}") or {}).get("text")  # noqa: E731
-            return {"title": g("alertTitle"), "text": g("message"), "confirm": g("button1"), "dismiss": g("button2")}
         g = lambda t: self.text(t, nodes)  # noqa: E731
         return {"title": g("dialog-title"), "text": g("dialog-text"), "confirm": g("confirm"), "dismiss": g("dismiss")}
 
     def where(self, which: str) -> tuple[int, int] | None:
         """Centro de un botón del diálogo (confirm, dismiss) o de un nodo etiquetado."""
         if which in ("confirm", "dismiss"):
-            res = {"confirm": "android:id/button1", "dismiss": "android:id/button2"}[which] \
-                if self.name == "java" else which
-            n = next((n for n in self.nodes() if n.get("res") == res), None)
+            n = next((n for n in self.nodes() if n.get("res") == which), None)
         else:
             n = self.stable(lambda ns: self.node(which, ns))
         if n is None:
@@ -289,8 +273,7 @@ class Screen:
         return (l + r) // 2, (t + b) // 2
 
     def press(self, which: str) -> bool:
-        res = {"confirm": "android:id/button1", "dismiss": "android:id/button2"}[which] if self.name == "java" else which
-        n = next((n for n in self.nodes() if n.get("res") == res), None)
+        n = next((n for n in self.nodes() if n.get("res") == which), None)
         if n is None:
             return False
         self.tap_node(n)
@@ -362,7 +345,7 @@ APP_LABEL = "Mensajes locales"
 
 def plain(got: list[str]) -> list[str]:
     """Desde Android 12 el sistema añade al aviso el nombre de una app con
-    icono propio («texto, App»): A no tiene icono y A' y B sí."""
+    icono propio («texto, App»): A no tiene icono y B sí."""
     return [t[: -len(", " + APP_LABEL)] if t.endswith(", " + APP_LABEL) else t for t in got]
 
 
@@ -387,10 +370,8 @@ def decode_screen(dev: Device, path: Path, box: list[int] | None = None) -> str 
 
 
 def qr_box(s: "Screen") -> list[int] | None:
-    """Recuadro del QR en el diálogo: «qr» en A y B; en A' la única imagen."""
-    nodes = s.nodes()
-    n = s.node("qr", nodes) if s.name != "java" else next(
-        (m for m in nodes if m.get("class") == "android.widget.ImageView"), None)
+    """Recuadro del QR en el diálogo («qr»)."""
+    n = s.node("qr")
     return n.get("bounds") if n else None
 
 
@@ -449,7 +430,7 @@ def run_variant(dev: Device, sim: Sim, s: Screen, c: Checks, other_card: str) ->
         c.check(f"{name}: abre con la huella", s.open())
         rec["first_fingerprint_s"] = round(time.time() - start, 2)
         rec["home_texts"] = home_texts(s)
-        rec["sem_home"] = tagged(s.nodes(), dev.density()) if name != "java" else {}
+        rec["sem_home"] = tagged(s.nodes(), dev.density())
         rec["fingerprint"] = s.text("fingerprint")
 
         # 2. Mi tarjeta ------------------------------------------------------------
@@ -491,7 +472,7 @@ def run_variant(dev: Device, sim: Sim, s: Screen, c: Checks, other_card: str) ->
         row = poll(lambda: s.contact(), 10)
         rec["contact_row"] = (row or {}).get("text")
         c.check(f"{name}: fila del vecino", row is not None)
-        if row is not None and name != "java":
+        if row is not None:
             rec["contact_sem"] = {k: tagged(s.nodes(), dev.density()).get(f"contact-{PEER_NICK}", {}).get(k)
                                   for k in ("actionClick", "actionLongClick", "longClickLabel", "role")}
 
@@ -500,16 +481,12 @@ def run_variant(dev: Device, sim: Sim, s: Screen, c: Checks, other_card: str) ->
         row = s.stable(lambda ns: s.contact(ns))
         if row is not None:
             s.tap_node(row)
-        chat_mark = "input" if name == "java" else "nick"
-        opened = poll(lambda: s.node(chat_mark) is not None and s.field() is not None, 8)
+        opened = poll(lambda: s.node("nick") is not None and s.field() is not None, 8)
         c.check(f"{name}: abre la conversación", opened is not None)
         nodes = s.nodes()
         rec["chat_title"] = any(n.get("text") == PEER_NICK and n.get("visible", True) for n in nodes)
-        if name == "java":
-            rec["ttl_default"] = next((n.get("text") for n in nodes if n.get("text") in TTL_NAMES), None)
-        else:
-            rec["ttl_default"] = s.text("ttl")
-        # Opciones de caducidad: desplegable en A', diálogo de opción única en A y B.
+        rec["ttl_default"] = s.text("ttl")
+        # Opciones de caducidad: diálogo de opción única.
         s.tap("ttl")
         time.sleep(1.0)
         opts = [n.get("text") for n in s.nodes() if n.get("text") in TTL_NAMES and n.get("visible", True)]
@@ -518,8 +495,7 @@ def run_variant(dev: Device, sim: Sim, s: Screen, c: Checks, other_card: str) ->
         if hit is not None:
             s.tap_node(hit)
         time.sleep(0.8)
-        rec["ttl_chosen"] = s.text("ttl") if name != "java" else next(
-            (n.get("text") for n in s.nodes() if n.get("text") in TTL_NAMES), None)
+        rec["ttl_chosen"] = s.text("ttl")
 
         msg = f"hola desde {name} ñandú"
         f = s.field()
@@ -551,21 +527,20 @@ def run_variant(dev: Device, sim: Sim, s: Screen, c: Checks, other_card: str) ->
                 s.type_into(f, "")
         c.check(f"{name}: demasiado largo avisa", toast_is(rec.get("too_long") or [], TOO_LONG), str(rec.get("too_long")))
 
-        # 7. Rotación (A y B) ---------------------------------------------------------
-        if name != "java":
+        # 7. Rotación ------------------------------------------------------------------
+        f = s.field()
+        if f is not None and s.type_into(f, "borrador"):
+            s.hide_keyboard()
+            dev.rotate(1)
+            time.sleep(2.5)
+            rec["draft_rotated"] = s.field_text()
+            dev.rotate(0)
+            time.sleep(2.5)
             f = s.field()
-            if f is not None and s.type_into(f, "borrador"):
-                s.hide_keyboard()
-                dev.rotate(1)
-                time.sleep(2.5)
-                rec["draft_rotated"] = s.field_text()
-                dev.rotate(0)
-                time.sleep(2.5)
-                f = s.field()
-                if f is not None:
-                    s.type_into(f, "")
-            c.check(f"{name}: el borrador sobrevive a la rotación", rec.get("draft_rotated") == "borrador",
-                    str(rec.get("draft_rotated")))
+            if f is not None:
+                s.type_into(f, "")
+        c.check(f"{name}: el borrador sobrevive a la rotación", rec.get("draft_rotated") == "borrador",
+                str(rec.get("draft_rotated")))
 
         s.hide_keyboard()
         s.back()
@@ -644,22 +619,21 @@ def run_variant(dev: Device, sim: Sim, s: Screen, c: Checks, other_card: str) ->
         c.check(f"{name}: la foto girada en JPEG se lee (ya era contacto)",
                 toast_is(rec.get("photo_toast") or [], KNOWN), str(rec.get("photo_toast")))
 
-        # 7b. Diálogo tras la rotación (A y B) -------------------------------------------------
-        if name != "java":
-            s.to_top()
-            s.tap("add-text")
-            poll(s.dialog_open, 5)
-            f = poll(lambda: s.field(), 5)
-            if f is not None and s.type_into(f, "neomambi://contact?p=1"):
-                s.hide_keyboard()
-                dev.rotate(1)
-                time.sleep(2.5)
-                rec["paste_rotated"] = s.field_text() if s.dialog_open() else None
-                dev.rotate(0)
-                time.sleep(2.5)
-                s.press("dismiss")
-            c.check(f"{name}: el diálogo de pegar sobrevive a la rotación",
-                    rec.get("paste_rotated") == "neomambi://contact?p=1", str(rec.get("paste_rotated")))
+        # 7b. Diálogo tras la rotación ---------------------------------------------------------
+        s.to_top()
+        s.tap("add-text")
+        poll(s.dialog_open, 5)
+        f = poll(lambda: s.field(), 5)
+        if f is not None and s.type_into(f, "neomambi://contact?p=1"):
+            s.hide_keyboard()
+            dev.rotate(1)
+            time.sleep(2.5)
+            rec["paste_rotated"] = s.field_text() if s.dialog_open() else None
+            dev.rotate(0)
+            time.sleep(2.5)
+            s.press("dismiss")
+        c.check(f"{name}: el diálogo de pegar sobrevive a la rotación",
+                rec.get("paste_rotated") == "neomambi://contact?p=1", str(rec.get("paste_rotated")))
 
         # 8. Medidas ----------------------------------------------------------------------------
         for pkg in {s.ui_pkg, MESH}:
@@ -694,7 +668,7 @@ def strip_time(t: str | None) -> str | None:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--serial", default="emulator-5570")
-    ap.add_argument("--variants", default="compose,java,rust")
+    ap.add_argument("--variants", default="compose,rust")
     a = ap.parse_args()
     dev = Device(a.serial)
     c = Checks()
@@ -702,7 +676,7 @@ def main() -> int:
     if not PEER_BIN.exists():
         print("falta lab_peer: cd rust && cargo build -p unbound-mesh --example lab_peer")
         return 2
-    for v in ("compose", "java"):
+    for v in ("compose", "rust"):
         dev.install(VARIANTS["mesh"][v].apk)
     blank = OUT / NO_QR_FILE
     subprocess.run([sys.executable, "-c", (
@@ -740,8 +714,7 @@ def main() -> int:
         for other_name in (n for n in names if n != "rust"):
             O = records[other_name]
             texts_b = [strip_time(t) for t in B.get("home_texts", [])]
-            # A' lleva el nombre de la app en su barra de acción; A y B, sin barra.
-            texts_o = [strip_time(t) for t in O.get("home_texts", []) if t != APP_LABEL]
+            texts_o = [strip_time(t) for t in O.get("home_texts", [])]
             c.check(f"rust = {other_name}: textos de la pantalla principal", texts_b == texts_o,
                     f"solo rust {[t for t in texts_b if t not in texts_o]} · solo {other_name} {[t for t in texts_o if t not in texts_b]}")
             for k in same_everywhere:

@@ -58,20 +58,13 @@ VARIANTS = {
             REPO / "tests/reference/status-compose/build/outputs/apk/release/status-compose-release.apk",
             "UnboundRef",
         ),
-        # A': la pantalla de estado actual (Java, apps/settings): oráculo de
-        # comportamiento de APP-1.
-        "java": Variant(
-            "java",
-            "com.neomambi.unbound.settings",
-            "com.neomambi.unbound.settings/.MainActivity",
-            REPO / "apps/settings/build/outputs/apk/release/settings-release.apk",
-            "UnboundSettings",
-        ),
-        # B: rust/apps/settings sobre unbound-ui.
+        # B: rust/apps/settings sobre unbound-ui: la app de Ajustes (UnboundSettings).
+        # La app Java a la que sustituyó (A') se retiró el 2026-12-15; sus textos
+        # quedan en rust/apps/settings/tests/golden/java-strings.xml.
         "rust": Variant(
             "rust",
-            "com.neomambi.unbound.settingsui",
-            "com.neomambi.unbound.settingsui/com.neomambi.unbound.settings.ui.StatusActivity",
+            "com.neomambi.unbound.settings",
+            "com.neomambi.unbound.settings/com.neomambi.unbound.settings.ui.StatusActivity",
             REPO / "apps/ui-settings/build/outputs/apk/release/ui-settings-release.apk",
             "UnboundStatus",
         ),
@@ -158,15 +151,9 @@ VARIANTS = {
             REPO / "tests/reference/mesh-compose/build/outputs/apk/release/mesh-compose-release.apk",
             "UnboundRef",
         ),
-        # A': las pantallas Java de apps/mesh (debug: adaptador de laboratorio).
-        "java": Variant(
-            "java",
-            "com.neomambi.unbound.mesh",
-            "com.neomambi.unbound.mesh/.MeshActivity",
-            REPO / "apps/mesh/build/outputs/apk/debug/mesh-debug.apk",
-            "UnboundMesh",
-        ),
         # B: rust/apps/mesh en la misma app y el mismo proceso que el servicio.
+        # Las pantallas Java (A') se retiraron el 2026-12-15; sus textos quedan
+        # en rust/apps/mesh/tests/golden/java-strings.xml.
         "rust": Variant(
             "rust",
             "com.neomambi.unbound.mesh",

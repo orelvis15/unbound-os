@@ -21,7 +21,7 @@ serial="emulator-$port"
 export PATH="$ANDROID_HOME/platform-tools:$PATH"
 tunnel_apk="${TUNNEL_APK:-$root/apps/tunnel/build/outputs/apk/debug/tunnel-debug.apk}"
 T=com.neomambi.unbound.tunnel
-S=com.neomambi.unbound.settingsui
+S=com.neomambi.unbound.settings
 a() { adb -s "$serial" "$@"; }
 dir="$here/out/sessions/$serial"
 now() { python3 -I -c 'import time; print(f"{time.time():.3f}")'; }

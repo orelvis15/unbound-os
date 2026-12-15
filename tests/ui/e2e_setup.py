@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """APP-8: asistente de primera ejecución y malla local de Ajustes, en las
-tres variantes, contra el túnel y el servicio de malla de verdad.
+dos variantes, contra el túnel y el servicio de malla de verdad.
 
 - A: tests/reference/status-compose (Compose + Material 3).
-- A': apps/settings (Java), `SetupActivity` y `MeshSection`: oráculo de
-  comportamiento.
-- B: rust/apps/settings sobre unbound-ui.
+- B: rust/apps/settings sobre unbound-ui: la app de Ajustes (UnboundSettings).
+
+La app Java a la que sustituyó B (A': `SetupActivity` y `MeshSection` de
+apps/settings) se retiró el 2026-12-15, tras pasar estas comprobaciones; sus
+textos quedan en rust/apps/settings/tests/golden/java-strings.xml.
 
 Para cada variante, con el asistente sin hacer (`setup_done` borrado):
 
@@ -17,10 +19,10 @@ Para cada variante, con el asistente sin hacer (`setup_done` borrado):
 4. aceptarlo pide exactamente un `setMode` del modo elegido a ese uid
    (registro `UnboundControl` del túnel) y abre Ajustes; al volver a abrir la
    app ya no hay asistente;
-5. la sección de malla: el mismo resumen que A' (el mismo servicio) y el
+5. la sección de malla: el mismo resumen en A y B (el mismo servicio) y el
    botón abre la app de mensajes locales.
 
-Al final se devuelve el túnel al modo y al permiso que tenía, y las tres
+Al final se devuelve el túnel al modo y al permiso que tenía, y las dos
 variantes quedan con el asistente hecho.
 
     python3 tests/ui/e2e_setup.py [--serial emulator-5570]
@@ -52,8 +54,7 @@ MESH_UNAVAILABLE = "Servicio de malla no disponible."
 MODES = {"setup-tor": 1, "setup-vpn": 2, "setup-local": 3}
 SETUP_TAGS = ("setup-title", "setup-intro", "setup-choose", "setup-modes", "setup-tor", "setup-tor-desc",
               "setup-vpn", "setup-vpn-desc", "setup-local", "setup-local-desc", "setup-limits", "setup-continue")
-JAVA_IDS = {"setup-tor": "setup_tor", "setup-vpn": "setup_vpn", "setup-local": "setup_local",
-            "setup-continue": "setup_continue"}
+START_MODES = {"mode-tor": 1, "mode-vpn": 2, "mode-local": 3, "mode-block": 0}
 MESH_RE = re.compile(r"^\d+ contactos verificados\. ")
 
 
@@ -138,20 +139,14 @@ class Screen:
     def nodes(self) -> list[dict]:
         return self.dev.dump()
 
-    def res(self, tag: str) -> str:
-        return f"{self.v.package}:id/{JAVA_IDS[tag]}" if self.name == "java" else tag
-
     def node(self, tag: str, nodes: list[dict] | None = None) -> dict | None:
-        r = self.res(tag)
-        return next((n for n in (nodes or self.nodes()) if n.get("res") == r), None)
+        return next((n for n in (nodes or self.nodes()) if n.get("res") == tag), None)
 
     def in_setup(self, nodes: list[dict] | None = None) -> bool:
         return any(n.get("text") == SETUP_TITLE for n in (nodes or self.nodes()))
 
     def in_main(self, nodes: list[dict] | None = None) -> bool:
-        nodes = nodes or self.nodes()
-        want = f"{self.v.package}:id/status_label" if self.name == "java" else "state"
-        return any(n.get("res") == want for n in nodes)
+        return any(n.get("res") == "state" for n in (nodes or self.nodes()))
 
     def texts(self) -> list[str]:
         """Textos visibles del asistente, en orden, como los lee una persona."""
@@ -159,10 +154,7 @@ class Screen:
                 and n.get("pkg", self.v.package) == self.v.package and n.get("text") != "Estado (Compose)"]
 
     def checked(self) -> str | None:
-        nodes = self.nodes()
-        if self.name == "java":
-            return next((t for t in MODES if (self.node(t, nodes) or {}).get("checked")), None)
-        s = tagged(nodes, self.dev.density())
+        s = tagged(self.nodes(), self.dev.density())
         return next((t for t in MODES if s.get(t, {}).get("checked")), None)
 
     def center(self, tag: str) -> tuple[int, int]:
@@ -188,19 +180,12 @@ class Screen:
 
     def mesh(self) -> tuple[str | None, bool | None]:
         """(resumen, botón activo) de la sección de malla."""
-        nodes = self.nodes()
-        if self.name == "java":
-            text = next((n["text"] for n in nodes if n.get("text")
-                         and (MESH_RE.match(n["text"]) or n["text"] == MESH_UNAVAILABLE)), None)
-            btn = next((n for n in nodes if n.get("text") == MESH_OPEN), None)
-            return text, (btn or {}).get("enabled")
-        s = tagged(nodes, self.dev.density())
+        s = tagged(self.nodes(), self.dev.density())
         return s.get("mesh-summary", {}).get("text"), s.get("mesh-open", {}).get("enabled")
 
     def mesh_button(self) -> tuple[int, int] | None:
         for n in self.nodes():
-            if (n.get("res") == "mesh-open" or (self.name == "java" and n.get("text") == MESH_OPEN
-                                                and "Button" in (n.get("class") or ""))):
+            if n.get("res") == "mesh-open":
                 l, t, r, b = n["bounds"]
                 return (l + r) // 2, (t + b) // 2
         return None
@@ -226,8 +211,7 @@ def run_variant(dev: Device, s: Screen, c: Checks, target: str, rec: dict) -> No
     rec["texts"] = s.texts()
     rec["checked_initial"] = s.checked()
     c.check(f"{name}: Tor marcado al empezar", rec["checked_initial"] == "setup-tor", str(rec["checked_initial"]))
-    if name != "java":
-        rec["sem"] = {k: v for k, v in tagged(s.nodes(), dev.density()).items() if k in SETUP_TAGS}
+    rec["sem"] = {k: v for k, v in tagged(s.nodes(), dev.density()).items() if k in SETUP_TAGS}
     rec["pss_setup"] = pss_kb(dev, s.v.package)
 
     # 2. Elegir y rotar.
@@ -295,12 +279,7 @@ def run_variant(dev: Device, s: Screen, c: Checks, target: str, rec: dict) -> No
 
     # 5. Malla local.
     time.sleep(4.0)
-    s.scroll_to("mesh-open" if name != "java" else "setup-continue")
-    if name == "java":
-        w, h = dev.screen_px()
-        for _ in range(3):
-            dev.swipe(w // 2, int(h * 0.75), int(h * 0.3), 300)
-            time.sleep(0.8)
+    s.scroll_to("mesh-open")
     summary, enabled = poll(lambda: (lambda m: m if m[0] and m[0] != MESH_UNAVAILABLE else None)(s.mesh()), 8) \
         or s.mesh()
     rec["mesh_summary"], rec["mesh_enabled"] = summary, enabled
@@ -318,7 +297,7 @@ def run_variant(dev: Device, s: Screen, c: Checks, target: str, rec: dict) -> No
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--serial", default="emulator-5570")
-    ap.add_argument("--variants", default="compose,java,rust")
+    ap.add_argument("--variants", default="compose,rust")
     a = ap.parse_args()
     dev = Device(a.serial)
     c = Checks()
@@ -336,16 +315,15 @@ def main() -> int:
     dev.rotate(0)
     consent_before = dev.sh(f"appops get {TUNNEL} ACTIVATE_VPN", check=False).split(":")[-1].split(";")[0].strip()
     deny_all_consent(dev)
-    # Modo de partida, leído en la app Java con el asistente hecho.
-    j = Screen(dev, "java")
-    dev.set_setup_done(j.v.package, True)
-    dev.start(j.v)
-    poll(j.in_main, 8)
+    # Modo de partida, leído en B (la app de Ajustes) con el asistente hecho.
+    home = Screen(dev, "rust")
+    dev.set_setup_done(home.v.package, True)
+    dev.start(home.v)
+    poll(home.in_main, 8)
     time.sleep(3)
-    start_mode = next((k for k, rid in {"mode-tor": 1, "mode-vpn": 2, "mode-local": 3, "mode-block": 0}.items()
-                       if any(n.get("res") == f"{j.v.package}:id/{k.replace('-', '_')}" and n.get("checked")
-                              for n in j.nodes())), None)
-    start_num = {"mode-tor": 1, "mode-vpn": 2, "mode-local": 3, "mode-block": 0}.get(start_mode, 0)
+    sem = tagged(home.nodes(), dev.density())
+    start_mode = next((k for k in START_MODES if sem.get(k, {}).get("checked")), None)
+    start_num = START_MODES.get(start_mode, 0)
     target = "setup-local" if start_num != 3 else "setup-tor"
     print(f"modo de partida {start_mode}; el asistente elegirá {target}", flush=True)
 
@@ -360,12 +338,11 @@ def main() -> int:
                 dev.rotate(0)
                 deny_all_consent(dev)
     finally:
-        # Volver al modo de partida desde la app Java (sin confirmación en
-        # Java hace falta pasar por el diálogo).
+        # Volver al modo de partida desde B, pasando por su diálogo.
         dev.sh(f"appops set {TUNNEL} ACTIVATE_VPN allow")
         for s in screens.values():
             dev.set_setup_done(s.v.package, True)
-        restore_mode(dev, j, start_mode)
+        restore_mode(dev, home, start_mode)
         if consent_before in ("allow", "ignore", "deny", "default"):
             dev.sh(f"appops set {TUNNEL} ACTIVATE_VPN {consent_before}", check=False)
 
@@ -373,9 +350,7 @@ def main() -> int:
     if "rust" in records:
         B = records["rust"]
         for o in (n for n in names if n != "rust"):
-            O = dict(records[o])
-            # A' lleva el nombre de la app en su barra de acción; A y B, sin barra.
-            O["texts"] = [t for t in O.get("texts", []) if t != "Unbound"] if o == "java" else O.get("texts")
+            O = records[o]
             c.check(f"rust = {o}: textos del asistente", B.get("texts") == O.get("texts"),
                     f"solo rust {[t for t in B.get('texts', []) if t not in O.get('texts', [])]} · "
                     f"solo {o} {[t for t in O.get('texts', []) if t not in B.get('texts', [])]}")
@@ -408,24 +383,26 @@ def main() -> int:
     return 0 if ok == len(c.results) else 1
 
 
-def restore_mode(dev: Device, j: Screen, mode_tag: str | None) -> None:
-    """Deja el túnel en el modo de partida con la app Java: tocar la opción y
-    confirmar."""
+def restore_mode(dev: Device, s: Screen, mode_tag: str | None) -> None:
+    """Deja el túnel en el modo de partida con B: tocar la opción y confirmar
+    en su diálogo."""
     if mode_tag is None:
         return
-    dev.sh(f"am force-stop {j.v.package}")
-    dev.start(j.v)
-    poll(j.in_main, 8)
+    dev.sh(f"am force-stop {s.v.package}")
+    dev.start(s.v)
+    poll(s.in_main, 8)
     time.sleep(3)
-    rid = f"{j.v.package}:id/{mode_tag.replace('-', '_')}"
-    n = next((n for n in j.nodes() if n.get("res") == rid), None)
-    if n is None or n.get("checked"):
+    s.scroll_to(mode_tag)
+
+    def checked() -> bool:
+        return bool(tagged(s.nodes(), dev.density()).get(mode_tag, {}).get("checked"))
+
+    if s.node(mode_tag) is None or checked():
         return
-    l, t, r, b = n["bounds"]
-    dev.tap((l + r) // 2, (t + b) // 2)
-    if poll(lambda: any(x.get("res") == "android:id/button1" for x in j.nodes()), 5):
-        dev.a11y_click("android:id/button1")
-        time.sleep(2)
+    dev.tap(*s.center(mode_tag))
+    if poll(lambda: s.node("confirm") is not None, 5):
+        dev.tap(*s.center("confirm"))
+        poll(checked, 15)
 
 
 if __name__ == "__main__":

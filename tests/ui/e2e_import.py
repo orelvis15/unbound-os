@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """APP-6: importar un paquete de configuración firmado, con el selector de
-documentos del sistema (DocumentsUI), en A (Compose), B (Rust) y A' (Java).
+documentos del sistema (DocumentsUI), en A (Compose) y B (Rust, la app de
+Ajustes). La pantalla Java a la que sustituyó B (A') se retiró el 2026-12-15,
+tras pasar estas comprobaciones; los avisos que se exigen son los suyos
+(rust/apps/settings/tests/golden/java-strings.xml).
 
 1. Botón «Importar configuración firmada»: en A y B, semántica igual y
-   geometría a ±2 dp; en A', el mismo texto.
+   geometría a ±2 dp, con el texto de la app Java.
 2. Un documento por caso (válido, firma alterada, vencido, no es un paquete,
    64 KiB justos, 64 KiB + 1):
    - el aviso de la app Java;
@@ -25,7 +28,7 @@ Uso: python3 tests/ui/e2e_import.py --serial emulator-5570
 Requiere instalados:
 - el túnel debug, que confía en la clave de laboratorio
   (`tests/lab/bundle/make_bundle.py keygen`);
-- A (status-compose), A' (apps/settings) y B (apps/ui-settings);
+- A (status-compose) y B (apps/ui-settings);
 - el driver de pruebas.
 """
 from __future__ import annotations
@@ -100,8 +103,7 @@ def lab(dev: Device, extra: str) -> None:
 
 
 def import_button(s: Screen) -> tuple[int, int]:
-    res = "import" if s.name != "java" else f"{s.v.package}:id/import_config"
-    n = poll(lambda: next((n for n in s.nodes() if n.get("res") == res), None), 8)
+    n = poll(lambda: next((n for n in s.nodes() if n.get("res") == "import"), None), 8)
     if not n:
         raise KeyError(f"{s.name}: no está el botón de importar")
     l, t, r, b = n["bounds"]
@@ -184,27 +186,23 @@ def main() -> int:
         dev.adb("push", str(p), "/sdcard/Download/")
     dev.rotate(0)
     lab(dev, "--ez clear true")
-    J, A, B = Screen(dev, "java"), Screen(dev, "compose"), Screen(dev, "rust")
-    java_pkg = J.v.package
-    # Las tres variantes abren el asistente la primera vez: se marca como hecho.
+    A, B = Screen(dev, "compose"), Screen(dev, "rust")
+    # Las dos variantes abren el asistente la primera vez: se marca como hecho.
     for _v in VARIANTS["status"].values():
         dev.set_setup_done(_v.package, True)
-    uids = {s.name: uid_of(dev, s.v.package) for s in (J, A, B)}
+    uids = {s.name: uid_of(dev, s.v.package) for s in (A, B)}
 
     print("== 1. botón")
-    for s in (J, A, B):
+    for s in (A, B):
         c.check(f"{s.name}: pantalla verificada", s.open(fresh=True))
     A.open()
     a_sem = {k: v for k, v in A.sem().items() if k == "import"}
     B.open()
     b_sem = {k: v for k, v in B.sem().items() if k == "import"}
-    c.check("B: botón con el texto de A'", b_sem.get("import", {}).get("text") == IMPORT_CONFIG, str(b_sem))
+    c.check("B: botón con el texto de la app Java", b_sem.get("import", {}).get("text") == IMPORT_CONFIG, str(b_sem))
     behaviour, geometry = compare(a_sem, b_sem)
     c.check("botón: semántica igual a Compose", bool(a_sem) and not behaviour, "; ".join(behaviour))
     c.check("botón: geometría igual a Compose (±2 dp)", not geometry, "; ".join(geometry))
-    J.open()
-    jn = next((n for n in J.nodes() if n.get("res") == f"{java_pkg}:id/import_config"), {})
-    c.check("A': botón con el mismo texto", (jn.get("text") or "").lower() == IMPORT_CONFIG.lower(), str(jn.get("text")))
 
     cases = [
         ("valido", OK, 0),
@@ -215,7 +213,7 @@ def main() -> int:
         ("64k1", INVALID, None),
     ]
     print("== 2. documentos")
-    for s in (B, A, J):
+    for s in (B, A):
         report["latency_ms"][s.name] = []
         for key, want, code in cases:
             name = docs[key].name
@@ -240,7 +238,7 @@ def main() -> int:
                 lab(dev, "--ez clear true")
 
     print("== 3. cerrar el selector")
-    for s in (B, A, J):
+    for s in (B, A):
         if not c.check(f"{s.name}: se abre el selector", open_picker(s)):
             continue
 
@@ -259,7 +257,7 @@ def main() -> int:
     name = docs["valido"].name
     size = docs["valido"].stat().st_size
     print("== 4. rotar con el selector delante")
-    for s in (B, A, J):
+    for s in (B, A):
         if not c.check(f"{s.name}: se abre el selector", open_picker(s)):
             continue
         dev.rotate(1)
@@ -277,7 +275,7 @@ def main() -> int:
         lab(dev, "--ez clear true")
 
     print("== 5. muerte del proceso con el selector delante")
-    for s in (B, A, J):
+    for s in (B, A):
         if not c.check(f"{s.name}: se abre el selector", open_picker(s)):
             continue
         before = dev.pid(s.v.package)
@@ -296,7 +294,7 @@ def main() -> int:
         lab(dev, "--ez clear true")
 
     print("== 6. túnel inhabilitado con el selector delante")
-    for s in (B, A, J):
+    for s in (B, A):
         if not c.check(f"{s.name}: se abre el selector", open_picker(s)):
             continue
         dev.adb("logcat", "-c")

@@ -13,7 +13,7 @@ serial="${1:?Uso: install-apps.sh <serial>}"
 repo="$(cd "$(dirname "$0")/../.." && pwd)"
 apps="$repo/apps"
 adb_() { adb -s "$serial" "$@"; }
-for m in tunnel settings probe mesh; do
+for m in tunnel ui-settings probe mesh; do
   apk="$apps/$m/build/outputs/apk/debug/$m-debug.apk"
   if [[ -f "$apk" ]]; then
     adb_ install -r -g "$apk" >/dev/null && echo "instalada $m"
@@ -38,7 +38,16 @@ done
 # el usuario (NET-01). El sistema arranca TunnelService por sí mismo.
 adb_ shell settings put secure always_on_vpn_app com.neomambi.unbound.tunnel
 adb_ shell settings put secure always_on_vpn_lockdown 1
+# `adb reboot` vuelve antes de que el sistema se apague: se espera a un
+# arranque nuevo (otro boot_id), no al sys.boot_completed del anterior.
+boot_id() { adb_ shell cat /proc/sys/kernel/random/boot_id 2>/dev/null | tr -d '\r' || true; }
+old_boot="$(boot_id)"
 adb_ reboot
+for _ in {1..120}; do
+  new_boot="$(boot_id)"
+  [[ -n "$new_boot" && "$new_boot" != "$old_boot" ]] && break
+  sleep 2
+done
 adb_ wait-for-device
 for _ in {1..90}; do
   [[ "$(adb_ shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]] && break

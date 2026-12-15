@@ -1,0 +1,81 @@
+{
+  "checks": [
+    {
+      "check": "Java: entradas del lanzador",
+      "ok": true,
+      "detail": "['com.neomambi.unbound.mesh/.MeshActivity', 'com.neomambi.unbound.settings/.MainActivity']"
+    },
+    {
+      "check": "Java: Ajustes abre la pantalla principal",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "Java: identidad de la malla",
+      "ok": true,
+      "detail": "neomambi://contact?p=8cb33364c791f0b9&f=8cb33364c791f0b91dc0b275cd07e1cc2b7c9a9935154307b3011cf3df0503ee&n=AnÃ%B3nimo&np=400552aea4657f65def860d91ef2d5e7fc886b843de65fa4ae3169440d446536&sp=0fbe753fbca1b1b7adf872091f8f1f05831e8c1496fa02eb865b260bd5fd5c03 8cb33364c791f0b91dc0b275cd07e1cc2b7c9a9935154307b3011cf3df0503ee"
+    },
+    {
+      "check": "Java: contacto añadido",
+      "ok": true,
+      "detail": "['add 0']"
+    },
+    {
+      "check": "las entradas del lanzador no cambian",
+      "ok": true,
+      "detail": "['com.neomambi.unbound.mesh/.MeshActivity', 'com.neomambi.unbound.settings/.MainActivity'] → ['com.neomambi.unbound.mesh/.MeshActivity', 'com.neomambi.unbound.settings/.MainActivity']"
+    },
+    {
+      "check": "Ajustes abre la pantalla en Rust",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "sin asistente (el de la app Java ya estaba hecho)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "OPEN_SETTINGS con Ajustes delante: una sola pantalla",
+      "ok": true,
+      "detail": "{'e759c10'}"
+    },
+    {
+      "check": "OPEN_SETTINGS desde Inicio abre Ajustes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "la malla muestra la misma huella",
+      "ok": true,
+      "detail": "'8cb33364c791f0b91dc0b275cd07e1cc2b7c9a9935154307b3011cf3df0503ee' ≠ 'Huella: 8cb3 3364 c791 f0b9 1dc0 b275 cd07 e1cc\\n2b7c 9a99 3515 4307 b301 1cf3 df05 03ee'"
+    },
+    {
+      "check": "el contacto sigue en la lista",
+      "ok": true,
+      "detail": "V · no visible"
+    },
+    {
+      "check": "el servicio usa el protocolo en Rust",
+      "ok": true,
+      "detail": "12-15 15:09:56.170  4357  4357 I UnboundMesh: protocolo de malla rust"
+    },
+    {
+      "check": "la identidad del servicio no cambia",
+      "ok": true,
+      "detail": "8cb33364c791f0b91dc0b275cd07e1cc2b7c9a9935154307b3011cf3df0503ee → 8cb33364c791f0b91dc0b275cd07e1cc2b7c9a9935154307b3011cf3df0503ee"
+    }
+  ],
+  "serial": "emulator-5570",
+  "launcher_before": [
+    "com.neomambi.unbound.mesh/.MeshActivity",
+    "com.neomambi.unbound.settings/.MainActivity"
+  ],
+  "identity_before": {
+    "fingerprint": "8cb33364c791f0b91dc0b275cd07e1cc2b7c9a9935154307b3011cf3df0503ee"
+  },
+  "launcher_after": [
+    "com.neomambi.unbound.mesh/.MeshActivity",
+    "com.neomambi.unbound.settings/.MainActivity"
+  ]
+}
