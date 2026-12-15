@@ -25,7 +25,9 @@ fn cause_text(c: &[u16]) -> Option<&'static str> {
         "handshake-timeout" => {
             "El servidor VPN no responde; puede que la red lo bloquee. Se reintentará."
         }
-        "wg-expired" => "La configuración VPN caducó. Importa una nueva.",
+        "wg-expired" => {
+            "El servidor VPN dejó de responder; puede que la red lo bloquee. Se reintentará."
+        }
         "bootstrap-timeout" | "bootstrap-failed" => {
             "No se pudo conectar con Tor; puede que la red lo bloquee. \
              Se reintentará. Si sigue igual, importa otros puentes."
