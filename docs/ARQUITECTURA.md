@@ -41,7 +41,7 @@ pieza está en [ESTADO.md](ESTADO.md).
 | `core/ConfigBundle` | Verifica paquetes firmados `unbound-bundle/1` (ECDSA P-256, claves de confianza en recursos, `issued_at`/`expires_at`, máx. 64 KiB). |
 | `core/EngineConfig` | JSON del motor (`net/engine/README.md`). |
 | `core/ServiceRules` | Reglas de los servicios de abajo: quién usa la API de control, el permiso de cambio de modo y el resultado de cada operación, cuándo rearranca el vigía, las direcciones internas, las restricciones como propietario, el perfil de poca memoria, las difusiones de arranque, el DNS privado por defecto y qué clave WireGuard se usa. Corre en Rust (`net/policy/src/service.rs`); los servicios solo leen lo que sabe Android y aplican lo decidido. |
-| `TunnelService` | VpnService: hilo de control único, `NetworkCallback` de la red física, `protect()` + `Network.bindSocket` para los sockets del motor, atribución de UID con `getConnectionOwnerUid` para el aislamiento de circuitos Tor por app. |
+| `TunnelService` | VpnService: hilo de control único, `NetworkCallback` de la red física, `protect()` + `Network.bindSocket` para los sockets del motor, atribución de UID con `getConnectionOwnerUid` para el aislamiento de circuitos Tor por app. Si Android lo rearranca sin consentimiento VPN (otra app tomó la VPN mientras su proceso estaba muerto), se para sin crear nada en lugar de cerrarse en bucle. |
 | `ControlService` | AIDL `IUnboundTunnel`, solo mismo usuario y misma firma; cambio de modo en dos pasos con nonce de un solo uso (120 s). |
 | `Lockdown` | Como propietario del dispositivo: `setAlwaysOnVpnPackage(lockdown)`, `DISALLOW_CONFIG_VPN`, `DISALLOW_CONFIG_TETHERING` y sin usuarios ni perfiles nuevos (`DISALLOW_ADD_USER`, perfiles de trabajo, clonados y el espacio privado; NET-06). Como app de sistema: `VpnManager.setAlwaysOnVpnPackageForUser`. |
 | `PrivateDnsDefault` | Deja el DNS privado del sistema desactivado por defecto (`private_dns_default_mode=off`, la clave de AOSP para cambiar el valor de fábrica sin tocar la elección del usuario, `private_dns_mode`). Sin él, el resolvedor del sistema, exento del bloqueo, abre DNS sobre TLS (853) hacia el DNS de la red y, al caer la VPN, hacia las direcciones del túnel. Necesita `WRITE_SECURE_SETTINGS`: en la ROM, por la firma de plataforma. Lo llama `Lockdown` al arrancar. |
@@ -84,6 +84,9 @@ asistente obtiene el consentimiento.
   seguridad. Con el protocolo en Rust lo lleva `rust/mesh/src/history.rs` (`NativeMessageLog`);
   `MessageLog` (Java) es su oráculo y escribe los mismos ficheros. Revocar un contacto borra su
   fichero y olvida sus mensajes: un cambio de estado tardío ya no lo vuelve a crear.
+- Reglas del servicio (`rust/mesh/src/service.rs`, `NativeServiceRules`): quién puede llamar (mismo
+  usuario y misma firma), los límites de `sendLocal` y el nivel de batería que suspende el
+  reenvío para otros. `MeshService` solo reúne los datos de Android y aplica lo decidido.
 - **Sin `INTERNET`** en la variante de distribución. La variante debug añade el adaptador TCP de
   laboratorio, que solo habla por `adb reverse` con `tests/lab/mesh_linksim.py`.
 - Reenvío para otros: solo con consentimiento explícito, cuota (2 MiB) y vencimiento (24 h); se

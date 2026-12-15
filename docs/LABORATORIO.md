@@ -237,6 +237,17 @@ Las apps Java de Ajustes y las pantallas Java de la malla se retiraron el
 (commit 85fadd25) a las de Rust; las instrucciones para compilar las APK
 anteriores están en su cabecera.
 
+`tests/ui/e2e_mesh_battery.py` simula los avisos de batería del sistema con
+`dumpsys battery` y comprueba cuándo la malla reenvía para otros (reglas del
+servicio en Rust). Nunca pone el nivel a 0 sin cargar: Android apagaría el
+emulador, como un teléfono real. `tests/ui/e2e_r05.py` (una app firmada con
+otra clave intenta administrar Unbound) cubre también el binder filtrado de
+la malla. `tests/ui/e2e_tunnel_consent.py` mata el proceso del túnel con y sin
+consentimiento VPN y comprueba que nunca se cierra en bucle.
+
+Las apps de referencia (`tests/reference`) no tienen `gradlew` propio:
+`apps/gradlew -p tests/reference assembleDebug assembleRelease`.
+
 ## 5. Limpieza
 
 ```bash

@@ -40,6 +40,7 @@ referencia, en pruebas automáticas y en el emulador:
 | `net/policy`, `net/engine` | Control del túnel en Rust (JNI) | `apps/tunnel/.../core/*.java` |
 | `net/policy/src/service.rs`, `net/engine/src/jni_service.rs` | Reglas de los servicios Android del túnel | Las decisiones de `ControlService`, `GuardService`, `Lockdown`, `DeviceProfile`, `BootReceiver`, `PrivateDnsDefault`, `TransportStore` y las direcciones de `TunnelService` (Java queda como oráculo en `core/ServiceRules.java`) |
 | `rust/mesh` | `unbound-mesh` (GPL-3.0-or-later) | `apps/meshcore` |
+| `rust/mesh/src/history.rs`, `rust/mesh/src/service.rs` | Historial de conversaciones y reglas del servicio Android de la malla | `MessageLog` y las decisiones de `MeshService` (quién llama, argumentos de `sendLocal`, batería); Java queda como oráculo |
 | `rust/ui/layout` | `unbound-ui-layout` (Apache-2.0, deriva de Compose) | — |
 | `rust/ui/core` | `unbound-ui` | — |
 | `rust/ui/android` | `unbound-ui-android` (JNI) | — |
@@ -98,6 +99,7 @@ referencia, en pruebas automáticas y en el emulador:
 | 1. Protocolo de malla en Rust | **Paridad en la JVM**: 77 pruebas, escenarios en las dos implementaciones, redes mixtas Java↔Rust, migración del almacén en los dos sentidos y 10 semillas × 300 operaciones. **Predeterminado** en la app; el protocolo de Java queda con `-Punbound.nativeMesh=false`. **MESH-01 en tres emuladores: PASS** con la red entera en Rust y en las dos redes mixtas (B en Java entre A y C en Rust, y al revés): entrega guardando y reenviando en B, sobre conservado tras reiniciar B, una sola entrega y 0 tramas A–C |
 | 1. Reglas de los servicios del túnel en Rust | **Hecho** el 2026-12-15 (ver abajo): los servicios Java del túnel quedan como adaptadores de Android |
 | 1. Historial de la malla en Rust | **Hecho** el 2026-12-15 (ver abajo): `NativeMessageLog` con el protocolo en Rust, los mismos ficheros que la app Java |
+| 1. Reglas del servicio de la malla en Rust | **Hecho** el 2026-12-15 (ver abajo): `MeshService` queda como adaptador de Android |
 | 2. `unbound-ui-layout` contra Compose | **Hecho** (ver abajo) |
 | 2. `unbound-ui` y adaptador Android | **Hecho** con el dibujante de vistas |
 | 3. UI-1 (contador) | **Hecho en el emulador** |
@@ -499,6 +501,36 @@ En `UnboundUi35`: actualización desde las apps Java de 85fadd25
 (`e2e_upgrade.py`) **17/17**: un mensaje enviado con la app Java sigue en el
 servicio, que ya usa el historial en Rust, y aparece en la conversación en
 Rust; APP-7 (`e2e_mesh.py`) **90/90**.
+
+### Reglas del servicio de la malla en Rust (2026-12-15)
+
+Las tres decisiones que quedaban en `MeshService` pasan a
+`rust/mesh/src/service.rs`, en la misma biblioteca que el protocolo, con
+`NativeServiceRules` en `meshcore`. El servicio las usa cuando el protocolo
+es el de Rust y lo registra («reglas del servicio rust»):
+
+| Regla | Qué decide |
+|---|---|
+| Quién llama | El propio proceso; si no, alguien del mismo usuario con la misma firma (§4), y la firma solo se consulta si hace falta |
+| Argumentos de `sendLocal` | Contacto presente, cuerpo de 1 a 16.275 octetos y vida en (0, 24 h] |
+| Batería | Porcentaje (`nivel * 100 / escala`, con el mismo desbordamiento de `int` que Java), y si carga o está llena; un aviso sin nivel se ignora |
+
+`ServiceRules.java` es el oráculo. `ServiceRulesTest` (meshcore) pasa 7
+grupos de casos a las dos implementaciones (14/14), incluidos los uids
+negativos, la excepción del gestor de paquetes y el proveedor nulo;
+`ServiceRulesDifferentialTest` compara 50.000 llamantes (también cuántas
+veces se consulta la firma), 100.000 argumentos y 100.000 avisos de batería.
+Con el límite del cuerpo en `<` en lugar de `<=` fallan 2.
+`ServiceRulesConstantsTest` (app) comprueba que las constantes que copia
+meshcore siguen iguales a las de `IUnboundMesh` y `BatteryManager`.
+
+En `UnboundUi35`:
+
+| Prueba | Resultado |
+|---|---|
+| Batería (`e2e_mesh_battery.py`) | **11/11**: reenvía al 80, 20 y 100 %, y al 5 % cargando o con la batería llena; no al 5, 19 y 1 % descargando ni enchufado sin cargar |
+| R-05 (`e2e_r05.py`) | **24/24**. Con el binder de la malla filtrado, la app intrusa (otra clave) obtiene la versión, pero `getFingerprint` y `sendLocal` lanzan SecurityException. El driver (misma firma, otro paquete) obtiene la huella, y `sendLocal` con el cuerpo vacío o con más de 24 h de vida lanza IllegalArgumentException |
+| APP-7 (`e2e_mesh.py`) y APP-8 (`e2e_setup.py`) | **90/90** y **41/41**. El asistente falló primero (10/17) por un fallo del túnel ajeno a la malla: tras R-05, sin consentimiento VPN, el túnel se cerraba en bucle al rearrancarlo Android (ver `docs/ESTADO.md`). Corregido, R-05 seguido del asistente da 24/24 y 41/41 |
 
 ### Mediciones (emulador API 35 arm64, Mac cargado)
 
