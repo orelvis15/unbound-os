@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# Compila el motor de red (Rust) y las aplicaciones (Gradle) y deja las APK
-# listas para la ROM en prebuilt/, con su Android.bp y sumas SHA-256.
+# Compila el código Rust (motor de red, protocolo de malla y pantallas) y las
+# aplicaciones (Gradle) y deja las APK listas para la ROM en prebuilt/, con su
+# Android.bp y sumas SHA-256. Falla si a una APK le falta una biblioteca nativa
+# en alguna ABI: sin ella la app usaría la versión Java o no abriría.
 #
 #   bash scripts/build-apks.sh            # release (para imágenes)
 #   VARIANT=debug bash scripts/build-apks.sh
@@ -19,8 +21,12 @@ else
   echo "aviso: sin net/scripts/build-android.sh; el túnel quedará sin motor (bloqueo permanente)" >&2
 fi
 
+bash "$repo/rust/scripts/build-android.sh"          # libunbound_mesh → apps/mesh
+bash "$repo/rust/scripts/build-ui-apps.sh" settings  # → apps/ui-settings
+bash "$repo/rust/scripts/build-ui-apps.sh" mesh      # → apps/mesh
+
 (cd "$repo/apps" && ./gradlew --no-daemon \
-  ":tunnel:assemble$Variant" ":settings:assemble$Variant" \
+  ":tunnel:assemble$Variant" ":ui-settings:assemble$Variant" \
   ":mesh:assemble$Variant" ":probe:assembleDebug")
 
 mkdir -p "$out/apk"
@@ -35,9 +41,26 @@ copy() { # módulo nombre variante
   cp "$apk" "$out/apk/$2.apk"
 }
 copy tunnel UnboundTunnel "$variant"
-copy settings UnboundSettings "$variant"
-copy mesh UnboundMesh "$variant" || true
+copy ui-settings UnboundSettings "$variant"
+copy mesh UnboundMesh "$variant"
 copy probe UnboundProbe debug || true
+
+# Bibliotecas nativas que cada APK debe llevar en las tres ABI.
+need_libs() { # apk biblioteca…
+  local apk="$out/apk/$1.apk" abi lib
+  shift
+  for abi in arm64-v8a armeabi-v7a x86_64; do
+    for lib in "$@"; do
+      unzip -l "$apk" "lib/$abi/$lib" >/dev/null 2>&1 \
+        || { echo "falta lib/$abi/$lib en $(basename "$apk")" >&2; exit 1; }
+    done
+  done
+}
+if [[ -f "$repo/apps/tunnel/src/main/jniLibs/arm64-v8a/libunboundnet.so" ]]; then
+  need_libs UnboundTunnel libunboundnet.so
+fi
+need_libs UnboundSettings libunbound_app_settings.so
+need_libs UnboundMesh libunbound_mesh.so libunbound_app_mesh.so
 
 cat > "$out/Android.bp" <<'BP'
 // Generado por scripts/build-apks.sh: no editar a mano.

@@ -3,9 +3,10 @@
 # Copyright (C) 2026 Neo Mambi, LLC
 #
 # Compila libunbound_mesh.so (rust/mesh con la característica jni, release) para
-# arm64-v8a, armeabi-v7a y x86_64 con páginas de 16 KB y la deja en un directorio
-# de preparación (por defecto rust/target/android-staging/<abi>/). Todavía no se
-# copia a ninguna app: la integración en apps/mesh se hará aparte.
+# arm64-v8a, armeabi-v7a y x86_64 con páginas de 16 KB, la deja en un directorio
+# de preparación (por defecto rust/target/android-staging/<abi>/) y la copia en
+# apps/mesh/src/main/jniLibs/<abi>/, de donde la empaqueta UnboundMesh. Sin ella
+# el servicio de malla usaría el protocolo de Java.
 #
 # Uso:
 #   bash rust/scripts/build-android.sh            # todas las ABI
@@ -25,6 +26,7 @@ script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 rust_dir="$(cd "$script_dir/.." && pwd)"
 target_dir="${CARGO_TARGET_DIR:-$rust_dir/target}"
 staging="${STAGING_DIR:-$target_dir/android-staging}"
+app_jni="$rust_dir/../apps/mesh/src/main/jniLibs"
 
 die() { echo "error: $*" >&2; exit 1; }
 
@@ -126,5 +128,7 @@ for abi in "${abis[@]}"; do
         esac
     done
     size="$(wc -c <"$out" | tr -d ' ')"
-    echo "    $out ($size octetos, $exported símbolos JNI, depende de: $needed)"
+    mkdir -p "$app_jni/$abi"
+    cp "$out" "$app_jni/$abi/libunbound_mesh.so"
+    echo "    $out → apps/mesh ($size octetos, $exported símbolos JNI, depende de: $needed)"
 done
