@@ -17,6 +17,7 @@ pub mod history;
 pub mod neomambi;
 pub mod node;
 pub mod noise;
+pub mod service;
 pub mod store;
 pub mod transport;
 pub mod util;

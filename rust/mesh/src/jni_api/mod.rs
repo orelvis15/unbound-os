@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Neo Mambi, LLC
 //! Frontera JNI: `com.neomambi.unbound.meshcore.NativeMeshNode`, `NativeMessageLog`
-//! (en [`history`]) y `NativeBench`.
+//! (en [`history`]), `NativeServiceRules` (en [`service`]) y `NativeBench`.
 //!
 //! Solo se compila con la característica `jni`; el núcleo no depende de ella.
 //!
@@ -899,3 +899,4 @@ export!(
 
 // Historial de conversaciones (NativeMessageLog); usa `export!` de arriba.
 mod history;
+mod service;

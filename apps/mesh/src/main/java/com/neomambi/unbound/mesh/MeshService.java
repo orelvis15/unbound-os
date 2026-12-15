@@ -35,6 +35,9 @@ import com.neomambi.unbound.meshcore.MeshNodeApi;
 import com.neomambi.unbound.meshcore.MessageHistory;
 import com.neomambi.unbound.meshcore.NativeMeshNode;
 import com.neomambi.unbound.meshcore.NativeMessageLog;
+import com.neomambi.unbound.meshcore.NativeServiceRules;
+import com.neomambi.unbound.meshcore.ServiceRuleSet;
+import com.neomambi.unbound.meshcore.ServiceRules;
 import com.neomambi.unbound.meshcore.crypto.RandomSource;
 import com.neomambi.unbound.meshcore.store.FileStore;
 import com.neomambi.unbound.meshcore.transport.Transport;
@@ -70,6 +73,8 @@ public final class MeshService extends Service {
     private Handler handler;
     private MeshNodeApi node;
     private MessageHistory log;
+    /** Reglas del servicio: en Rust con el protocolo en Rust (antes de enlazar). */
+    private volatile ServiceRuleSet rules = ServiceRules.JAVA;
     private final List<Transport> transports = new ArrayList<>();
     private final RemoteCallbackList<IUnboundMeshListener> listeners = new RemoteCallbackList<>();
     private boolean foreground;
@@ -161,6 +166,9 @@ public final class MeshService extends Service {
                     ? new NativeMeshNode(cfg, store, Clock.SYSTEM, RandomSource.secure())
                     : new MeshNode(cfg, store, Clock.SYSTEM, RandomSource.secure());
             Log.i(TAG, "protocolo de malla " + (node instanceof NativeMeshNode ? "rust" : "java"));
+            // Las reglas del servicio van con el protocolo, en la misma biblioteca.
+            rules = node instanceof NativeMeshNode ? NativeServiceRules.RUST : ServiceRules.JAVA;
+            Log.i(TAG, "reglas del servicio " + (rules == NativeServiceRules.RUST ? "rust" : "java"));
             // El historial va con el protocolo: en Rust si el nodo es el de
             // Rust. Los dos leen y escriben los mismos ficheros.
             File history = new File(getNoBackupFilesDir(), "history");
@@ -283,15 +291,12 @@ public final class MeshService extends Service {
     private final BroadcastReceiver battery = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
-            int level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
-            int scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
-            int status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
-            if (level < 0 || scale <= 0) {
-                return;
+            int[] b = rules.battery(intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1),
+                    intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100),
+                    intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1));
+            if (b != null) {
+                node.setBatteryLevel(b[0], b[1] != 0);
             }
-            boolean charging = status == BatteryManager.BATTERY_STATUS_CHARGING
-                    || status == BatteryManager.BATTERY_STATUS_FULL;
-            node.setBatteryLevel(level * 100 / scale, charging);
         }
     };
 
@@ -347,13 +352,13 @@ public final class MeshService extends Service {
     /** Mismo usuario y misma firma: Ajustes y esta misma app (§4). */
     private void enforceCaller() {
         int uid = Binder.getCallingUid();
-        if (uid == Process.myUid()) {
-            return;
-        }
-        if (uid / 100000 != Process.myUid() / 100000) {
+        int me = Process.myUid();
+        int verdict = rules.callerVerdict(uid, me,
+                () -> getPackageManager().checkSignatures(uid, me) == PackageManager.SIGNATURE_MATCH);
+        if (verdict == ServiceRuleSet.CALLER_OTHER_USER) {
             throw new SecurityException("otro usuario");
         }
-        if (getPackageManager().checkSignatures(uid, Process.myUid()) != PackageManager.SIGNATURE_MATCH) {
+        if (verdict != ServiceRuleSet.CALLER_OK) {
             throw new SecurityException("firma distinta");
         }
     }
@@ -374,8 +379,7 @@ public final class MeshService extends Service {
         @Override
         public String sendLocal(String contactId, byte[] body, long ttlMillis) {
             enforceCaller();
-            if (contactId == null || body == null || body.length == 0 || body.length > MAX_BODY_BYTES
-                    || ttlMillis <= 0 || ttlMillis > MAX_TTL_MILLIS) {
+            if (!rules.sendArgsValid(contactId != null, body == null ? -1 : body.length, ttlMillis)) {
                 throw new IllegalArgumentException("argumentos");
             }
             try {

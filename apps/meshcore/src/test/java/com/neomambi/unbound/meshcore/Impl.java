@@ -39,6 +39,13 @@ enum Impl {
         Assume.assumeTrue("libunbound_mesh no disponible", NativeMeshNode.isAvailable());
     }
 
+    /** Reglas de {@code MeshService} de esta implementación. */
+    ServiceRuleSet rules() {
+        if (this == JAVA) return ServiceRules.JAVA;
+        assumeNative();
+        return NativeServiceRules.RUST;
+    }
+
     /** Parámetros de JUnit (Parameterized): una ejecución por implementación. */
     static List<Object[]> parameters() {
         List<Object[]> out = new ArrayList<>();
