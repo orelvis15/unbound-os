@@ -11,7 +11,9 @@ import android.os.UserManager;
 import android.util.Log;
 
 import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 
 /**
  * Impone "VPN siempre activa" con "bloquear conexiones sin VPN" para este
@@ -25,6 +27,12 @@ import java.util.Collections;
  * </ol>
  * Si ninguna está disponible no se declara protección global (§5.1: no
  * basarse solo en el icono VPN): el estado informa lockdown=false.
+ *
+ * <p>La VPN permanente es de cada usuario y perfil (NET-06). Como
+ * propietario del dispositivo el túnel solo puede imponerla en el usuario
+ * principal, así que también prohíbe crear usuarios y perfiles (de trabajo,
+ * clonados y el espacio privado), que quedarían fuera del túnel. En la ROM
+ * cada usuario tiene su propia instancia del túnel.
  */
 final class Lockdown {
 
@@ -43,8 +51,14 @@ final class Lockdown {
                 } else {
                     dpm.setAlwaysOnVpnPackage(admin, pkg, true); // Android 8–9: sin lista de excepciones
                 }
-                dpm.addUserRestriction(admin, UserManager.DISALLOW_CONFIG_VPN);
-                dpm.addUserRestriction(admin, UserManager.DISALLOW_CONFIG_TETHERING);
+                for (String r : ownerRestrictions(Build.VERSION.SDK_INT)) {
+                    try {
+                        dpm.addUserRestriction(admin, r);
+                    } catch (Exception e) {
+                        // Una que falte no debe dejar sin la VPN permanente ya impuesta.
+                        Log.w(TAG, "restricción no aplicada: " + r);
+                    }
+                }
                 return true;
             } catch (Exception e) {
                 Log.w(TAG, "no se pudo imponer el bloqueo como propietario");
@@ -57,6 +71,27 @@ final class Lockdown {
             return applyAsSystem(context, pkg);
         }
         return false;
+    }
+
+    /**
+     * Restricciones que impone como propietario del dispositivo: nadie cambia
+     * la VPN ni comparte la conexión, y no se crean usuarios ni perfiles sin
+     * túnel. La de perfiles clonados es oculta en el SDK (valor de
+     * {@code UserManager.DISALLOW_ADD_CLONE_PROFILE} en AOSP 14+).
+     */
+    static List<String> ownerRestrictions(int sdk) {
+        List<String> r = new ArrayList<>();
+        r.add(UserManager.DISALLOW_CONFIG_VPN);
+        r.add(UserManager.DISALLOW_CONFIG_TETHERING);
+        r.add(UserManager.DISALLOW_ADD_USER);
+        r.add(UserManager.DISALLOW_ADD_MANAGED_PROFILE);
+        if (sdk >= 34) {
+            r.add("no_add_clone_profile");
+        }
+        if (sdk >= 35) {
+            r.add(UserManager.DISALLOW_ADD_PRIVATE_PROFILE);
+        }
+        return r;
     }
 
     /** Vía de la ROM: VpnManager#setAlwaysOnVpnPackageForUser (oculta). */
