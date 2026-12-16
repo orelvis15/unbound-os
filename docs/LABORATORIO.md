@@ -245,6 +245,19 @@ otra clave intenta administrar Unbound) cubre también el binder filtrado de
 la malla. `tests/ui/e2e_tunnel_consent.py` mata el proceso del túnel con y sin
 consentimiento VPN y comprueba que nunca se cierra en bucle.
 
+`tests/ui/e2e_mesh_ble.py` envía mensajes entre dos emuladores **solo por
+Bluetooth LE**: netsim les da una radio virtual común. Cubre Bluetooth apagado
+y encendido, proceso muerto, servicio detenido con enlaces abiertos y un nodo
+que no puede anunciarse (`lab.json` con `{"advertise": false}`). Borra los datos
+de la malla en los dos.
+
+```bash
+emulator -avd UnboundUi35 -port 5570 -no-snapshot -no-boot-anim -no-window &
+emulator -avd UnboundLab35_0 -port 5560 -no-snapshot -no-boot-anim -no-window &
+(cd apps && ./gradlew :mesh:assembleDebug)       # instalar en los dos con adb install -r -g
+python3 tests/ui/e2e_mesh_ble.py                 # --impl java con -Punbound.nativeMesh=false
+```
+
 Las apps de referencia (`tests/reference`) no tienen `gradlew` propio:
 `apps/gradlew -p tests/reference assembleDebug assembleRelease`.
 

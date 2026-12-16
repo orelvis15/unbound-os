@@ -87,6 +87,10 @@ asistente obtiene el consentimiento.
 - Reglas del servicio (`rust/mesh/src/service.rs`, `NativeServiceRules`): quién puede llamar (mismo
   usuario y misma firma), los límites de `sendLocal` y el nivel de batería que suspende el
   reenvío para otros. `MeshService` solo reúne los datos de Android y aplica lo decidido.
+- Decisiones del transporte Bluetooth (`rust/mesh/src/ble.rs`, `NativeBleLinks`): a quién
+  conectarse, pasos, colas, plazos, reintentos y qué hacer al apagarse y encenderse Bluetooth.
+  `BleTransport` traduce avisos de Android a eventos y ejecuta órdenes; `BleLinkTable` (Java) es
+  el oráculo.
 - **Sin `INTERNET`** en la variante de distribución. La variante debug añade el adaptador TCP de
   laboratorio, que solo habla por `adb reverse` con `tests/lab/mesh_linksim.py`.
 - Reenvío para otros: solo con consentimiento explícito, cuota (2 MiB) y vencimiento (24 h); se

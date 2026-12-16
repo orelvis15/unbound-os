@@ -100,6 +100,7 @@ referencia, en pruebas automáticas y en el emulador:
 | 1. Reglas de los servicios del túnel en Rust | **Hecho** el 2026-12-15 (ver abajo): los servicios Java del túnel quedan como adaptadores de Android |
 | 1. Historial de la malla en Rust | **Hecho** el 2026-12-15 (ver abajo): `NativeMessageLog` con el protocolo en Rust, los mismos ficheros que la app Java |
 | 1. Reglas del servicio de la malla en Rust | **Hecho** el 2026-12-15 (ver abajo): `MeshService` queda como adaptador de Android |
+| 1. Transporte Bluetooth de la malla en Rust | **Hecho** el 2026-12-15 (ver abajo): `BleTransport` queda como adaptador de Android; probado entre dos emuladores |
 | 2. `unbound-ui-layout` contra Compose | **Hecho** (ver abajo) |
 | 2. `unbound-ui` y adaptador Android | **Hecho** con el dibujante de vistas |
 | 3. UI-1 (contador) | **Hecho en el emulador** |
@@ -109,7 +110,7 @@ referencia, en pruebas automáticas y en el emulador:
 | 3. APP-4 (conversación con campo de texto) | **Hecho en el emulador** (ver abajo) |
 | 3. APP-5 (lanzador opcional) | **Hecho en el emulador** (ver abajo), también con un perfil de trabajo (R-04) |
 | 3. APP-6 (cambio de modo con confirmación e importación de paquetes firmados) | **Hecho en el emulador** (ver abajo) |
-| 3. APP-7 (pantallas de la malla: contactos, tarjeta y QR, conversación) | **Hecho en el emulador** (ver abajo); Bluetooth real sin probar (el emulador usa el adaptador de laboratorio) |
+| 3. APP-7 (pantallas de la malla: contactos, tarjeta y QR, conversación) | **Hecho en el emulador** (ver abajo), con el adaptador de laboratorio; el transporte Bluetooth se prueba aparte, entre dos emuladores. Falta la radio de teléfonos reales |
 | 3. APP-8 (Ajustes completos: asistente de primera ejecución y malla local) | **Hecho en el emulador** (ver abajo). Con APP-1, APP-6 y APP-8 la app de Ajustes en Rust hace todo lo que hace la Java |
 | 3. Pantallas en Rust como únicas | **Hecho** el 2026-12-15: UnboundSettings es la app en Rust y UnboundMesh abre las pantallas en Rust; las Java se retiraron (ver abajo) |
 | 4. Dibujante propio | Pendiente |
@@ -531,6 +532,69 @@ En `UnboundUi35`:
 | Batería (`e2e_mesh_battery.py`) | **11/11**: reenvía al 80, 20 y 100 %, y al 5 % cargando o con la batería llena; no al 5, 19 y 1 % descargando ni enchufado sin cargar |
 | R-05 (`e2e_r05.py`) | **24/24**. Con el binder de la malla filtrado, la app intrusa (otra clave) obtiene la versión, pero `getFingerprint` y `sendLocal` lanzan SecurityException. El driver (misma firma, otro paquete) obtiene la huella, y `sendLocal` con el cuerpo vacío o con más de 24 h de vida lanza IllegalArgumentException |
 | APP-7 (`e2e_mesh.py`) y APP-8 (`e2e_setup.py`) | **90/90** y **41/41**. El asistente falló primero (10/17) por un fallo del túnel ajeno a la malla: tras R-05, sin consentimiento VPN, el túnel se cerraba en bucle al rearrancarlo Android (ver `docs/ESTADO.md`). Corregido, R-05 seguido del asistente da 24/24 y 41/41 |
+
+### Transporte Bluetooth de la malla en Rust (2026-12-15)
+
+`BleTransport` mezclaba las llamadas a Android con las decisiones. Las
+decisiones pasan a `rust/mesh/src/ble.rs`: cada aviso de Android entra como un
+evento, con la hora como argumento, y salen órdenes («conecta», «escribe»,
+«enlace disponible») y el plazo siguiente. `BleTransport` traduce avisos a
+eventos y ejecuta órdenes; ya no guarda colas, plazos ni pasos. Va con el
+protocolo: en Rust si el nodo es el de Rust («transporte Bluetooth rust»).
+
+| Decisión | Regla |
+|---|---|
+| A quién conectarse | Vecinos con el servicio de la malla, hasta 7 a la vez y uno por dirección |
+| Pasos de una conexión | Conectar, descubrir, pedir MTU 512, suscribirse; 8 s en total. Un aviso de una conexión ya cerrada no hace nada |
+| Reintentos | 1, 2, 4 y 5 s; la cuenta se borra al enlazar o tras un minuto. Se recuerdan 256 direcciones como mucho |
+| Envío | Una escritura en curso por conexión y una notificación para todo el servidor, 3 s de espera. Cola de 512 KiB por enlace; los centrales se turnan |
+| Tamaño de trama | MTU − 3, nunca más de 512 octetos (`GATT_MAX_ATTR_LEN`; desde Android 14 la MTU es siempre 517) |
+| Escaneo | Se reinicia cada 30 s |
+| Bluetooth apagado y encendido | Cierra todo al apagarse y vuelve a abrir al encenderse; si el servidor GATT no abre, lo intenta cada 5 s |
+
+`BleLinkTable.java` es el oráculo. `BleLinksTest` pasa 22 casos a cada
+implementación (44/44). `BleLinksDifferentialTest` compara órdenes y plazos en
+60 sesiones de 2.000 eventos cualesquiera, en 60 de 3.000 pasos con un Android
+simulado que contesta bien o mal a cada orden, y con 600 vecinos que fallan sin
+parar. Seis cambios a propósito en Rust (límite de la cola, espera, turno, tamaño
+de trama, encendido, cuenta de reintentos) hacen fallar entre 2 y 14 pruebas.
+
+**Dos emuladores se ven por Bluetooth** (netsim, la radio virtual de Android
+Emulator), así que el transporte real se prueba de extremo a extremo sin
+teléfonos: `tests/ui/e2e_mesh_ble.py`. La primera pasada, con el transporte Java
+anterior, encontró tres fallos, corregidos en las dos implementaciones:
+
+| Fallo del transporte anterior | Ahora |
+|---|---|
+| Al apagar y encender Bluetooth (o con el modo avión), o si el servicio arrancaba con Bluetooth apagado, la malla no volvía hasta reiniciar el proceso | Vuelve sola: el mensaje pendiente llega en 1,3–1,7 s |
+| La cola del central admitía 64 tramas y descartaba el resto sin avisar. Un mensaje de 16 KB son más de 100: con un solo enlace (un teléfono que no puede anunciarse) no llegaba nunca. Con dos enlaces lo tapaba el otro | Llega en unos 3 s |
+| Al terminar el servicio con enlaces abiertos, la app se cerraba: los enlaces caían después de cerrar el nodo | El nodo se cierra en el hilo de la malla, después de los enlaces |
+
+La misma lectura mostró otro que no se ha reproducido: un aviso de MTU no
+pedido (el vecino la negocia en el otro sentido) se tomaba por la respuesta
+propia. Antes de descubrir los servicios habría dado una excepción; con el
+enlace en uso, podía cerrarlo. Ahora solo cambia el tamaño de trama.
+
+`e2e_mesh_ble.py` da **38/38** con Rust y 38/38 con Java
+(`-Punbound.nativeMesh=false`); el transporte anterior, 30/36
+(`e2e-mesh-ble-20261215-190719.json`; dos de esos fallos son solo la línea del
+registro que aún no existía, y la parada del servicio se comprobó aparte).
+Regresión: APP-7 90/90, batería 11/11, R-05 24/24.
+
+Tiempo hasta el acuse, alternando las dos APK (`tests/perf/mesh_ble.py`, 15
+envíos por caso; mediana y máximo, en segundos):
+
+| Mensaje | Transporte anterior | Núcleo en Rust |
+|---|---|---|
+| Corto, A → B | 0,32 (0,46) | 0,35 (0,42) |
+| Corto, B → A | 0,36 (0,61) | 0,31 (1,63) |
+| 16.000 octetos, A → B | 1,14 (2,08) | 1,28 (2,08) |
+| 16.000 octetos, B → A | 0,81 (3,14) | 0,83 (2,65) |
+
+Sin diferencias claras: las medianas cambian menos que la dispersión de cada
+serie. El tiempo incluye consultar el estado por `adb`. La prueba no mide
+alcance, interferencias ni las pilas Bluetooth de los fabricantes: eso sigue
+pidiendo teléfonos.
 
 ### Mediciones (emulador API 35 arm64, Mac cargado)
 
