@@ -116,6 +116,63 @@ memoria más de lo que el otro puede vaciar.
 Límites de la pasarela: 8 canales por contacto y 32 en total; 15 s para completar el apretón y
 el OPEN; los bytes en los dos sentidos cuentan para la cuota.
 
+## Varios saltos (propuesta, por decidir)
+
+La primera versión exige que cliente y pasarela estén al alcance el uno del otro. Para llegar
+más lejos, un contacto intermedio (relevo) lleva el canal del cliente hasta una pasarela que el
+relevo sí alcanza:
+
+```
+Cliente C ── canal de salto (IK con R) ── Relevo R ── tramas sin abrir ── Pasarela G
+   └──────────────── canal de extremo a extremo (IK con G), el de ahora ─────────────┘
+```
+
+- **De extremo a extremo no cambia nada.** C abre con G el mismo canal Noise IK de ahora
+  (OPEN, BYTES, créditos); G comprueba que C es su contacto y que comparte con él. R no puede
+  leer ni alterar ese canal.
+- **Cada salto, entre contactos.** C abre con R un canal de salto (IK con la clave de R, otro
+  prólogo) y le pide FORWARD con los saltos que quedan. R acepta solo si C es su contacto y R
+  dio su permiso, y con cuota. Así nadie lleva tráfico de desconocidos, y quien escucha el
+  enlace C–R solo ve tramas cifradas dos veces.
+- **Para C, el salto es un enlace más.** Aceptado el FORWARD, el canal con R se presenta como
+  un enlace virtual con tramas algo menores (unos 480 bytes en BLE). La apertura de ahora lo
+  prueba como cualquier otro: manda el INIT para cada contacto por todos los enlaces y se queda
+  con el que responde.
+- **R conmuta tramas sin abrirlas.** Envía el INIT de C por sus otros enlaces, con canales
+  nuevos en cada uno, y deja de usar los que no responden. Si le quedan saltos, puede pedir él
+  mismo FORWARD a otro contacto: la misma pieza, encadenada.
+- **Límites.** Como mucho 3 saltos. R no reenvía por el enlace de entrada y tiene topes de
+  sesiones por contacto y en total, como la pasarela. Lo que R guarda está acotado por los
+  créditos de extremo a extremo (64 KiB por conexión).
+
+Qué ve cada uno, además de lo de la primera versión:
+
+| Quién | Ve | No ve |
+|---|---|---|
+| El relevo | Que su contacto C usa Tor por la malla, cuánto y cuándo, y por qué vecino sale | Quién es la pasarela (solo su enlace), el relé pedido, el contenido |
+| La pasarela | Un contacto que llega por otro teléfono | Por qué relevos pasó |
+
+Decisiones abiertas:
+
+1. **Permiso del relevo.** Lo propuesto: un tercer interruptor, «Llevar la conexión de mis
+   contactos hasta otro» (24 h y una cuota, como compartir), porque gasta batería y
+   Bluetooth pero no datos. Otra opción: que lo cubra «Compartir mi conexión».
+2. **Quién puede ser pasarela.** Lo propuesto: solo un contacto del cliente, como ahora.
+   Aceptar contactos de contactos ampliaría el alcance, pero la pasarela llevaría tráfico de
+   quien no conoce.
+3. **El transporte.** Por BLE cada salto reparte poco más de decenas de KB/s. Con caché, Tor
+   arranca con unos cientos de KB; en frío necesita unos 13 MB, que tardarían minutos. Que
+   la salida sea rápida depende más de un enlace Wi-Fi Aware o Wi-Fi Direct que de los
+   saltos, y eso solo se puede probar con teléfonos reales.
+
+Plan, si se aprueba:
+- el conmutador del relevo y el enlace virtual en `rust/mesh/src/egress`, con pruebas sin
+  red;
+- un ensayo de tres emuladores con `mesh_linksim.py`, que nunca une A con C:
+  - A es el cliente sin red, B el relevo y C la pasarela;
+  - A llega a Tor por B y C;
+  - las capturas no muestran fugas.
+
 ## Estado
 
 Por fases, cada una con sus pruebas:
