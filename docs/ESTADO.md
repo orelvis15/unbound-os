@@ -2,6 +2,8 @@
 
 **Fecha:** 13 de diciembre de 2026 · **Revisión de la especificación:** 0.2
 
+Lo que falta y cómo retomarlo: [PENDIENTE.md](PENDIENTE.md).
+
 Regla de lectura: **verificado** significa ejecutado con el resultado indicado y evidencia
 guardada. Lo que solo compila, o se comprobó por inspección, figura como tal. Nada de esto valida
 el uso con personas expuestas.

@@ -61,6 +61,11 @@ Un PC con Windows sirve si compila dentro de WSL2. Pasos, como administrador:
    ```
    y se siguen con `tail -f ~/build.log` o `systemctl status unbound-build`.
 5. Desactivar la suspensión con corriente mientras dure (`powercfg /change standby-timeout-ac 0`).
+6. Pausar Windows Update mientras dure la compilación. Un Windows 11 Home reinició tres noches
+   seguidas (de 22:20 a 22:45) y cortó la compilación. Tras un corte:
+   - en `%LOCALAPPDATA%\Temp\<GUID>` quedan `swap.vhdx` huérfanos de hasta 32 GB, que hay que
+     borrar;
+   - hay que borrar las salidas de `out/` escritas en los últimos minutos antes de relanzar.
 
 ## 2. Árbol de fuentes
 
