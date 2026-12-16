@@ -1,0 +1,1545 @@
+{
+ "checks": [
+  {
+   "check": "compose: sin puentes, la sección lo dice",
+   "ok": true,
+   "detail": "Sin puentes: Tor se conecta directamente y tu red puede ver que lo usas."
+  },
+  {
+   "check": "compose: abre la pantalla de los puentes",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "compose: sin nada que quitar no ofrece quitarlos",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "compose: dice qué línea está mal y por qué",
+   "ok": true,
+   "detail": "Línea 2: No es la línea de un puente."
+  },
+  {
+   "check": "compose: rechazado sin guardar nada",
+   "ok": true,
+   "detail": "['setTorBridges puentes=0 motivo=4']"
+  },
+  {
+   "check": "compose: el borrador sobrevive a la rotación",
+   "ok": true,
+   "detail": "obfs4 192.0.2.77:443 4352E58420E68F5E40BF7C74FADDCCD9D1349413 cert=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMw iat-mode=0\nhola"
+  },
+  {
+   "check": "compose: y el error también",
+   "ok": true,
+   "detail": "Línea 2: No es la línea de un puente."
+  },
+  {
+   "check": "compose: un webtunnel sin https se rechaza y lo explica",
+   "ok": true,
+   "detail": "Línea 1: Falta la dirección web («url=https://…»), o no es válida."
+  },
+  {
+   "check": "compose: avisa de que se guardaron",
+   "ok": true,
+   "detail": "['Puentes guardados: Tor solo saldrá a través de ellos.']"
+  },
+  {
+   "check": "compose: una sola petición",
+   "ok": true,
+   "detail": "['setTorBridges puentes=2 motivo=0']"
+  },
+  {
+   "check": "compose: vuelve a Ajustes",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "compose: la sección dice que se usan",
+   "ok": true,
+   "detail": "Tor sale por 2 puentes tuyos."
+  },
+  {
+   "check": "compose: se vuelve a abrir",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "compose: están los guardados, ya ordenados",
+   "ok": true,
+   "detail": "obfs4 192.0.2.77:443 4352E58420E68F5E40BF7C74FADDCCD9D1349413 cert=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMw iat-mode=0\nwebtunnel [2001:db8::7]:443 4352E58420E68F5E40BF7C74FADDCCD9D1349413 url=https://sitio-de-prueba.example/Ruta addr=192.0.2.78:443 ver=0.0.3"
+  },
+  {
+   "check": "compose: quitarlos pide confirmación",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "compose: cancelar no cambia nada",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "check": "compose: avisa de que se quitaron",
+   "ok": true,
+   "detail": "['Puentes quitados.']"
+  },
+  {
+   "check": "compose: una sola petición de quitarlos",
+   "ok": true,
+   "detail": "['clearTorBridges resultado=0']"
+  },
+  {
+   "check": "compose: Tor vuelve a salir directamente",
+   "ok": true,
+   "detail": "Sin puentes: Tor se conecta directamente y tu red puede ver que lo usas."
+  },
+  {
+   "check": "compose: «atrás» vuelve a Ajustes sin guardar",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "compose: el asistente lleva a los puentes",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "compose: guardar vuelve al asistente",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "compose: y dice que se usarán",
+   "ok": true,
+   "detail": "Tor sale por 2 puentes tuyos."
+  },
+  {
+   "check": "compose: conserva la opción elegida",
+   "ok": true,
+   "detail": "setup-vpn"
+  },
+  {
+   "check": "rust: sin puentes, la sección lo dice",
+   "ok": true,
+   "detail": "Sin puentes: Tor se conecta directamente y tu red puede ver que lo usas."
+  },
+  {
+   "check": "rust: abre la pantalla de los puentes",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust: sin nada que quitar no ofrece quitarlos",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust: dice qué línea está mal y por qué",
+   "ok": true,
+   "detail": "Línea 2: No es la línea de un puente."
+  },
+  {
+   "check": "rust: rechazado sin guardar nada",
+   "ok": true,
+   "detail": "['setTorBridges puentes=0 motivo=4']"
+  },
+  {
+   "check": "rust: el borrador sobrevive a la rotación",
+   "ok": true,
+   "detail": "obfs4 192.0.2.77:443 4352E58420E68F5E40BF7C74FADDCCD9D1349413 cert=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMw iat-mode=0\nhola"
+  },
+  {
+   "check": "rust: y el error también",
+   "ok": true,
+   "detail": "Línea 2: No es la línea de un puente."
+  },
+  {
+   "check": "rust: un webtunnel sin https se rechaza y lo explica",
+   "ok": true,
+   "detail": "Línea 1: Falta la dirección web («url=https://…»), o no es válida."
+  },
+  {
+   "check": "rust: avisa de que se guardaron",
+   "ok": true,
+   "detail": "['Puentes guardados: Tor solo saldrá a través de ellos.']"
+  },
+  {
+   "check": "rust: una sola petición",
+   "ok": true,
+   "detail": "['setTorBridges puentes=2 motivo=0']"
+  },
+  {
+   "check": "rust: vuelve a Ajustes",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust: la sección dice que se usan",
+   "ok": true,
+   "detail": "Tor sale por 2 puentes tuyos."
+  },
+  {
+   "check": "rust: se vuelve a abrir",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust: están los guardados, ya ordenados",
+   "ok": true,
+   "detail": "obfs4 192.0.2.77:443 4352E58420E68F5E40BF7C74FADDCCD9D1349413 cert=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMw iat-mode=0\nwebtunnel [2001:db8::7]:443 4352E58420E68F5E40BF7C74FADDCCD9D1349413 url=https://sitio-de-prueba.example/Ruta addr=192.0.2.78:443 ver=0.0.3"
+  },
+  {
+   "check": "rust: quitarlos pide confirmación",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust: cancelar no cambia nada",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "check": "rust: avisa de que se quitaron",
+   "ok": true,
+   "detail": "['Puentes quitados.']"
+  },
+  {
+   "check": "rust: una sola petición de quitarlos",
+   "ok": true,
+   "detail": "['clearTorBridges resultado=0']"
+  },
+  {
+   "check": "rust: Tor vuelve a salir directamente",
+   "ok": true,
+   "detail": "Sin puentes: Tor se conecta directamente y tu red puede ver que lo usas."
+  },
+  {
+   "check": "rust: «atrás» vuelve a Ajustes sin guardar",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust: el asistente lleva a los puentes",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust: guardar vuelve al asistente",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust: y dice que se usarán",
+   "ok": true,
+   "detail": "Tor sale por 2 puentes tuyos."
+  },
+  {
+   "check": "rust: conserva la opción elegida",
+   "ok": true,
+   "detail": "setup-vpn"
+  },
+  {
+   "check": "(preparado) estado antiguo con un puente en claro",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "Tor arranca con los puentes y guarda su estado cifrado",
+   "ok": true,
+   "detail": "['/data/data/com.neomambi.unbound.tunnel/no_backup/tor-state/state/guards.json']"
+  },
+  {
+   "check": "nada en el almacenamiento que se lee sin desbloquear",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "check": "los puentes no aparecen en logcat",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "ni en claro en las preferencias del túnel",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "check": "al dejar de usarlos se borra lo que guardó Tor",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "check": "rust = compose: semántica de section",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust = compose: geometría de section (±2 dp)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust = compose: semántica de screen",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust = compose: geometría de screen (±2 dp)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust = compose: semántica de section_own",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust = compose: geometría de section_own (±2 dp)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust = compose: semántica de screen_own",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust = compose: geometría de screen_own (±2 dp)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust = compose: semántica de dialog",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust = compose: geometría de dialog (±2 dp)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust = compose: semántica de wizard",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust = compose: geometría de wizard (±2 dp)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust = compose: save_toasts",
+   "ok": true,
+   "detail": "['Puentes guardados: Tor solo saldrá a través de ellos.'] ≠ ['Puentes guardados: Tor solo saldrá a través de ellos.']"
+  },
+  {
+   "check": "rust = compose: clear_toasts",
+   "ok": true,
+   "detail": "['Puentes quitados.'] ≠ ['Puentes quitados.']"
+  },
+  {
+   "check": "rust = compose: checked_after",
+   "ok": true,
+   "detail": "'setup-vpn' ≠ 'setup-vpn'"
+  }
+ ],
+ "records": {
+  "compose": {
+   "section": {
+    "bridges-summary": {
+     "text": "Sin puentes: Tor se conecta directamente y tu red puede ver que lo usas.",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      543.2,
+      363.4,
+      48.0
+     ]
+    },
+    "bridges-open": {
+     "text": "Añadir puentes",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      599.6,
+      142.5,
+      48.0
+     ]
+    }
+   },
+   "screen": {
+    "bridges-heading": {
+     "text": "Puentes de Tor",
+     "desc": null,
+     "enabled": true,
+     "heading": true,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      75.8,
+      161.1,
+      32.0
+     ]
+    },
+    "bridges-intro": {
+     "text": "Si tu red bloquea Tor, o no quieres que vea que lo usas, un puente te conecta por una dirección que no está en la lista pública. Pega los que te dieron, uno por línea: sirven los webtunnel, los obfs4 y los directos.",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      115.8,
+      363.4,
+      120.0
+     ]
+    },
+    "bridges-where": {
+     "text": "Para conseguirlos desde otro dispositivo: la web bridges.torproject.org, el bot @GetBridgesBot de Telegram o un correo a bridges@torproject.org desde Gmail o Riseup.",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      243.8,
+      363.4,
+      48.0
+     ]
+    },
+    "bridges-field": {
+     "text": "obfs4 dirección:puerto huella cert=… iat-mode=0",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": null,
+     "role": "edit",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      299.8,
+      363.4,
+      80.0
+     ],
+     "editable": true,
+     "multiLine": false,
+     "inputType": 0,
+     "maxTextLength": -1,
+     "sel": "-1,-1",
+     "focused": false,
+     "stateDesc": null,
+     "setText": true,
+     "setSelection": false,
+     "imeEnter": true,
+     "hint": null,
+     "showingHint": false
+    },
+    "bridges-save": {
+     "text": "Guardar",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      396.2,
+      363.4,
+      48.0
+     ]
+    },
+    "bridges-cancel": {
+     "text": "Cancelar",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      452.2,
+      79.6,
+      48.0
+     ]
+    }
+   },
+   "error": {
+    "text": "Línea 2: No es la línea de un puente.",
+    "desc": null,
+    "enabled": true,
+    "heading": false,
+    "live": 1,
+    "actionClick": false,
+    "actionLongClick": false,
+    "longClickLabel": null,
+    "role": "text",
+    "checkable": false,
+    "checked": false,
+    "coll": null,
+    "item": null,
+    "scrollForward": false,
+    "scrollBackward": false,
+    "box_dp": [
+     24.0,
+     507.8,
+     272.0,
+     24.0
+    ]
+   },
+   "error_web": {
+    "text": "Línea 1: Falta la dirección web («url=https://…»), o no es válida.",
+    "desc": null,
+    "enabled": true,
+    "heading": false,
+    "live": 1,
+    "actionClick": false,
+    "actionLongClick": false,
+    "longClickLabel": null,
+    "role": "text",
+    "checkable": false,
+    "checked": false,
+    "coll": null,
+    "item": null,
+    "scrollForward": false,
+    "scrollBackward": false,
+    "box_dp": [
+     24.0,
+     459.8,
+     363.4,
+     48.0
+    ]
+   },
+   "save_toasts": [
+    "Puentes guardados: Tor solo saldrá a través de ellos."
+   ],
+   "section_own": {
+    "bridges-summary": {
+     "text": "Tor sale por 2 puentes tuyos.",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      650.3,
+      219.4,
+      24.0
+     ]
+    },
+    "bridges-open": {
+     "text": "Cambiar puentes",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      682.7,
+      153.9,
+      48.0
+     ]
+    }
+   },
+   "screen_own": {
+    "bridges-heading": {
+     "text": "Puentes de Tor",
+     "desc": null,
+     "enabled": true,
+     "heading": true,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      75.8,
+      161.1,
+      32.0
+     ]
+    },
+    "bridges-intro": {
+     "text": "Si tu red bloquea Tor, o no quieres que vea que lo usas, un puente te conecta por una dirección que no está en la lista pública. Pega los que te dieron, uno por línea: sirven los webtunnel, los obfs4 y los directos.",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      115.8,
+      363.4,
+      120.0
+     ]
+    },
+    "bridges-where": {
+     "text": "Para conseguirlos desde otro dispositivo: la web bridges.torproject.org, el bot @GetBridgesBot de Telegram o un correo a bridges@torproject.org desde Gmail o Riseup.",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      243.8,
+      363.4,
+      48.0
+     ]
+    },
+    "bridges-field": {
+     "text": "obfs4 192.0.2.77:443 4352E58420E68F5E40BF7C74FADDCCD9D1349413 cert=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMw iat-mode=0\nwebtunnel [2001:db8::7]:443 4352E58420E68F5E40BF7C74FADDCCD9D1349413 url=https://sitio-de-prueba.example/Ruta addr=192.0.2.78:443 ver=0.0.3",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": null,
+     "role": "edit",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      299.8,
+      363.4,
+      296.0
+     ],
+     "editable": true,
+     "multiLine": false,
+     "inputType": 0,
+     "maxTextLength": -1,
+     "sel": "0,0",
+     "focused": false,
+     "stateDesc": null,
+     "setText": true,
+     "setSelection": true,
+     "imeEnter": true,
+     "hint": null,
+     "showingHint": false
+    },
+    "bridges-save": {
+     "text": "Guardar",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      612.2,
+      363.4,
+      48.0
+     ]
+    },
+    "bridges-clear": {
+     "text": "Dejar de usar puentes",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      668.2,
+      160.4,
+      48.0
+     ]
+    },
+    "bridges-cancel": {
+     "text": "Cancelar",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      724.2,
+      79.6,
+      48.0
+     ]
+    }
+   },
+   "dialog": {
+    "dialog-title": {
+     "text": "¿Dejar de usar puentes?",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      69.7,
+      370.7,
+      254.9,
+      32.0
+     ]
+    },
+    "dialog-text": {
+     "text": "Tor usará los de la configuración firmada, si los trae. Si no, se conectará directamente: tu red podrá ver que usas Tor y quizá lo bloquee.",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      69.7,
+      418.7,
+      272.0,
+      80.8
+     ]
+    },
+    "dismiss": {
+     "text": "Cancelar",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      93.7,
+      523.8,
+      79.6,
+      48.0
+     ]
+    },
+    "confirm": {
+     "text": "Dejar de usar puentes",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      181.3,
+      523.8,
+      160.4,
+      48.0
+     ]
+    }
+   },
+   "clear_toasts": [
+    "Puentes quitados."
+   ],
+   "wizard": {
+    "bridges-open": {
+     "text": "¿Tu red bloquea Tor? Añade puentes",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      556.6,
+      250.3,
+      48.0
+     ]
+    }
+   },
+   "checked_after": "setup-vpn"
+  },
+  "rust": {
+   "section": {
+    "bridges-summary": {
+     "text": "Sin puentes: Tor se conecta directamente y tu red puede ver que lo usas.",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      457.9,
+      363.4,
+      48.0
+     ]
+    },
+    "bridges-open": {
+     "text": "Añadir puentes",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      513.9,
+      142.1,
+      48.0
+     ]
+    }
+   },
+   "screen": {
+    "bridges-heading": {
+     "text": "Puentes de Tor",
+     "desc": null,
+     "enabled": true,
+     "heading": true,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      75.8,
+      161.1,
+      32.0
+     ]
+    },
+    "bridges-intro": {
+     "text": "Si tu red bloquea Tor, o no quieres que vea que lo usas, un puente te conecta por una dirección que no está en la lista pública. Pega los que te dieron, uno por línea: sirven los webtunnel, los obfs4 y los directos.",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      115.8,
+      363.4,
+      120.0
+     ]
+    },
+    "bridges-where": {
+     "text": "Para conseguirlos desde otro dispositivo: la web bridges.torproject.org, el bot @GetBridgesBot de Telegram o un correo a bridges@torproject.org desde Gmail o Riseup.",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      243.8,
+      363.4,
+      48.0
+     ]
+    },
+    "bridges-field": {
+     "text": "obfs4 dirección:puerto huella cert=… iat-mode=0",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": null,
+     "role": "edit",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      299.8,
+      363.4,
+      80.0
+     ],
+     "editable": true,
+     "multiLine": false,
+     "inputType": 0,
+     "maxTextLength": -1,
+     "sel": "-1,-1",
+     "focused": false,
+     "stateDesc": null,
+     "setText": true,
+     "setSelection": false,
+     "imeEnter": true,
+     "hint": "obfs4 dirección:puerto huella cert=… iat-mode=0",
+     "showingHint": true
+    },
+    "bridges-save": {
+     "text": "Guardar",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      395.8,
+      363.4,
+      48.0
+     ]
+    },
+    "bridges-cancel": {
+     "text": "Cancelar",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      451.8,
+      79.2,
+      48.0
+     ]
+    }
+   },
+   "error": {
+    "text": "Línea 2: No es la línea de un puente.",
+    "desc": null,
+    "enabled": true,
+    "heading": false,
+    "live": 1,
+    "actionClick": false,
+    "actionLongClick": false,
+    "longClickLabel": null,
+    "role": "text",
+    "checkable": false,
+    "checked": false,
+    "coll": null,
+    "item": null,
+    "scrollForward": false,
+    "scrollBackward": false,
+    "box_dp": [
+     24.0,
+     470.5,
+     271.6,
+     24.0
+    ]
+   },
+   "error_web": {
+    "text": "Línea 1: Falta la dirección web («url=https://…»), o no es válida.",
+    "desc": null,
+    "enabled": true,
+    "heading": false,
+    "live": 1,
+    "actionClick": false,
+    "actionLongClick": false,
+    "longClickLabel": null,
+    "role": "text",
+    "checkable": false,
+    "checked": false,
+    "coll": null,
+    "item": null,
+    "scrollForward": false,
+    "scrollBackward": false,
+    "box_dp": [
+     24.0,
+     433.1,
+     363.4,
+     48.0
+    ]
+   },
+   "save_toasts": [
+    "Puentes guardados: Tor solo saldrá a través de ellos."
+   ],
+   "section_own": {
+    "bridges-summary": {
+     "text": "Tor sale por 2 puentes tuyos.",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      512.8,
+      219.0,
+      24.0
+     ]
+    },
+    "bridges-open": {
+     "text": "Cambiar puentes",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      544.8,
+      153.5,
+      48.0
+     ]
+    }
+   },
+   "screen_own": {
+    "bridges-heading": {
+     "text": "Puentes de Tor",
+     "desc": null,
+     "enabled": true,
+     "heading": true,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      75.8,
+      161.1,
+      32.0
+     ]
+    },
+    "bridges-intro": {
+     "text": "Si tu red bloquea Tor, o no quieres que vea que lo usas, un puente te conecta por una dirección que no está en la lista pública. Pega los que te dieron, uno por línea: sirven los webtunnel, los obfs4 y los directos.",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      115.8,
+      363.4,
+      120.0
+     ]
+    },
+    "bridges-where": {
+     "text": "Para conseguirlos desde otro dispositivo: la web bridges.torproject.org, el bot @GetBridgesBot de Telegram o un correo a bridges@torproject.org desde Gmail o Riseup.",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      243.8,
+      363.4,
+      48.0
+     ]
+    },
+    "bridges-field": {
+     "text": "obfs4 192.0.2.77:443 4352E58420E68F5E40BF7C74FADDCCD9D1349413 cert=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMw iat-mode=0\nwebtunnel [2001:db8::7]:443 4352E58420E68F5E40BF7C74FADDCCD9D1349413 url=https://sitio-de-prueba.example/Ruta addr=192.0.2.78:443 ver=0.0.3",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": true,
+     "longClickLabel": null,
+     "role": "edit",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      299.8,
+      363.4,
+      296.0
+     ],
+     "editable": true,
+     "multiLine": false,
+     "inputType": 0,
+     "maxTextLength": -1,
+     "sel": "0,0",
+     "focused": false,
+     "stateDesc": null,
+     "setText": true,
+     "setSelection": true,
+     "imeEnter": true,
+     "hint": "obfs4 dirección:puerto huella cert=… iat-mode=0",
+     "showingHint": false
+    },
+    "bridges-save": {
+     "text": "Guardar",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      611.8,
+      363.4,
+      48.0
+     ]
+    },
+    "bridges-clear": {
+     "text": "Dejar de usar puentes",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      667.8,
+      160.0,
+      48.0
+     ]
+    },
+    "bridges-cancel": {
+     "text": "Cancelar",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      723.8,
+      79.2,
+      48.0
+     ]
+    }
+   },
+   "dialog": {
+    "dialog-title": {
+     "text": "¿Dejar de usar puentes?",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      69.7,
+      370.7,
+      254.9,
+      32.0
+     ]
+    },
+    "dialog-text": {
+     "text": "Tor usará los de la configuración firmada, si los trae. Si no, se conectará directamente: tu red podrá ver que usas Tor y quizá lo bloquee.",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      69.7,
+      418.7,
+      272.0,
+      80.8
+     ]
+    },
+    "dismiss": {
+     "text": "Cancelar",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      94.5,
+      523.4,
+      79.2,
+      48.0
+     ]
+    },
+    "confirm": {
+     "text": "Dejar de usar puentes",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      181.7,
+      523.4,
+      160.0,
+      48.0
+     ]
+    }
+   },
+   "clear_toasts": [
+    "Puentes quitados."
+   ],
+   "wizard": {
+    "bridges-open": {
+     "text": "¿Tu red bloquea Tor? Añade puentes",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      556.2,
+      249.9,
+      48.0
+     ]
+    }
+   },
+   "checked_after": "setup-vpn"
+  }
+ }
+}

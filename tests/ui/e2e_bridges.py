@@ -10,7 +10,7 @@ Para cada variante, sin puentes al empezar:
    geometría, frente a A;
 2. un texto que no es un puente se rechaza con la línea y el motivo, y el
    borrador y el error sobreviven a la rotación;
-3. dos puentes se guardan con una sola petición aunque se toque dos veces, y
+3. dos puentes (obfs4 y webtunnel) se guardan con una sola petición aunque se toque dos veces, y
    la sección lo dice;
 4. al volver a entrar están los guardados; «Dejar de usar puentes» pide
    confirmación: cancelar no cambia nada y confirmar deja Tor directo;
@@ -46,13 +46,17 @@ CERT = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMw"
 # TEST-NET-1 (RFC 5737): inalcanzables.
 IP1, IP2 = "192.0.2.77", "192.0.2.78"
 OBFS4 = f"obfs4 {IP1}:443 {FP} cert={CERT} iat-mode=0"
-PASTED = f"Bridge {OBFS4}\n\n{IP2}:9001 {FP.lower()}\n"
-STORED = f"{OBFS4}\n{IP2}:9001 {FP}"
+SITE = "sitio-de-prueba.example"
+WEB = f"webtunnel [2001:db8::7]:443 {FP} url=https://{SITE}/Ruta addr={IP2}:443 ver=0.0.3"
+PASTED = (f"Bridge {OBFS4}\n\nWebTunnel [2001:db8::7]:443 {FP.lower()} ver=0.0.3 addr={IP2}:443"
+          f" url=HTTPS://{SITE.title()}/Ruta\n")
+STORED = f"{OBFS4}\n{WEB}"
 DIRECT = "Sin puentes: Tor se conecta directamente y tu red puede ver que lo usas."
 OWN2 = "Tor sale por 2 puentes tuyos."
 SAVED = "Puentes guardados: Tor solo saldrá a través de ellos."
 CLEARED = "Puentes quitados."
 BAD = "Línea 2: No es la línea de un puente."
+NO_HTTPS = "Línea 1: Falta la dirección web («url=https://…»), o no es válida."
 LAB = f"{TUNNEL}/.LabControlActivity"
 
 
@@ -68,8 +72,8 @@ def notices(evs: list[dict], package: str) -> list[str]:
 
 
 def files_with(dev: Device, root: str) -> list[str]:
-    """Ficheros bajo `root` con la dirección de un puente en claro."""
-    return dev.sh(f"su 0 grep -rlaF -e {IP1} -e {IP2} {root}", check=False).split()
+    """Ficheros bajo `root` con la dirección o el sitio de un puente en claro."""
+    return dev.sh(f"su 0 grep -rlaF -e {IP1} -e {IP2} -e {SITE} {root}", check=False).split()
 
 
 class Bridges(Screen):
@@ -96,6 +100,16 @@ class Bridges(Screen):
         if "mInputShown=true" in self.dev.sh("dumpsys input_method", check=False):
             self.dev.sh("input keyevent 4")
             time.sleep(0.8)
+
+
+def from_button(tags: dict[str, dict]) -> dict[str, dict]:
+    """Con la altura contada desde el botón de la sección.
+
+    Para verla hay que desplazar la página con un gesto, y dónde se detiene
+    depende de él: la altura absoluta no dice nada del diseño.
+    """
+    y0 = tags["bridges-open"]["box_dp"][1]
+    return {k: {**v, "box_dp": [v["box_dp"][0], v["box_dp"][1] - y0, *v["box_dp"][2:]]} for k, v in tags.items()}
 
 
 def home(s: Bridges, setup: bool = False) -> None:
@@ -140,6 +154,13 @@ def run_variant(dev: Device, s: Bridges, c: Checks, rec: dict) -> None:
     c.check(f"{n}: el borrador sobrevive a la rotación", s.text("bridges-field") == f"{OBFS4}\nhola",
             str(s.text("bridges-field")))
     c.check(f"{n}: y el error también", s.text("bridges-error") == BAD, str(s.text("bridges-error")))
+
+    dev.a11y_action("bridges-field", "setText", WEB.replace("https:", "http:"))
+    s.hide_keyboard()
+    s.press("bridges-save")
+    c.check(f"{n}: un webtunnel sin https se rechaza y lo explica",
+            bool(poll(lambda: s.text("bridges-error") == NO_HTTPS, 5)), str(s.text("bridges-error")))
+    rec["error_web"] = s.tags().get("bridges-error")
 
     # 3. Guardar, con dos toques seguidos.
     dev.a11y_action("bridges-field", "setText", PASTED)
@@ -245,7 +266,7 @@ def main() -> int:
             except Exception as e:  # noqa: BLE001
                 c.check(f"{n}: la prueba termina", False, repr(e))
                 dev.rotate(0)
-            leaks += [ln for ln in dev.adb("logcat", "-d", "-b", "all").splitlines() if IP1 in ln or IP2 in ln]
+            leaks += [ln for ln in dev.adb("logcat", "-d", "-b", "all").splitlines() if any(x in ln for x in (IP1, IP2, SITE))]
         # Con puentes guardados y el túnel en Tor: ni en el registro, ni en
         # claro en las preferencias, ni donde se lee antes de desbloquear (el
         # estado de Tor los nombra).
@@ -263,7 +284,7 @@ def main() -> int:
         c.check("Tor arranca con los puentes y guarda su estado cifrado", bool(state), str(state))
         early = files_with(dev, f"/data/user_de/0/{TUNNEL}")
         c.check("nada en el almacenamiento que se lee sin desbloquear", not early, str(early))
-        leaks += [ln for ln in dev.adb("logcat", "-d", "-b", "all").splitlines() if IP1 in ln or IP2 in ln]
+        leaks += [ln for ln in dev.adb("logcat", "-d", "-b", "all").splitlines() if any(x in ln for x in (IP1, IP2, SITE))]
         c.check("los puentes no aparecen en logcat", not leaks, "; ".join(leaks[:3])[:400])
         plain = files_with(dev, f"/data/data/{TUNNEL}/shared_prefs")
         c.check("ni en claro en las preferencias del túnel", not plain, str(plain))
@@ -282,7 +303,8 @@ def main() -> int:
         print("== comparación", flush=True)
         A, B = records["compose"], records["rust"]
         for k in ("section", "screen", "section_own", "screen_own", "dialog", "wizard"):
-            behaviour, geometry = compare(A[k], B[k])
+            scrolled = k in ("section", "section_own", "wizard")
+            behaviour, geometry = compare(*(from_button(x[k]) if scrolled else x[k] for x in (A, B)))
             c.check(f"rust = compose: semántica de {k}", not behaviour, "; ".join(behaviour))
             c.check(f"rust = compose: geometría de {k} (±2 dp)", not geometry, "; ".join(geometry))
         for k in ("save_toasts", "clear_toasts", "checked_after"):

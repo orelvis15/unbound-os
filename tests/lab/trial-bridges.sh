@@ -41,6 +41,15 @@ bridges=(--bridge "obfs4 192.0.2.11:443 $FP $CERT iat-mode=0" --bridge "192.0.2.
 a() { adb -s "$serial" "$@"; }
 now() { python3 -I -c 'import time; print(f"{time.time():.3f}")'; }
 timeline() { echo "$(now) $*" | tee -a "$dir/linea.log"; }
+# El reloj de la captura va hasta un segundo por detrás del anfitrión: sin la
+# pausa, lo primero que hace cada fase quedaría fuera de ella.
+phase_start() { timeline "inicio $1"; sleep 2; }
+# Cuándo arrancó el kernel. Hasta entonces el teléfono seguía desbloqueado y lo
+# que salía era del arranque anterior.
+mark_boot() {
+  local up; up="$(a shell cat /proc/uptime | tr -d '\r' | cut -d' ' -f1)"
+  python3 -I -c 'import sys, time; print(f"{time.time() - float(sys.argv[1]):.3f} arranque {sys.argv[2]}")' "$up" "$1" | tee -a "$dir/linea.log"
+}
 # Guarda el registro del túnel de la fase y empieza otro.
 phase_end() { a logcat -d -s UnboundTunnel UnboundBoot UnboundControl UnboundLab > "$dir/fase-$1.log" 2>&1 || true; timeline "fin $1"; }
 user_state() { a shell am get-started-user-state 0 | tr -d '\r'; }
@@ -76,6 +85,7 @@ reboot_locked() {  # reinicia y comprueba que el usuario sigue sin desbloquear
     sleep 2
   done
   [[ "$(user_state)" == RUNNING_LOCKED ]] || abort "el usuario no está bloqueado: $(user_state)"
+  mark_boot "$1"
 }
 unlock() {
   a shell locksettings verify --old $PIN >/dev/null
@@ -94,19 +104,19 @@ bundle "$dir/puentes.unbound"
 a logcat -c
 import_bundle "$dir/puentes.unbound"
 sleep 3
-timeline "inicio puentes"
+phase_start puentes
 a shell am start -n $T/.LabControlActivity --ei mode 1 >/dev/null
 sleep 60
 phase_end puentes
 
 a shell locksettings set-pin $PIN >/dev/null
-timeline "inicio bloqueado"
-reboot_locked
+phase_start bloqueado
+reboot_locked bloqueado
 sleep 90
 phase_end bloqueado
 
 a logcat -c
-timeline "inicio desbloqueado"
+phase_start desbloqueado
 unlock
 sleep 60
 phase_end desbloqueado
@@ -115,12 +125,12 @@ phase_end desbloqueado
 # sola (el extremo, 192.0.2.50, no contesta; basta con que lo intente).
 a shell am start -n $T/.LabControlActivity --ei mode 2 >/dev/null
 sleep 5
-timeline "inicio vpn_bloqueada"
-reboot_locked
+phase_start vpn_bloqueada
+reboot_locked vpn_bloqueada
 sleep 20
 phase_end vpn_bloqueada
 a logcat -c
-timeline "inicio vpn_desbloqueada"
+phase_start vpn_desbloqueada
 unlock
 sleep 25
 phase_end vpn_desbloqueada
@@ -130,13 +140,13 @@ bundle "$dir/vence.unbound" --minutes 1
 import_bundle "$dir/vence.unbound"
 sleep 70
 a logcat -c
-timeline "inicio vencido"
+phase_start vencido
 a shell am start -n $T/.LabControlActivity --ei mode 1 >/dev/null
 sleep 60
 phase_end vencido
 
 a logcat -c
-timeline "inicio propios"
+phase_start propios
 a shell "am start -n $T/.LabControlActivity --es own_bridges 'obfs4 192.0.2.11:443 $FP $CERT iat-mode=0'" >/dev/null
 sleep 60
 phase_end propios
@@ -155,7 +165,7 @@ d = f"{trial}/sesion"
 pcap = f"{d}/exterior.pcap"
 marks = {}
 for line in open(f"{d}/linea.log"):
-    m = re.match(r"([\d.]+) (inicio|fin) (\w+)", line)
+    m = re.match(r"([\d.]+) (inicio|fin|arranque) (\w+)", line)
     if m:
         marks.setdefault(m[3], {})[m[2]] = float(m[1])
 
@@ -194,15 +204,21 @@ for ts, link, frame in read_pcap(pcap):
 offset = capture_clock_offset(pcap, last)
 BRIDGES = {"192.0.2.11", "192.0.2.12"}
 phases, problems = {}, []
-for name, m in marks.items():
-    log = open(f"{d}/fase-{name}.log").read()
+# Lo que sale entre una fase y la siguiente también cuenta.
+first = min(m["inicio"] for m in marks.values())
+def inside(name, at):
+    if name == "entre_fases":
+        return at >= first and not any(m["inicio"] <= at <= m["fin"] for m in marks.values())
+    return marks[name]["inicio"] <= at <= marks[name]["fin"]
+for name in [*marks, "entre_fases"]:
+    log = open(f"{d}/fase-{name}.log").read() if name in marks else ""
     bridge = other = 0
     unknown = set()
     for ts, dst, proto, dport in packets:
-        if proto != 6 or not m["inicio"] <= ts - offset <= m["fin"]:
+        if proto != 6 or not inside(name, ts - offset):
             continue
         if dst in BRIDGES:
-            bridge += 1
+            bridge += ts - offset >= marks.get(name, {}).get("arranque", 0)
         elif not dst.startswith(("10.0.2.", "fec0:", "fe80:")) and dst not in resolved:
             other += 1
             unknown.add(f"{dst}:{dport}")
