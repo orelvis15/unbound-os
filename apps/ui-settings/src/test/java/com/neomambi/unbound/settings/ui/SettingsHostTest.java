@@ -24,7 +24,20 @@ public class SettingsHostTest {
             4, 0, 0, 0,
             0, 8, 0, 0, 0, 0, 0, 0,
             1,
-        }, MeshSummarySource.summary(true, 2, 3, 4, 2048, true));
+            0,
+        }, MeshSummarySource.summary(true, 2, 3, 4, 2048, true, MeshSummarySource.NO_EGRESS));
+    }
+
+    /** Salida por la malla detrás del resumen (rust/apps/settings/src/egress.rs). */
+    @Test
+    public void egressLayout() {
+        assertArrayEquals(new byte[] {
+            1, 1,
+            0, (byte) 0xc2, (byte) 0xeb, 0x0b, 0, 0, 0, 0,
+            5, 0, 0, 0, 0, 0, 0, 0,
+            1, 0, 0, 0, 0, 0, 0, 0,
+        }, MeshSummarySource.egress(true, 200_000_000L, 5, 1));
+        assertArrayEquals(new byte[] {0}, MeshSummarySource.NO_EGRESS);
     }
 
     /** Sin servicio o con uno que falla: no disponible. */

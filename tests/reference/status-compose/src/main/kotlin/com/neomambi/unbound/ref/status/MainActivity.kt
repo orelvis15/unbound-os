@@ -265,6 +265,11 @@ fun StatusScreen(bridges: Bridges?, onReadBridges: () -> Unit, onBridges: () -> 
     // El diálogo abierto sí (rememberSaveable).
     var pending by rememberSaveable { mutableStateOf<Int?>(null) }
     var deviceKey by remember { mutableStateOf<Pair<Int, String>?>(null) }
+    // Salida por la malla: (vinculación, activado) según el túnel.
+    var meshEgress by remember { mutableStateOf<Pair<Int, Boolean>?>(null) }
+    var meshEgressBusy by remember { mutableStateOf(false) }
+    var shareConfirming by remember { mutableStateOf(false) }
+    var shareBusy by remember { mutableStateOf(false) }
     // Registrado siempre, no solo con el estado verificado: el documento llega
     // aunque la actividad se haya recreado o el proceso haya muerto con el
     // selector delante (ActivityResultRegistry guarda la petición y lo entrega
@@ -358,6 +363,10 @@ fun StatusScreen(bridges: Bridges?, onReadBridges: () -> Unit, onBridges: () -> 
                     TunnelCalls.call(context, { it.devicePublicKey ?: "" }) { key ->
                         deviceKey = epoch to (key?.takeIf { it.isNotEmpty() } ?: NO_KEY)
                     }
+                    // La salida por la malla, también en cada vinculación (null con un túnel anterior).
+                    TunnelCalls.call(context, { if (it.apiVersion >= 3) it.meshEgress else null }) { on ->
+                        if ((link as? Link.Verified)?.epoch == epoch) meshEgress = on?.let { epoch to it }
+                    }
                 }
                 Text(DEVICE_KEY, style = title, modifier = Modifier.padding(top = 24.dp, bottom = 8.dp).semantics { heading() })
                 val key = deviceKey?.takeIf { it.first == l.epoch }?.second ?: NO_KEY
@@ -395,6 +404,80 @@ fun StatusScreen(bridges: Bridges?, onReadBridges: () -> Unit, onBridges: () -> 
             enabled = meshIntent != null,
             modifier = Modifier.testTag("mesh-open"),
         ) { Text(MESH_OPEN) }
+        val epoch = (link as? Link.Verified)?.epoch
+        val useMesh = meshEgress?.takeIf { it.first == epoch }?.second
+        val share = m?.share
+        fun requestShare(on: Boolean) {
+            shareBusy = true
+            MeshCalls.allowEgress(context, on) { ok ->
+                shareBusy = false
+                if (ok) {
+                    // Hasta la siguiente lectura, lo pedido (con la cuota entera).
+                    mesh = mesh?.let { c ->
+                        c.copy(share = c.share?.let { s ->
+                            s.copy(active = on, used = 0, quota = if (on) EGRESS_QUOTA else s.quota)
+                        })
+                    }
+                } else {
+                    Toast.makeText(context, EGRESS_MESH_MISSING, Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+        MeshEgressSection(
+            useMesh = useMesh,
+            useEnabled = useMesh != null && !meshEgressBusy,
+            onUse = { on ->
+                if (useMesh != null && on != useMesh && !meshEgressBusy) {
+                    meshEgressBusy = true
+                    TunnelCalls.call(context, { s ->
+                        if (s.apiVersion < 3) {
+                            null
+                        } else {
+                            s.setMeshEgress(on)
+                            s.meshEgress
+                        }
+                    }) { r ->
+                        meshEgressBusy = false
+                        val now = (link as? Link.Verified)?.epoch
+                        when {
+                            r == null -> Toast.makeText(context, TUNNEL_MISSING, Toast.LENGTH_LONG).show()
+                            now != null -> meshEgress = now to r
+                        }
+                    }
+                }
+            },
+            share = share,
+            shareEnabled = share != null && !shareBusy,
+            onShare = { on ->
+                if (share != null && share.active != on && !shareBusy) {
+                    // Gasta datos y batería de quien comparte: primero se avisa.
+                    if (on) shareConfirming = true else requestShare(false)
+                }
+            },
+        )
+        if (shareConfirming && share != null) {
+            AlertDialog(
+                onDismissRequest = { shareConfirming = false },
+                modifier = Modifier.semantics { testTagsAsResourceId = true },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            // Una confirmación, una petición.
+                            if (shareConfirming) {
+                                shareConfirming = false
+                                requestShare(true)
+                            }
+                        },
+                        modifier = Modifier.testTag("confirm"),
+                    ) { Text(EGRESS_SHARE_CONFIRM) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { shareConfirming = false }, modifier = Modifier.testTag("dismiss")) { Text(CANCEL) }
+                },
+                title = { Text(EGRESS_SHARE_TITLE, modifier = Modifier.testTag("dialog-title")) },
+                text = { Text(EGRESS_SHARE_MSG, modifier = Modifier.testTag("dialog-text")) },
+            )
+        }
         pending?.let { mode ->
             AlertDialog(
                 onDismissRequest = { pending = null },

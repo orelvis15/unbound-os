@@ -14,7 +14,7 @@ teléfono hasta alguien con Internet y vuelvan por el mismo camino.
 - **Las dos partes lo eligen**, y viene apagado:
   - la pasarela, con «Compartir mi conexión con mis contactos», con cuota de bytes y fecha de
     fin, como el reenvío de sobres (`allowRelay`);
-  - el cliente, con «Usar la conexión de un contacto cuando no tenga red».
+  - el cliente, con «Sin red, salir a Tor por un contacto».
 - Sin puentes por la malla: si el cliente tiene puentes, no usa la malla.
 
 ## Recorrido de una conexión
@@ -139,6 +139,24 @@ Por fases, cada una con sus pruebas:
    capturas tuvo fugas ([ESTADO.md](ESTADO.md)). Pendiente: que la pantalla diga que no hay
    salida cuando se corta la malla (Tor sigue «listo» hasta notarlo), y probarlo por
    Bluetooth real.
-4. Ajustes: los dos interruptores, con su cuota y su aviso.
+4. Ajustes: los dos interruptores, con su cuota y su aviso. **Hecha**. En la sección de la
+   malla de Ajustes (`rust/apps/settings/src/egress.rs`, y la referencia en Compose):
+   - «Sin red, salir a Tor por un contacto» lee y cambia lo que guarda el túnel
+     (`getMeshEgress`, `setMeshEgress`), una lectura por cada vínculo con el servicio;
+   - «Compartir mi conexión con mis contactos» pregunta antes: 24 horas y hasta 200 MB, el
+     gasto de datos y batería, y que la red ve más tráfico de Tor. Al confirmar llama a
+     `allowEgress` del servicio de malla. Apagarlo no pregunta. Mientras comparte, debajo
+     dice lo gastado («Compartiendo: 3 MB de 200 MB usados.»).
+   - Sin servicio de malla, o con uno sin salida, el interruptor queda inhabilitado.
+
+   El 2026-12-16, `tests/ui/e2e_egress.py` pasó **56/56** dos veces, contra el túnel y el
+   servicio de malla de verdad:
+   - una petición por toque, contada en sus registros de auditoría;
+   - cancelar o atrás no piden nada; confirmar dos veces seguidas pide una vez;
+   - el servicio queda compartiendo 200 MB durante 24 h;
+   - la misma semántica y geometría (±2 dp) que en Compose.
+
+   Diferencia aceptada: en Compose la fila `toggleable` no publica el papel de interruptor en
+   el árbol de accesibilidad; en Rust es un `Switch` de Android.
 
 [ESTADO.md](ESTADO.md) dice hasta dónde se ha llegado.

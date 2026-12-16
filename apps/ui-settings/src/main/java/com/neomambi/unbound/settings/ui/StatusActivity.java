@@ -34,6 +34,7 @@ public final class StatusActivity extends UnboundActivity {
         Map<String, PlatformAction> all = new HashMap<>(TunnelActions.all());
         all.put(SetupState.DONE, SetupState.doneAction());
         all.put(MeshSummarySource.OPEN, MeshSummarySource.openAction());
+        all.put(MeshSummarySource.ALLOW_EGRESS, MeshSummarySource.allowEgressAction());
         return all;
     }
 

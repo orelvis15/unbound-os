@@ -119,6 +119,8 @@ public final class LabControlActivity extends Activity {
                     + " salida_malla=" + new PolicyStore(this).meshEgress()
                     + " aislamiento_por_app=" + st.perAppIsolation
                     + " bytes_in=" + st.bytesIn + " bytes_out=" + st.bytesOut);
+        } else {
+            Log.i(TAG, "status sin servicio salida_malla=" + new PolicyStore(this).meshEgress());
         }
         finish();
     }

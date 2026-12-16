@@ -315,7 +315,9 @@ def main() -> int:
     target = other(start_tag or "mode-block")
     dialogs, panes, windows, announced = {}, {}, {}, {}
     for s in (A, B):
-        s.open()
+        # Desde arriba: el paso anterior dejó la página desplazada hasta el final,
+        # y con la salida por la malla las opciones ya no caben en esa vista.
+        s.open(fresh=True)
         # Durante la captura solo se toca: otra orden del driver la cortaría.
         x, y = s.center(target)
         with dev.screen_reader():

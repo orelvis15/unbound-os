@@ -36,7 +36,9 @@
 //!   que sobrevive a la rotación y a la muerte del proceso con el
 //!   consentimiento delante (la app Java vuelve entonces a Tor).
 //! - **Malla local** (`MeshSection`): resumen del servicio de malla y un botón
-//!   para abrir la app de mensajes, activo solo si está instalada.
+//!   para abrir la app de mensajes, activo solo si está instalada. Debajo, los
+//!   dos interruptores de la salida a Tor por la malla ([`egress`]), que la app
+//!   Java no tenía.
 //!
 //! **Puentes de Tor** ([`bridges`]): una sección de Ajustes y una pantalla,
 //! también desde el asistente, porque quien está en una red que bloquea Tor
@@ -48,6 +50,7 @@
 //! fijados en `tests/golden/java-strings.xml` (`tests/java_texts.rs`).
 
 pub mod bridges;
+pub mod egress;
 pub mod status;
 
 use unbound_ui::{
@@ -158,18 +161,26 @@ pub struct MeshInfo {
     pub launchable: bool,
     /// `None` sin servicio.
     pub counts: Option<MeshCounts>,
+    /// Salida por la malla del servicio; `None` sin servicio o sin salida.
+    pub share: Option<egress::Share>,
 }
 
 impl MeshInfo {
     /// `1 abrible:u8 0` o `1 abrible:u8 1 contactos:u32 propios:u32
-    /// deOtros:u32 bytes:i64 reenvío:u8`.
+    /// deOtros:u32 bytes:i64 reenvío:u8`, seguido (desde la salida por la
+    /// malla) de [`egress::Share::decode`].
     pub fn decode(b: &[u8]) -> Option<MeshInfo> {
         match b {
             [1, l @ (0 | 1), 0] => Some(MeshInfo {
                 launchable: *l == 1,
                 counts: None,
+                share: None,
             }),
-            [1, l @ (0 | 1), 1, rest @ ..] if rest.len() == 21 => {
+            [1, l @ (0 | 1), 1, rest @ ..] if rest.len() >= 21 => {
+                let share = match &rest[21..] {
+                    [] => None,
+                    tail => egress::Share::decode(tail)?,
+                };
                 let u = |i: usize| u32::from_le_bytes(rest[i..i + 4].try_into().unwrap());
                 let relaying = match rest[20] {
                     0 => false,
@@ -185,6 +196,7 @@ impl MeshInfo {
                         bytes: i64::from_le_bytes(rest[12..20].try_into().unwrap()),
                         relaying,
                     }),
+                    share,
                 })
             }
             _ => None,
@@ -301,6 +313,26 @@ pub enum Msg {
     BridgesCleared(CallResult),
     /// «Cancelar» o atrás en la pantalla de los puentes.
     CloseBridges,
+    /// Salida por la malla leída del túnel en la vinculación `epoch`.
+    MeshEgressRead {
+        epoch: u32,
+        result: CallResult,
+    },
+    /// Interruptor «Sin red, salir a Tor por un contacto».
+    ToggleMeshEgress(bool),
+    /// Respuesta de `setMeshEgress`.
+    MeshEgressSet(CallResult),
+    /// Interruptor «Compartir mi conexión».
+    ToggleShare(bool),
+    /// «Compartir» en el diálogo.
+    ConfirmShare,
+    /// «Cancelar», atrás o un toque fuera del diálogo.
+    CancelShare,
+    /// Respuesta de `allowEgress`, con lo pedido.
+    ShareSet {
+        on: bool,
+        result: CallResult,
+    },
     /// Respuesta de una orden sin consecuencias (aviso, portapapeles…).
     Done,
 }
@@ -351,6 +383,17 @@ pub struct Settings {
     pub bridges: Option<Bridges>,
     /// Pantalla de los puentes abierta. Se guarda.
     pub bridge_edit: Option<Edit>,
+    /// Salida por la malla según el túnel y la vinculación en que se leyó;
+    /// `None` hasta que conteste (o con un túnel que no la tiene).
+    pub mesh_egress: Option<(u32, bool)>,
+    /// `setMeshEgress` sin contestar: otro toque no manda otro.
+    pub mesh_egress_busy: bool,
+    /// Diálogo de compartir abierto.
+    pub share_confirming: bool,
+    /// `allowEgress` sin contestar.
+    pub share_busy: bool,
+    /// Peticiones a los servicios por los interruptores (diagnóstico y pruebas).
+    pub egress_requests: u32,
 }
 
 /// Estado guardado: `2 diálogo:u8 modo:i32 elección:u8` (versión 1:
@@ -443,6 +486,45 @@ impl Settings {
         }
     }
 
+    /// Vinculación vigente con el túnel, si hay una verificada.
+    fn verified_epoch(&self) -> Option<u32> {
+        match &self.link {
+            Link::Verified { epoch, .. } => Some(*epoch),
+            _ => None,
+        }
+    }
+
+    /// Salida por la malla según el servicio de malla.
+    pub fn share(&self) -> Option<&egress::Share> {
+        self.mesh.as_ref().and_then(|m| m.share.as_ref())
+    }
+
+    /// Lo que muestran los interruptores de la salida por la malla.
+    fn egress_view(&self) -> egress::View<'_> {
+        let epoch = self.verified_epoch();
+        let use_mesh = match (self.mesh_egress, epoch) {
+            (Some((e, on)), Some(now)) if e == now => Some(on),
+            _ => None,
+        };
+        egress::View {
+            use_mesh,
+            use_enabled: use_mesh.is_some() && !self.mesh_egress_busy,
+            share: self.share(),
+            share_enabled: self.share().is_some() && !self.share_busy,
+            confirming: self.share_confirming && self.share().is_some(),
+        }
+    }
+
+    fn request_share(&mut self, on: bool, ctx: &mut Ctx<Msg>) {
+        self.share_busy = true;
+        self.egress_requests += 1;
+        ctx.call(
+            egress::action::SHARE,
+            egress::share_args(on),
+            move |result| Some(Msg::ShareSet { on, result }),
+        );
+    }
+
     /// Línea del resumen de la malla, como `MeshSection`.
     pub fn mesh_line(&self) -> String {
         match (&self.mesh, &self.mesh_size) {
@@ -512,6 +594,11 @@ impl App for Settings {
             mesh_size: None,
             bridges: None,
             bridge_edit,
+            mesh_egress: None,
+            mesh_egress_busy: false,
+            share_confirming: false,
+            share_busy: false,
+            egress_requests: 0,
         }
     }
 
@@ -530,6 +617,9 @@ impl App for Settings {
                     self.key_requested = Some(epoch);
                     ctx.call(action::DEVICE_KEY, Vec::new(), move |result| {
                         Some(Msg::DeviceKey { epoch, result })
+                    });
+                    ctx.call(egress::action::USE, Vec::new(), move |result| {
+                        Some(Msg::MeshEgressRead { epoch, result })
                     });
                     self.read_bridges(ctx);
                 } else if changed {
@@ -719,6 +809,7 @@ impl App for Settings {
             Msg::Mesh(PlatformEvent::Lost) => {
                 if let Some(m) = &mut self.mesh {
                     m.counts = None;
+                    m.share = None;
                 }
             }
             Msg::Formatted(PlatformEvent::Data(b)) => {
@@ -846,6 +937,75 @@ impl App for Settings {
                 }
             }
             Msg::CloseBridges => self.bridge_edit = None,
+            Msg::MeshEgressRead { epoch, result } => {
+                if self.key_requested == Some(epoch) {
+                    self.mesh_egress = match result {
+                        CallResult::Ok(b) if matches!(b.as_slice(), [0 | 1]) => {
+                            Some((epoch, b[0] == 1))
+                        }
+                        // Un túnel anterior a la salida por la malla.
+                        _ => None,
+                    };
+                }
+            }
+            Msg::ToggleMeshEgress(on) => {
+                if let (Some(epoch), Some((e, now))) = (self.verified_epoch(), self.mesh_egress)
+                    && e == epoch
+                    && now != on
+                    && !self.mesh_egress_busy
+                {
+                    self.mesh_egress_busy = true;
+                    self.egress_requests += 1;
+                    ctx.call(egress::action::SET_USE, vec![u8::from(on)], |r| {
+                        Some(Msg::MeshEgressSet(r))
+                    });
+                }
+            }
+            Msg::MeshEgressSet(r) => {
+                self.mesh_egress_busy = false;
+                match (r, self.verified_epoch()) {
+                    (CallResult::Ok(b), Some(epoch)) if matches!(b.as_slice(), [0 | 1]) => {
+                        self.mesh_egress = Some((epoch, b[0] == 1));
+                    }
+                    (CallResult::Ok(b), None) if matches!(b.as_slice(), [0 | 1]) => {}
+                    _ => toast(ctx, TUNNEL_MISSING, true),
+                }
+            }
+            Msg::ToggleShare(on) => {
+                let active = self.share().map(|s| s.active);
+                if active.is_none() || active == Some(on) || self.share_busy {
+                    return;
+                }
+                if on {
+                    // Gasta datos y batería de quien comparte: primero se avisa.
+                    self.share_confirming = true;
+                } else {
+                    self.request_share(false, ctx);
+                }
+            }
+            Msg::ConfirmShare => {
+                // Una confirmación, una petición.
+                if std::mem::take(&mut self.share_confirming) && self.share().is_some() {
+                    self.request_share(true, ctx);
+                }
+            }
+            Msg::CancelShare => self.share_confirming = false,
+            Msg::ShareSet { on, result } => {
+                self.share_busy = false;
+                match result {
+                    CallResult::Ok(_) => {
+                        // Hasta la siguiente lectura, lo pedido (con la cuota entera).
+                        if let Some(s) = self.mesh.as_mut().and_then(|m| m.share.as_mut()) {
+                            s.active = on;
+                            s.used = 0;
+                            if on {
+                                s.quota = egress::QUOTA;
+                            }
+                        }
+                    }
+                    _ => toast(ctx, egress::MESH_MISSING, true),
+                }
+            }
             Msg::Done => {}
         }
     }
@@ -1076,6 +1236,7 @@ impl Settings {
             ui.button("mesh-open", MESH_OPEN, Msg::OpenMesh)
                 .enabled(self.mesh.as_ref().is_some_and(|m| m.launchable))
                 .test_tag("mesh-open");
+            egress::section(ui, &self.egress_view());
             if let Some(mode) = self.pending {
                 ui.alert_dialog(
                     "confirm-mode",
@@ -2336,5 +2497,268 @@ mod tests {
             assert!(!texts[..i].contains(t), "repetido: {t}");
             assert_ne!(*t, bridges::error_text(99, 0));
         }
+    }
+
+    // ------------------------------------------------- salida por la malla
+
+    use super::egress::{self, Share};
+
+    fn toggle(rt: &mut Runtime<Settings>, tag: &str, on: bool) {
+        let id = rt.tree().find_by_tag(tag).expect(tag);
+        rt.event(id.to_u64(), unbound_ui::EventKind::Toggle(on));
+    }
+
+    fn switch_state(rt: &Runtime<Settings>, tag: &str) -> (bool, bool) {
+        let p = rt
+            .tree()
+            .props(rt.tree().find_by_tag(tag).unwrap())
+            .unwrap();
+        (p.checked, p.enabled)
+    }
+
+    fn mesh_with_share(share: Option<&Share>) -> Vec<u8> {
+        let mut b = mesh_bytes(true, Some((2, 0, 0, 0, false)));
+        match share {
+            Some(s) => b.extend_from_slice(&s.encode()),
+            None => b.push(0),
+        }
+        b
+    }
+
+    fn share(active: bool, used: i64) -> Share {
+        Share {
+            active,
+            quota: egress::QUOTA,
+            used,
+            expires_at: 1_800_000_000_000,
+        }
+    }
+
+    #[test]
+    fn using_a_contact_is_read_per_binding_and_set_once() {
+        let (mut rt, sub, host) = start_with(None);
+        // Sin respuesta del túnel, el interruptor no hace nada.
+        assert_eq!(switch_state(&rt, "egress-use"), (false, false));
+        verified(&mut rt, sub, 1);
+        let reads = calls(&host, egress::action::USE);
+        assert_eq!(reads.len(), 1);
+        rt.call_result(reads[0].0, CallResult::Ok(vec![0]));
+        assert_eq!(switch_state(&rt, "egress-use"), (false, true));
+
+        toggle(&mut rt, "egress-use", true);
+        // Sin contestar, un segundo toque no manda otra petición (ni aunque
+        // llegue a la app con el interruptor inactivo).
+        toggle(&mut rt, "egress-use", true);
+        rt.send(Msg::ToggleMeshEgress(true));
+        let sets = calls(&host, egress::action::SET_USE);
+        assert_eq!(sets.len(), 1);
+        assert_eq!(sets[0].1, vec![1]);
+        assert!(!switch_state(&rt, "egress-use").1);
+        rt.call_result(sets[0].0, CallResult::Ok(vec![1]));
+        assert_eq!(switch_state(&rt, "egress-use"), (true, true));
+
+        // El valor vigente no pide nada.
+        toggle(&mut rt, "egress-use", true);
+        assert_eq!(calls(&host, egress::action::SET_USE).len(), 1);
+
+        // Túnel caído al apagarlo: se avisa y no cambia.
+        toggle(&mut rt, "egress-use", false);
+        let sets = calls(&host, egress::action::SET_USE);
+        rt.call_result(sets[1].0, CallResult::Unavailable);
+        assert_eq!(switch_state(&rt, "egress-use"), (true, true));
+        assert!(calls(&host, platform::TOAST).iter().any(|(_, a)| {
+            a.windows(TUNNEL_MISSING.len())
+                .any(|w| w == TUNNEL_MISSING.as_bytes())
+        }));
+
+        // Lo leído en una vinculación perdida no se muestra.
+        send(&mut rt, sub, Event::Lost { epoch: 1 });
+        assert_eq!(switch_state(&rt, "egress-use"), (false, false));
+        verified(&mut rt, sub, 2);
+        assert_eq!(switch_state(&rt, "egress-use"), (false, false));
+        let reads = calls(&host, egress::action::USE);
+        assert_eq!(reads.len(), 2);
+        // Un túnel sin salida por la malla: el interruptor sigue inactivo.
+        rt.call_result(reads[1].0, CallResult::Unavailable);
+        assert_eq!(switch_state(&rt, "egress-use"), (false, false));
+        toggle(&mut rt, "egress-use", true);
+        assert_eq!(calls(&host, egress::action::SET_USE).len(), 2);
+    }
+
+    #[test]
+    fn a_late_read_from_a_lost_binding_is_ignored() {
+        let (mut rt, sub, host) = start_with(None);
+        verified(&mut rt, sub, 1);
+        send(&mut rt, sub, Event::Lost { epoch: 1 });
+        verified(&mut rt, sub, 2);
+        let reads = calls(&host, egress::action::USE);
+        assert_eq!(reads.len(), 2);
+        rt.call_result(reads[1].0, CallResult::Ok(vec![1]));
+        assert_eq!(switch_state(&rt, "egress-use"), (true, true));
+        // La respuesta de la vinculación perdida llega tarde: no pisa la vigente.
+        rt.call_result(reads[0].0, CallResult::Ok(vec![0]));
+        assert_eq!(switch_state(&rt, "egress-use"), (true, true));
+    }
+
+    #[test]
+    fn sharing_asks_first_and_stopping_does_not() {
+        let (mut rt, _sub, host) = start_with(None);
+        let mesh = sub_id(&host, MESH_SOURCE);
+        // Servicio sin salida por la malla: inactivo.
+        rt.platform_event(mesh, PlatformEvent::Data(mesh_with_share(None)));
+        assert_eq!(switch_state(&rt, "egress-share"), (false, false));
+        toggle(&mut rt, "egress-share", true);
+        assert_eq!(shown(&rt, "dialog-title"), None);
+
+        rt.platform_event(
+            mesh,
+            PlatformEvent::Data(mesh_with_share(Some(&share(false, 0)))),
+        );
+        assert_eq!(switch_state(&rt, "egress-share"), (false, true));
+        assert_eq!(
+            shown(&rt, "egress-share-help").as_deref(),
+            Some(egress::SHARE_HELP)
+        );
+
+        // Cancelar no pide nada.
+        toggle(&mut rt, "egress-share", true);
+        assert_eq!(
+            shown(&rt, "dialog-title").as_deref(),
+            Some(egress::SHARE_TITLE)
+        );
+        assert_eq!(
+            shown(&rt, "dialog-text").as_deref(),
+            Some(egress::SHARE_MSG)
+        );
+        tap(&mut rt, "dismiss");
+        assert_eq!(shown(&rt, "dialog-title"), None);
+        assert!(calls(&host, egress::action::SHARE).is_empty());
+
+        // Una confirmación, una petición, con la cuota y el plazo.
+        toggle(&mut rt, "egress-share", true);
+        let confirm = rt.tree().find_by_tag("confirm").unwrap().to_u64();
+        rt.event(confirm, unbound_ui::EventKind::Click);
+        rt.event(confirm, unbound_ui::EventKind::Click);
+        rt.send(Msg::ConfirmShare);
+        let sent = calls(&host, egress::action::SHARE);
+        assert_eq!(sent.len(), 1);
+        assert_eq!(sent[0].1, egress::share_args(true));
+        assert_eq!(sent[0].1.len(), 17);
+        assert_eq!(sent[0].1[0], 1);
+        assert_eq!(
+            i64::from_le_bytes(sent[0].1[1..9].try_into().unwrap()),
+            200_000_000
+        );
+        assert_eq!(
+            i64::from_le_bytes(sent[0].1[9..].try_into().unwrap()),
+            86_400_000
+        );
+        assert!(!switch_state(&rt, "egress-share").1);
+        rt.call_result(sent[0].0, CallResult::Ok(Vec::new()));
+        assert_eq!(switch_state(&rt, "egress-share"), (true, true));
+        assert_eq!(
+            shown(&rt, "egress-share-help").as_deref(),
+            Some(
+                format!(
+                    "{} Compartiendo: 0 MB de 200 MB usados.",
+                    egress::SHARE_HELP
+                )
+                .as_str()
+            )
+        );
+
+        // Lo que dice el servicio en la siguiente lectura.
+        rt.platform_event(
+            mesh,
+            PlatformEvent::Data(mesh_with_share(Some(&share(true, 13_545_282)))),
+        );
+        assert_eq!(
+            shown(&rt, "egress-share-help").as_deref(),
+            Some(
+                format!(
+                    "{} Compartiendo: 13 MB de 200 MB usados.",
+                    egress::SHARE_HELP
+                )
+                .as_str()
+            )
+        );
+
+        // Apagar no pregunta, y sin contestar no se manda otra vez.
+        toggle(&mut rt, "egress-share", false);
+        rt.send(Msg::ToggleShare(false));
+        assert_eq!(shown(&rt, "dialog-title"), None);
+        let sent = calls(&host, egress::action::SHARE);
+        assert_eq!(sent.len(), 2);
+        assert_eq!(sent[1].1, egress::share_args(false));
+        assert_eq!(sent[1].1, vec![0; 17]);
+        // Servicio caído: se avisa y sigue como estaba.
+        rt.call_result(sent[1].0, CallResult::Unavailable);
+        assert_eq!(switch_state(&rt, "egress-share"), (true, true));
+        assert_eq!(rt.app().egress_requests, 2);
+
+        // Sin servicio, nada que compartir.
+        rt.platform_event(mesh, PlatformEvent::Lost);
+        assert_eq!(switch_state(&rt, "egress-share"), (false, false));
+    }
+
+    #[test]
+    fn a_lost_mesh_service_closes_the_share_dialog() {
+        let (mut rt, _sub, host) = start_with(None);
+        let mesh = sub_id(&host, MESH_SOURCE);
+        rt.platform_event(
+            mesh,
+            PlatformEvent::Data(mesh_with_share(Some(&share(false, 0)))),
+        );
+        toggle(&mut rt, "egress-share", true);
+        assert!(shown(&rt, "dialog-title").is_some());
+        rt.platform_event(mesh, PlatformEvent::Lost);
+        assert_eq!(shown(&rt, "dialog-title"), None);
+        rt.send(Msg::ConfirmShare);
+        assert!(calls(&host, egress::action::SHARE).is_empty());
+    }
+
+    #[test]
+    fn share_tail_decodes_and_rejects_garbage() {
+        // Sin cola (servicio anterior) y con «sin salida».
+        let old = MeshInfo::decode(&mesh_bytes(true, Some((1, 2, 3, 4, true)))).unwrap();
+        assert_eq!(old.share, None);
+        assert!(old.counts.is_some());
+        let none = MeshInfo::decode(&mesh_with_share(None)).unwrap();
+        assert_eq!(none.share, None);
+        let s = share(true, 5);
+        let got = MeshInfo::decode(&mesh_with_share(Some(&s))).unwrap();
+        assert_eq!(got.share, Some(s.clone()));
+
+        let mut bad = mesh_with_share(Some(&s));
+        bad.pop();
+        assert_eq!(MeshInfo::decode(&bad), None);
+        let mut bad = mesh_with_share(Some(&s));
+        let at = bad.len() - 25;
+        bad[at] = 2;
+        assert_eq!(MeshInfo::decode(&bad), None);
+        let mut bad = mesh_with_share(None);
+        bad.push(0);
+        assert_eq!(MeshInfo::decode(&bad), None);
+        assert_eq!(Share::decode(&[2]), None);
+        // Los mismos bytes que fija SettingsHostTest.egressLayout (Java).
+        let java = [
+            1u8, 1, 0, 0xc2, 0xeb, 0x0b, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0,
+        ];
+        assert_eq!(
+            Share::decode(&java),
+            Some(Some(Share {
+                active: true,
+                quota: 200_000_000,
+                used: 5,
+                expires_at: 1,
+            }))
+        );
+
+        assert_eq!(egress::megabytes(0), "0 MB");
+        assert_eq!(egress::megabytes(1), "menos de 1 MB");
+        assert_eq!(egress::megabytes(999_999), "menos de 1 MB");
+        assert_eq!(egress::megabytes(1_000_000), "1 MB");
+        assert_eq!(egress::megabytes(-5), "0 MB");
+        assert_eq!(share(false, 1).line(), None);
     }
 }

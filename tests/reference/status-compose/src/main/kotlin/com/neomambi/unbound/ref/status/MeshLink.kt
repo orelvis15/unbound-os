@@ -13,8 +13,18 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.Executors
 
-/** Contadores de la malla, como los lee MeshSection de la app Java. */
-data class MeshCounts(val contacts: Int, val own: Int, val relay: Int, val bytes: Long, val relaying: Boolean)
+/**
+ * Contadores de la malla, como los lee MeshSection de la app Java, y su
+ * salida por la malla (null si el servicio no la tiene).
+ */
+data class MeshCounts(
+    val contacts: Int,
+    val own: Int,
+    val relay: Int,
+    val bytes: Long,
+    val relaying: Boolean,
+    val share: EgressShare? = null,
+)
 
 /**
  * Vinculado a UnboundMesh mientras la pantalla está iniciada y leído cada
@@ -86,6 +96,7 @@ class MeshLink(private val context: Context, private val onCounts: (MeshCounts?)
                 q.optInt("relayItems"),
                 q.optLong("totalBytes"),
                 q.optBoolean("relaying"),
+                egressOf(m),
             )
         }.getOrNull()
 }

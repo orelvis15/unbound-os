@@ -45,6 +45,10 @@ final class TunnelActions {
     static final String SET_BRIDGES = "unbound.tunnel.setBridges";
     /** → {@code código:i32}. */
     static final String CLEAR_BRIDGES = "unbound.tunnel.clearBridges";
+    /** → {@code activado:u8} de {@code getMeshEgress()}; no disponible con un túnel anterior. */
+    static final String MESH_EGRESS = "unbound.tunnel.meshEgress";
+    /** {@code activado:u8} → {@code activado:u8} ya guardado ({@code setMeshEgress}). */
+    static final String SET_MESH_EGRESS = "unbound.tunnel.setMeshEgress";
     static final String REQUEST_CONSENT = "unbound.tunnel.requestConsent";
     static final String OPEN_VPN_SETTINGS = "unbound.settings.openVpn";
 
@@ -94,10 +98,33 @@ final class TunnelActions {
                     needBridges(s);
                     return ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(s.clearTorBridges()).array();
                 }),
+                MESH_EGRESS, (activity, args, reply) -> withService(activity, reply, s -> {
+                    needMeshEgress(s);
+                    return new byte[] {(byte) (s.getMeshEgress() ? 1 : 0)};
+                }),
+                SET_MESH_EGRESS, (activity, args, reply) -> {
+                    if (args.length != 1 || (args[0] != 0 && args[0] != 1)) {
+                        reply.unavailable();
+                        return;
+                    }
+                    boolean on = args[0] == 1;
+                    withService(activity, reply, s -> {
+                        needMeshEgress(s);
+                        s.setMeshEgress(on);
+                        return new byte[] {(byte) (s.getMeshEgress() ? 1 : 0)};
+                    });
+                },
                 REQUEST_CONSENT, (activity, args, reply) ->
                         start(activity, new Intent(Unbound.ACTION_VPN_CONSENT).setPackage(Unbound.PKG_TUNNEL), reply),
                 OPEN_VPN_SETTINGS, (activity, args, reply) ->
                         start(activity, new Intent(Settings.ACTION_VPN_SETTINGS), reply));
+    }
+
+    /** Un túnel anterior a la salida por la malla no la tiene. */
+    private static void needMeshEgress(IUnboundTunnel s) throws RemoteException {
+        if (s.getApiVersion() < 3) {
+            throw new UnsupportedOperationException("túnel sin salida por la malla");
+        }
     }
 
     /** Un túnel anterior a los puentes no tiene estas operaciones. */

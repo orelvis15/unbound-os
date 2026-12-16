@@ -673,6 +673,31 @@ la zona desplazable, Compose comunica al lector de pantalla su zona táctil
 mínima (48 dp) y unbound-ui solo la parte visible. El dibujo es el mismo.
 Pendiente de igualar; la prueba lo aparta y lo dice.
 
+### Salida a Tor por la malla en Ajustes (2026-12-16)
+
+Los dos interruptores de [SALIDA-MALLA.md](SALIDA-MALLA.md), en la sección de la
+malla (`rust/apps/settings/src/egress.rs`) y en la referencia en Compose
+(`MeshEgress.kt`):
+
+- «Sin red, salir a Tor por un contacto» es del túnel (`setMeshEgress`);
+- «Compartir mi conexión con mis contactos» es del servicio de malla
+  (`allowEgress`).
+
+Compartir pregunta antes y da 24 horas y 200 MB. El anfitrión Java solo pasa
+las llamadas, igual que en el resto de la pantalla.
+
+| Prueba | Resultado |
+|---|---|
+| `cargo test -p unbound-app-settings` (lectura por vínculo, una petición por toque, aviso antes de compartir, cola tardía de un vínculo perdido, bytes de Java) | 47 pasan (45 y 2 de textos Java). Siete cambios a propósito en la lógica: los siete hacen fallar pruebas; tres no lo hacían y se añadieron casos |
+| `tests/ui/e2e_egress.py`, B frente a A, con el túnel y el servicio de malla reales | **56/56**, dos veces |
+| `e2e_status`, `e2e_mode` y `e2e_setup` con la sección nueva | 31/31, 62/62 (dos veces seguidas) y 41/41. Antes, `e2e_mode` falló dos veces en pasos distintos: tras un toque no se abrió el diálogo (paso 5 en B, paso 9 en A). A mano no se reproduce; sin explicar todavía |
+
+Diferencia aceptada: la fila `toggleable` de Compose publica
+`android.view.View` sin papel en el árbol de accesibilidad, y la de unbound-ui
+es un `Switch` de Android. La prueba compara sin el papel y exige aparte que en
+B sean interruptores. La página es más larga: `e2e_mode` abre el diálogo
+desde arriba porque el paso anterior la deja desplazada hasta el final.
+
 ### Mediciones (emulador API 35 arm64, Mac cargado)
 
 `tests/perf/measure.py`: arranques en frío intercalados, memoria con

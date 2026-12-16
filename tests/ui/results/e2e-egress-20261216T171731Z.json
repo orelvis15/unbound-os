@@ -1,0 +1,1200 @@
+{
+ "checks": [
+  {
+   "check": "compose: «usar» apagado y activo (el túnel contestó)",
+   "ok": true,
+   "detail": "(False, True)"
+  },
+  {
+   "check": "compose: «compartir» apagado y activo (hay salida por la malla)",
+   "ok": true,
+   "detail": "(False, True)"
+  },
+  {
+   "check": "compose: explica «usar»",
+   "ok": true,
+   "detail": "En modo Tor, si el teléfono se queda sin red, Tor sale por un contacto verificado de la malla que comparta su conexión. Tu contacto ve cuánto tráfico pasa, pero no qué es ni adónde va."
+  },
+  {
+   "check": "compose: explica «compartir»",
+   "ok": true,
+   "detail": "Tus contactos verificados que se queden sin red podrán salir a Tor por este teléfono. Solo llegan a relés de Tor: no ves lo que hacen."
+  },
+  {
+   "check": "compose: «usar» se enciende",
+   "ok": true,
+   "detail": "(True, True)"
+  },
+  {
+   "check": "compose: una sola petición al túnel",
+   "ok": true,
+   "detail": "['true']"
+  },
+  {
+   "check": "compose: el túnel lo guardó",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "compose: al volver a abrir sigue encendido",
+   "ok": true,
+   "detail": "(True, True)"
+  },
+  {
+   "check": "compose: «usar» se apaga",
+   "ok": true,
+   "detail": "(False, True)"
+  },
+  {
+   "check": "compose: una petición para apagarlo",
+   "ok": true,
+   "detail": "['false']"
+  },
+  {
+   "check": "compose: compartir pide confirmación",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "compose: el aviso dice qué se comparte",
+   "ok": true,
+   "detail": "¿Compartir tu conexión?"
+  },
+  {
+   "check": "compose: cancelar no pide nada",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "check": "compose: y sigue apagado",
+   "ok": true,
+   "detail": "(False, True)"
+  },
+  {
+   "check": "compose: atrás cierra el aviso sin pedir nada",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "check": "compose: compartir se enciende",
+   "ok": true,
+   "detail": "(True, True)"
+  },
+  {
+   "check": "compose: una sola petición al servicio de malla",
+   "ok": true,
+   "detail": "['true']"
+  },
+  {
+   "check": "compose: dice lo gastado",
+   "ok": true,
+   "detail": "Tus contactos verificados que se queden sin red podrán salir a Tor por este teléfono. Solo llegan a relés de Tor: no ves lo que hacen. Compartiendo: 0 MB de 200 MB usados."
+  },
+  {
+   "check": "compose: el servicio comparte con 200 MB",
+   "ok": true,
+   "detail": "{'active': True, 'channels': 0, 'expires_at': 1797527736176, 'links': 0, 'quota_bytes': 200000000, 'sharing': True, 'streams': 0, 'used_bytes': 0}"
+  },
+  {
+   "check": "compose: durante 24 h",
+   "ok": true,
+   "detail": "86401 s"
+  },
+  {
+   "check": "compose: compartir se apaga sin preguntar",
+   "ok": true,
+   "detail": "(False, True)"
+  },
+  {
+   "check": "compose: una petición para dejar de compartir",
+   "ok": true,
+   "detail": "['false']"
+  },
+  {
+   "check": "compose: el servicio ya no comparte",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust: «usar» apagado y activo (el túnel contestó)",
+   "ok": true,
+   "detail": "(False, True)"
+  },
+  {
+   "check": "rust: «compartir» apagado y activo (hay salida por la malla)",
+   "ok": true,
+   "detail": "(False, True)"
+  },
+  {
+   "check": "rust: explica «usar»",
+   "ok": true,
+   "detail": "En modo Tor, si el teléfono se queda sin red, Tor sale por un contacto verificado de la malla que comparta su conexión. Tu contacto ve cuánto tráfico pasa, pero no qué es ni adónde va."
+  },
+  {
+   "check": "rust: explica «compartir»",
+   "ok": true,
+   "detail": "Tus contactos verificados que se queden sin red podrán salir a Tor por este teléfono. Solo llegan a relés de Tor: no ves lo que hacen."
+  },
+  {
+   "check": "rust: «usar» se enciende",
+   "ok": true,
+   "detail": "(True, True)"
+  },
+  {
+   "check": "rust: una sola petición al túnel",
+   "ok": true,
+   "detail": "['true']"
+  },
+  {
+   "check": "rust: el túnel lo guardó",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust: al volver a abrir sigue encendido",
+   "ok": true,
+   "detail": "(True, True)"
+  },
+  {
+   "check": "rust: «usar» se apaga",
+   "ok": true,
+   "detail": "(False, True)"
+  },
+  {
+   "check": "rust: una petición para apagarlo",
+   "ok": true,
+   "detail": "['false']"
+  },
+  {
+   "check": "rust: compartir pide confirmación",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust: el aviso dice qué se comparte",
+   "ok": true,
+   "detail": "¿Compartir tu conexión?"
+  },
+  {
+   "check": "rust: cancelar no pide nada",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "check": "rust: y sigue apagado",
+   "ok": true,
+   "detail": "(False, True)"
+  },
+  {
+   "check": "rust: atrás cierra el aviso sin pedir nada",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "check": "rust: compartir se enciende",
+   "ok": true,
+   "detail": "(True, True)"
+  },
+  {
+   "check": "rust: una sola petición al servicio de malla",
+   "ok": true,
+   "detail": "['true']"
+  },
+  {
+   "check": "rust: dice lo gastado",
+   "ok": true,
+   "detail": "Tus contactos verificados que se queden sin red podrán salir a Tor por este teléfono. Solo llegan a relés de Tor: no ves lo que hacen. Compartiendo: 0 MB de 200 MB usados."
+  },
+  {
+   "check": "rust: el servicio comparte con 200 MB",
+   "ok": true,
+   "detail": "{'active': True, 'channels': 0, 'expires_at': 1797527827283, 'links': 0, 'quota_bytes': 200000000, 'sharing': True, 'streams': 0, 'used_bytes': 0}"
+  },
+  {
+   "check": "rust: durante 24 h",
+   "ok": true,
+   "detail": "86401 s"
+  },
+  {
+   "check": "rust: compartir se apaga sin preguntar",
+   "ok": true,
+   "detail": "(False, True)"
+  },
+  {
+   "check": "rust: una petición para dejar de compartir",
+   "ok": true,
+   "detail": "['false']"
+  },
+  {
+   "check": "rust: el servicio ya no comparte",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust: las dos filas son interruptores",
+   "ok": true,
+   "detail": "['switch', 'switch']"
+  },
+  {
+   "check": "compose y rust: las dos filas son marcables",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust = compose: semántica de section",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust = compose: geometría de section (±2 dp)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust = compose: semántica de section_use",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust = compose: geometría de section_use (±2 dp)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust = compose: semántica de dialog",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust = compose: geometría de dialog (±2 dp)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust = compose: semántica de section_share",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rust = compose: geometría de section_share (±2 dp)",
+   "ok": true,
+   "detail": ""
+  }
+ ],
+ "records": {
+  "compose": {
+   "section": {
+    "mesh-open": {
+     "text": "Abrir mensajes locales",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      0.0,
+      190.1,
+      48.0
+     ]
+    },
+    "egress-use": {
+     "text": "Sin red, salir a Tor por un contacto",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "group",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      55.59999999999991,
+      363.4,
+      48.0
+     ]
+    },
+    "egress-use-help": {
+     "text": "En modo Tor, si el teléfono se queda sin red, Tor sale por un contacto verificado de la malla que comparta su conexión. Tu contacto ve cuánto tráfico pasa, pero no qué es ni adónde va.",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      111.59999999999991,
+      363.4,
+      48.0
+     ]
+    },
+    "egress-share": {
+     "text": "Compartir mi conexión con mis contactos",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "group",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      167.5999999999999,
+      363.4,
+      48.0
+     ]
+    },
+    "egress-share-help": {
+     "text": "Tus contactos verificados que se queden sin red podrán salir a Tor por este teléfono. Solo llegan a relés de Tor: no ves lo que hacen.",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      223.5999999999999,
+      363.4,
+      48.0
+     ]
+    }
+   },
+   "section_use": {
+    "mesh-open": {
+     "text": "Abrir mensajes locales",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      0.0,
+      190.1,
+      48.0
+     ]
+    },
+    "egress-use": {
+     "text": "Sin red, salir a Tor por un contacto",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "group",
+     "checkable": true,
+     "checked": true,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      55.59999999999991,
+      363.4,
+      48.0
+     ]
+    },
+    "egress-use-help": {
+     "text": "En modo Tor, si el teléfono se queda sin red, Tor sale por un contacto verificado de la malla que comparta su conexión. Tu contacto ve cuánto tráfico pasa, pero no qué es ni adónde va.",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      111.59999999999991,
+      363.4,
+      48.0
+     ]
+    },
+    "egress-share": {
+     "text": "Compartir mi conexión con mis contactos",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "group",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      167.5999999999999,
+      363.4,
+      48.0
+     ]
+    },
+    "egress-share-help": {
+     "text": "Tus contactos verificados que se queden sin red podrán salir a Tor por este teléfono. Solo llegan a relés de Tor: no ves lo que hacen.",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      223.5999999999999,
+      363.4,
+      48.0
+     ]
+    }
+   },
+   "dialog": {
+    "dialog-title": {
+     "text": "¿Compartir tu conexión?",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      69.7,
+      350.5,
+      260.2,
+      32.0
+     ]
+    },
+    "dialog-text": {
+     "text": "Durante 24 horas y hasta 200 MB, tus contactos verificados que no tengan red podrán salir a Tor por este teléfono. Gasta tus datos y tu batería, y tu red verá más tráfico de Tor. No ves lo que hacen, ni ellos lo que haces tú.",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      69.7,
+      398.5,
+      272.0,
+      121.1
+     ]
+    },
+    "dismiss": {
+     "text": "Cancelar",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      166.9,
+      544.0,
+      79.6,
+      48.0
+     ]
+    },
+    "confirm": {
+     "text": "Compartir",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      254.5,
+      544.0,
+      87.2,
+      48.0
+     ]
+    }
+   },
+   "section_share": {
+    "mesh-open": {
+     "text": "Abrir mensajes locales",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      0.0,
+      190.1,
+      48.0
+     ]
+    },
+    "egress-use": {
+     "text": "Sin red, salir a Tor por un contacto",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "group",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      55.59999999999991,
+      363.4,
+      48.0
+     ]
+    },
+    "egress-use-help": {
+     "text": "En modo Tor, si el teléfono se queda sin red, Tor sale por un contacto verificado de la malla que comparta su conexión. Tu contacto ve cuánto tráfico pasa, pero no qué es ni adónde va.",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      111.59999999999991,
+      363.4,
+      48.0
+     ]
+    },
+    "egress-share": {
+     "text": "Compartir mi conexión con mis contactos",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "group",
+     "checkable": true,
+     "checked": true,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      167.5999999999999,
+      363.4,
+      48.0
+     ]
+    },
+    "egress-share-help": {
+     "text": "Tus contactos verificados que se queden sin red podrán salir a Tor por este teléfono. Solo llegan a relés de Tor: no ves lo que hacen. Compartiendo: 0 MB de 200 MB usados.",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      223.5999999999999,
+      363.4,
+      48.0
+     ]
+    }
+   },
+   "stats": {
+    "active": true,
+    "channels": 0,
+    "expires_at": 1797527736176,
+    "links": 0,
+    "quota_bytes": 200000000,
+    "sharing": true,
+    "streams": 0,
+    "used_bytes": 0
+   }
+  },
+  "rust": {
+   "section": {
+    "mesh-open": {
+     "text": "Abrir mensajes locales",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      0.0,
+      189.7,
+      48.0
+     ]
+    },
+    "egress-use": {
+     "text": "Sin red, salir a Tor por un contacto",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "switch",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      56.0,
+      363.4,
+      48.0
+     ]
+    },
+    "egress-use-help": {
+     "text": "En modo Tor, si el teléfono se queda sin red, Tor sale por un contacto verificado de la malla que comparta su conexión. Tu contacto ve cuánto tráfico pasa, pero no qué es ni adónde va.",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      112.0,
+      363.4,
+      48.0
+     ]
+    },
+    "egress-share": {
+     "text": "Compartir mi conexión con mis contactos",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "switch",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      168.0,
+      363.4,
+      48.0
+     ]
+    },
+    "egress-share-help": {
+     "text": "Tus contactos verificados que se queden sin red podrán salir a Tor por este teléfono. Solo llegan a relés de Tor: no ves lo que hacen.",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      224.0,
+      363.4,
+      48.0
+     ]
+    }
+   },
+   "section_use": {
+    "mesh-open": {
+     "text": "Abrir mensajes locales",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      0.0,
+      189.7,
+      48.0
+     ]
+    },
+    "egress-use": {
+     "text": "Sin red, salir a Tor por un contacto",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "switch",
+     "checkable": true,
+     "checked": true,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      56.0,
+      363.4,
+      48.0
+     ]
+    },
+    "egress-use-help": {
+     "text": "En modo Tor, si el teléfono se queda sin red, Tor sale por un contacto verificado de la malla que comparta su conexión. Tu contacto ve cuánto tráfico pasa, pero no qué es ni adónde va.",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      112.0,
+      363.4,
+      48.0
+     ]
+    },
+    "egress-share": {
+     "text": "Compartir mi conexión con mis contactos",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "switch",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      168.0,
+      363.4,
+      48.0
+     ]
+    },
+    "egress-share-help": {
+     "text": "Tus contactos verificados que se queden sin red podrán salir a Tor por este teléfono. Solo llegan a relés de Tor: no ves lo que hacen.",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      224.0,
+      363.4,
+      48.0
+     ]
+    }
+   },
+   "dialog": {
+    "dialog-title": {
+     "text": "¿Compartir tu conexión?",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      69.7,
+      350.5,
+      260.2,
+      32.0
+     ]
+    },
+    "dialog-text": {
+     "text": "Durante 24 horas y hasta 200 MB, tus contactos verificados que no tengan red podrán salir a Tor por este teléfono. Gasta tus datos y tu batería, y tu red verá más tráfico de Tor. No ves lo que hacen, ni ellos lo que haces tú.",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      69.7,
+      398.5,
+      272.0,
+      121.1
+     ]
+    },
+    "dismiss": {
+     "text": "Cancelar",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      167.6,
+      543.6,
+      79.2,
+      48.0
+     ]
+    },
+    "confirm": {
+     "text": "Compartir",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      254.9,
+      543.6,
+      86.9,
+      48.0
+     ]
+    }
+   },
+   "section_share": {
+    "mesh-open": {
+     "text": "Abrir mensajes locales",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "button",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      0.0,
+      189.7,
+      48.0
+     ]
+    },
+    "egress-use": {
+     "text": "Sin red, salir a Tor por un contacto",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "switch",
+     "checkable": true,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      56.0,
+      363.4,
+      48.0
+     ]
+    },
+    "egress-use-help": {
+     "text": "En modo Tor, si el teléfono se queda sin red, Tor sale por un contacto verificado de la malla que comparta su conexión. Tu contacto ve cuánto tráfico pasa, pero no qué es ni adónde va.",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      112.0,
+      363.4,
+      48.0
+     ]
+    },
+    "egress-share": {
+     "text": "Compartir mi conexión con mis contactos",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": true,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "switch",
+     "checkable": true,
+     "checked": true,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      168.0,
+      363.4,
+      48.0
+     ]
+    },
+    "egress-share-help": {
+     "text": "Tus contactos verificados que se queden sin red podrán salir a Tor por este teléfono. Solo llegan a relés de Tor: no ves lo que hacen. Compartiendo: 0 MB de 200 MB usados.",
+     "desc": null,
+     "enabled": true,
+     "heading": false,
+     "live": 0,
+     "actionClick": false,
+     "actionLongClick": false,
+     "longClickLabel": null,
+     "role": "text",
+     "checkable": false,
+     "checked": false,
+     "coll": null,
+     "item": null,
+     "scrollForward": false,
+     "scrollBackward": false,
+     "box_dp": [
+      24.0,
+      224.0,
+      363.4,
+      48.0
+     ]
+    }
+   },
+   "stats": {
+    "active": true,
+    "channels": 0,
+    "expires_at": 1797527827283,
+    "links": 0,
+    "quota_bytes": 200000000,
+    "sharing": true,
+    "streams": 0,
+    "used_bytes": 0
+   }
+  }
+ }
+}
