@@ -135,13 +135,20 @@ public final class TunnelStatus implements Parcelable {
             case "bootstrap-timeout":
             case "bootstrap-failed":
                 return "No se pudo conectar con Tor; puede que la red lo bloquee. "
-                        + "Se reintentará. Si sigue igual, importa otros puentes.";
+                        + "Se reintentará. Si sigue igual, prueba con otros puentes.";
             case "tor-clock":
                 return "La fecha y la hora del teléfono no son correctas y Tor no puede conectar así. "
                         + "Corrígelas en los ajustes del sistema.";
             case "verify-timeout":
             case "verify-failed":
                 return "No se pudo comprobar la conexión. Se reintentará.";
+            case "bridges-locked":
+                return "Desbloquea el teléfono: los puentes de Tor están cifrados y Tor no sale sin ellos.";
+            case "bridges-expired":
+                return "Los puentes de Tor venían en una configuración que ya no está vigente. "
+                        + "Añade otros en Ajustes o importa otra configuración.";
+            case "bridges-lost":
+                return "Los puentes de Tor que usabas ya no están. Añade otros en Ajustes o elige dejar de usar puentes.";
             case "pt-unsupported":
                 return "Este tipo de puente aún no está soportado. Usa puentes obfs4.";
             case "pt-unavailable":

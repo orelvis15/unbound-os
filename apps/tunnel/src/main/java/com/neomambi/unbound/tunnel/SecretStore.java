@@ -17,7 +17,7 @@ import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 
 /**
- * Secretos del usuario (clave WireGuard del equipo y catálogo importado) en
+ * Secretos del usuario (clave WireGuard del equipo, catálogo importado y puentes de Tor) en
  * almacenamiento cifrado por credenciales, envueltos con una clave AES-GCM de
  * Android Keystore. No están disponibles antes del primer desbloqueo: en ese
  * intervalo el modo VPN permanece bloqueado.
@@ -36,6 +36,11 @@ final class SecretStore {
 
     boolean available() {
         return context.getSystemService(UserManager.class).isUserUnlocked();
+    }
+
+    /** Hay un valor guardado, aunque no se pueda descifrar. */
+    boolean has(String name) {
+        return available() && prefs().contains(name);
     }
 
     byte[] get(String name) {

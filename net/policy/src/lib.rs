@@ -19,6 +19,8 @@
 //! - [`tunnel`]: `TunnelController` (modos, generaciones, ciclo de vida del
 //!   motor, reintentos y último fallo) con el entorno [`tunnel::Env`].
 //! - [`procnet`]: `ProcNetOwner` (UID dueño de una conexión en Android 8–9).
+//! - [`bridges`]: puentes de Tor que pone la persona y cuándo puede salir Tor
+//!   sin ellos.
 //! - [`cause`]: textos de `TunnelStatus.describeCause`.
 //! - [`service`]: las reglas de los servicios Android del túnel (API de
 //!   control, permiso de cambio de modo, vigía, direcciones internas,
@@ -32,6 +34,7 @@
 #![deny(missing_docs)]
 
 mod backoff;
+pub mod bridges;
 pub mod cause;
 mod controller;
 pub mod jlang;

@@ -13,6 +13,7 @@ import android.util.Log;
 import com.neomambi.unbound.common.IUnboundTunnel;
 import com.neomambi.unbound.common.IUnboundTunnelListener;
 import com.neomambi.unbound.common.TunnelStatus;
+import com.neomambi.unbound.tunnel.core.BridgeList;
 import com.neomambi.unbound.tunnel.core.ConfigBundle;
 import com.neomambi.unbound.tunnel.core.Core;
 import com.neomambi.unbound.tunnel.core.ServiceRuleSet;
@@ -110,12 +111,16 @@ public final class ControlService extends Service {
             TransportStore store = new TransportStore(ControlService.this);
             ConfigBundle.Error err = store.importBundle(signedBundle);
             if (err == null) {
-                TunnelService s = TunnelService.instance();
-                if (s != null) {
-                    s.configChanged();
-                }
+                reconnect();
             }
             return Core.rules().importResult(err);
+        }
+
+        private void reconnect() {
+            TunnelService s = TunnelService.instance();
+            if (s != null) {
+                s.configChanged();
+            }
         }
 
         @Override
@@ -144,6 +149,51 @@ public final class ControlService extends Service {
             if (listener != null) {
                 StatusListeners.unregister(listener);
             }
+        }
+
+        // Auditoría de los puentes: quién, cuántos y el resultado; nunca
+        // cuáles (un puente en un registro deja de servir).
+
+        @Override
+        public int[] setTorBridges(String lines) {
+            enforceCaller();
+            BridgeList list = Core.rules().parseBridges(lines == null ? "" : lines);
+            int reason = list.reason;
+            if (list.ok()) {
+                if (new TransportStore(ControlService.this).setOwnBridges(list.lines)) {
+                    reconnect();
+                } else {
+                    reason = BRIDGE_STORAGE;
+                }
+            }
+            Log.i("UnboundControl", "setTorBridges uid=" + Binder.getCallingUid()
+                    + " puentes=" + list.lines.size() + " motivo=" + reason);
+            return new int[] {reason, list.line};
+        }
+
+        @Override
+        public int clearTorBridges() {
+            enforceCaller();
+            int result = RESULT_DENIED;
+            if (new TransportStore(ControlService.this).clearOwnBridges()) {
+                reconnect();
+                result = RESULT_OK;
+            }
+            Log.i("UnboundControl", "clearTorBridges uid=" + Binder.getCallingUid() + " resultado=" + result);
+            return result;
+        }
+
+        @Override
+        public String getTorBridges() {
+            enforceCaller();
+            return String.join("\n", new TransportStore(ControlService.this).ownBridges());
+        }
+
+        @Override
+        public int[] getTorBridgeState() {
+            enforceCaller();
+            TransportStore.TorBridges b = new TransportStore(ControlService.this).torBridges();
+            return new int[] {b.plan, b.lines.size()};
         }
     };
 

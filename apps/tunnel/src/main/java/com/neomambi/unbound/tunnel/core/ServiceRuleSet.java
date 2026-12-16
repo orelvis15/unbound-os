@@ -1,5 +1,7 @@
 package com.neomambi.unbound.tunnel.core;
 
+import com.neomambi.unbound.common.IUnboundTunnel;
+
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.LongSupplier;
@@ -76,6 +78,47 @@ public interface ServiceRuleSet {
 
     /** ¿Se usa la clave WireGuard del paquete en lugar de la del equipo? */
     boolean useLabKey(boolean debugBuild, boolean hasLabKey);
+
+    /** {@link #bridgePlan}: no se sabe si se usaban puentes. */
+    int REMEMBERED_UNKNOWN = -1;
+    /** {@link #bridgePlan}: la última vez Tor salía directamente. */
+    int REMEMBERED_DIRECT = 0;
+    /** {@link #bridgePlan}: la última vez se usaban puentes. */
+    int REMEMBERED_BRIDGES = 1;
+
+    /** {@link #bridgePlan}: sin paquete importado. */
+    int BUNDLE_NONE = 0;
+    /** {@link #bridgePlan}: paquete vigente que no trae puentes. */
+    int BUNDLE_WITHOUT = 1;
+    /** {@link #bridgePlan}: paquete vigente con puentes. */
+    int BUNDLE_WITH = 2;
+    /** {@link #bridgePlan}: paquete que ya no se puede usar (vencido, reloj, firma). */
+    int BUNDLE_STALE = 3;
+
+    int PLAN_DIRECT = IUnboundTunnel.BRIDGES_DIRECT;
+    int PLAN_OWN = IUnboundTunnel.BRIDGES_OWN;
+    int PLAN_BUNDLE = IUnboundTunnel.BRIDGES_BUNDLE;
+    int PLAN_LOCKED = IUnboundTunnel.BRIDGES_LOCKED;
+    int PLAN_EXPIRED = IUnboundTunnel.BRIDGES_EXPIRED;
+    int PLAN_LOST = IUnboundTunnel.BRIDGES_LOST;
+
+    /** Puentes pegados por la persona → líneas para el motor, o por qué no. */
+    BridgeList parseBridges(String text);
+
+    /**
+     * Cómo sale Tor: {@code {PLAN_*, REMEMBERED_* para la próxima vez}}. Quien
+     * usó puentes solo vuelve a Tor directo si lo pide: si no se pueden leer,
+     * han caducado o ya no están, el plan es quedarse bloqueado.
+     *
+     * @param readable   el almacenamiento cifrado está disponible
+     * @param remembered lo que se recordó la última vez
+     * @param own        hay puentes propios
+     * @param bundle     {@code BUNDLE_*}
+     */
+    int[] bridgePlan(boolean readable, int remembered, boolean own, int bundle);
+
+    /** Causa del bloqueo de un plan que no deja salir a Tor, o null. */
+    String bridgePlanCause(int plan);
 
     /** Lo que el cambio de modo consulta o hace en Android. */
     interface ModeEnv {

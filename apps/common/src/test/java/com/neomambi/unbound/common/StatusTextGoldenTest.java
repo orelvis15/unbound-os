@@ -23,7 +23,7 @@ public class StatusTextGoldenTest {
         "", "mode-block", "stale-generation", "superseded", "network-changed", "handshake",
         "dns-probe", "tor-probe", "verified", "handshake-timeout", "wg-expired", "wg-no-reply",
         "bootstrap-timeout", "bootstrap-failed", "tor-clock", "verify-timeout", "verify-failed",
-        "pt-unsupported", "pt-unavailable", "pt-start", "pt-config", "pt-random",
+        "bridges-locked", "bridges-expired", "bridges-lost", "pt-unsupported", "pt-unavailable", "pt-start", "pt-config", "pt-random",
         "verify-config", "tor-init", "tor-config", "tor-storage", "tor-runtime",
         "protect-failed", "socket-error", "tun-error", "bootstrap 0%", "bootstrap 44%",
         "bootstrap 100%", "invalid-config:", "invalid-config:wg-key", "arrancando",

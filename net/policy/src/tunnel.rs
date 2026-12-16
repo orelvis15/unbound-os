@@ -53,6 +53,9 @@ pub const STATE_READY_VPN: i32 = 4;
 /// `TunnelController.STATE_LOCAL_ONLY`.
 pub const STATE_LOCAL_ONLY: i32 = 5;
 
+/// `TunnelController.NO_CONFIG`: causa del bloqueo si el modo no está configurado.
+pub const NO_CONFIG: &str = "sin configuración";
+
 /// Entorno de ejecución: espejo de `TunnelController.Env` (lo implementa el
 /// servicio VPN a través de JNI, o un doble en pruebas).
 pub trait Env {
@@ -72,6 +75,10 @@ pub trait Env {
         mode: i32,
         generation: i64,
     ) -> Result<Option<Self::Config>, Self::Error>;
+
+    /// Causa del bloqueo cuando [`Env::engine_config`] acaba de devolver
+    /// `None`; se pide justo después de esa llamada.
+    fn no_config_cause(&mut self) -> Result<JavaString, Self::Error>;
 
     /// Arranca el motor sobre la TUN vigente. Devuelve un identificador > 0.
     fn start_engine(&mut self, config: &Self::Config, generation: i64) -> Result<i64, Self::Error>;
@@ -308,7 +315,8 @@ impl TunnelController {
         let config = env.engine_config(self.requested_mode.get(), next)?;
         let Some(config) = config else {
             self.generation.set(next);
-            return self.set_state(env, STATE_BLOCKED, utf16("sin configuración"));
+            let why = env.no_config_cause()?;
+            return self.set_state(env, STATE_BLOCKED, why);
         };
         self.generation.set(next);
         if !env.establish_tun(self.requested_mode.get())? {
@@ -422,6 +430,9 @@ mod tests {
             Ok(self
                 .configured
                 .then(|| format!("{{\"generation\":{generation}}}")))
+        }
+        fn no_config_cause(&mut self) -> Result<JavaString, String> {
+            Ok(utf16(NO_CONFIG))
         }
         fn start_engine(&mut self, _config: &String, generation: i64) -> Result<i64, String> {
             if self.running != 0 {

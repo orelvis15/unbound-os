@@ -2,9 +2,11 @@ package com.neomambi.unbound.tunnel;
 
 import android.app.Notification;
 import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.ServiceConnection;
 import android.content.pm.ServiceInfo;
 import android.net.ConnectivityManager;
@@ -38,8 +40,9 @@ import java.io.File;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.security.SecureRandom;
-import java.util.List;
 
 /**
  * VpnService de Unbound (§5.1). Un único servicio integra los dos motores; no
@@ -135,10 +138,25 @@ public final class TunnelService extends VpnService {
             controller.start(policy.mode(), underlying != null);
         });
         registerNetworkCallback();
+        // Lo cifrado (paquete y puentes) no se lee hasta el primer desbloqueo,
+        // y su vigencia depende del reloj: sin esto, un túnel bloqueado por
+        // eso no se enteraría de que ya puede conectar.
+        IntentFilter changes = new IntentFilter(Intent.ACTION_USER_UNLOCKED);
+        changes.addAction(Intent.ACTION_TIME_CHANGED);
+        registerReceiver(configReadable, changes, null, handler);
         // Vigía en otro proceso: rearranca el túnel si este proceso muere
         // sin pararse (GuardService explica por qué hace falta).
         bindService(new Intent(this, GuardService.class), guardConnection, BIND_AUTO_CREATE);
     }
+
+    /** Difusiones protegidas: solo las manda el sistema. */
+    private final BroadcastReceiver configReadable = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            Log.i(TAG, "se vuelve a leer la configuración: " + intent.getAction());
+            controller.onRetry();
+        }
+    };
 
     /** Ficha cuya muerte vigila GuardService. */
     private final Binder guardToken = new Binder();
@@ -191,6 +209,7 @@ public final class TunnelService extends VpnService {
         } catch (IllegalArgumentException ignored) {
             // no vinculado
         }
+        unregisterReceiver(configReadable);
         try {
             connectivity.unregisterNetworkCallback(networkCallback);
         } catch (IllegalArgumentException ignored) {
@@ -256,7 +275,7 @@ public final class TunnelService extends VpnService {
         }
     }
 
-    /** Se volvió a importar el catálogo: reconectar con la configuración nueva. */
+    /** Cambió el catálogo o los puentes: reconectar con la configuración nueva. */
     void configChanged() {
         handler.post(() -> controller.setMode(controller.requestedMode()));
     }
@@ -304,6 +323,9 @@ public final class TunnelService extends VpnService {
 
     // --------------------------------------------------------------- entorno
 
+    /** Por qué {@link #buildEngineConfig} devolvió null; solo en el hilo de control. */
+    private String noConfigCause = TunnelController.NO_CONFIG;
+
     private final TunnelController.Env env = new TunnelController.Env() {
         @Override
         public boolean establishTun(int mode) {
@@ -312,7 +334,13 @@ public final class TunnelService extends VpnService {
 
         @Override
         public String engineConfig(int mode, long generation) {
+            noConfigCause = TunnelController.NO_CONFIG;
             return buildEngineConfig(mode, generation);
+        }
+
+        @Override
+        public String noConfigCause() {
+            return noConfigCause;
         }
 
         @Override
@@ -411,19 +439,66 @@ public final class TunnelService extends VpnService {
         }
     }
 
+    /**
+     * Las versiones anteriores dejaban el estado de Tor con puentes en el
+     * almacenamiento que se lee sin desbloquear. La huella que escribe el motor
+     * (net/engine/src/tor/guards.rs) dice si fue así; si no, ese estado es el de
+     * Tor directo y se conserva, para no cambiar de guardias sin motivo.
+     */
+    private static void dropPlainBridgeState(Context dp) {
+        File state = new File(dp.getNoBackupFilesDir(), "tor-state");
+        try {
+            byte[] set = Files.readAllBytes(new File(state, "unbound-bridge-set").toPath());
+            if (new String(set, StandardCharsets.US_ASCII).trim().equals("none")) {
+                return;
+            }
+        } catch (IOException e) {
+            return;  // nunca arrancó Tor aquí
+        }
+        deleteTree(state);
+        deleteTree(new File(dp.getCacheDir(), "tor-cache"));
+    }
+
+    private static void deleteTree(File f) {
+        File[] children = f.listFiles();
+        if (children != null) {
+            for (File c : children) {
+                deleteTree(c);
+            }
+        }
+        f.delete();
+    }
+
     private String buildEngineConfig(int mode, long generation) {
         Context dp = createDeviceProtectedStorageContext();
-        File torState = new File(dp.getNoBackupFilesDir(), "tor-state");
         File torCache = new File(dp.getCacheDir(), "tor-cache");
         File vpnState = new File(dp.getNoBackupFilesDir(), "vpn-state");
         if (mode == TunnelController.MODE_TOR) {
-            ConfigBundle bundle = transports.current();
-            List<String> bridges = bundle == null ? List.of() : bundle.torBridges;
-            boolean useBridges = bundle != null && bundle.torUseBridges;
+            TransportStore.TorBridges bridges = transports.torBridges();
+            noConfigCause = Core.rules().bridgePlanCause(bridges.plan);
+            if (noConfigCause != null) {
+                // Usaba puentes y ahora no los hay: antes bloqueado que sin ellos.
+                return null;
+            }
+            boolean direct = bridges.lines.isEmpty();
+            // Tor escribe en su estado y en su caché las direcciones de los
+            // puentes. Con ellos, los dos van al almacenamiento cifrado con el
+            // PIN (el túnel ya espera al desbloqueo); sin ellos, al que se lee
+            // antes, para conectar desde el arranque (NET-01).
+            Context store = direct ? dp : this;
+            File torState = new File(store.getNoBackupFilesDir(), "tor-state");
+            torCache = new File(store.getCacheDir(), "tor-cache");
+            if (direct && transports.secretsAvailable()) {
+                // El motor anterior ya está parado: nada usa estas carpetas.
+                deleteTree(new File(getNoBackupFilesDir(), "tor-state"));
+                deleteTree(new File(getCacheDir(), "tor-cache"));
+            } else if (!direct) {
+                dropPlainBridgeState(dp);
+            }
             boolean lowMemory = DeviceProfile.lowMemory(this);
             Log.i(TAG, "perfil " + (lowMemory ? "lite" : "normal") + " gen=" + generation);
             return Core.torConfig(generation, torState.getAbsolutePath(), torCache.getAbsolutePath(),
-                    bridges, useBridges, lowMemory, addresses);
+                    bridges.lines, !direct, lowMemory, addresses);
         }
         if (mode == TunnelController.MODE_VPN) {
             ConfigBundle bundle = transports.current();

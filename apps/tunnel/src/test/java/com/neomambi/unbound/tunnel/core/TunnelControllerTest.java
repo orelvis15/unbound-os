@@ -36,6 +36,8 @@ public class TunnelControllerTest {
     static final class FakeEnv implements Env {
         final List<String> log = new ArrayList<>();
         boolean configured = true;
+        /** Lo que devuelve {@link #noConfigCause}; vacío = el valor por omisión. */
+        String noConfig = "";
         boolean tunOk = true;
         long nextHandle = 1;
         long running;
@@ -52,6 +54,9 @@ public class TunnelControllerTest {
         }
         @Override public String engineConfig(int mode, long generation) {
             return configured ? "{\"generation\":" + generation + "}" : null;
+        }
+        @Override public String noConfigCause() {
+            return "".equals(noConfig) ? Env.super.noConfigCause() : noConfig;
         }
         @Override public long startEngine(String configJson, long generation) {
             assertEquals("solo un motor a la vez", 0, running);
@@ -165,6 +170,24 @@ public class TunnelControllerTest {
         assertEquals(STATE_BLOCKED, c.state());
         assertEquals("sin configuración", c.cause());
         assertEquals(0, env.running);
+    }
+
+    @Test
+    public void theServiceSaysWhyThereIsNoConfiguration() {
+        env.configured = false;
+        env.noConfig = "bridges-locked";
+        c.start(MODE_TOR, true);
+        assertEquals(STATE_BLOCKED, c.state());
+        assertEquals("bridges-locked", c.cause());
+        assertEquals("sin reintentos a ciegas: lo despierta el desbloqueo", null, env.retryDelay);
+        env.noConfig = null;
+        c.onRetry();
+        assertEquals("sin configuración", c.cause());
+        // Al desbloquear se vuelve a leer y conecta.
+        env.configured = true;
+        c.onRetry();
+        assertEquals(STATE_CONNECTING, c.state());
+        assertTrue(env.running > 0);
     }
 
     @Test

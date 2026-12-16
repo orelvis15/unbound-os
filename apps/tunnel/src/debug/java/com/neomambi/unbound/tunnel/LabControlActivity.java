@@ -6,7 +6,9 @@ import android.os.Bundle;
 import android.util.Log;
 
 import com.neomambi.unbound.common.TunnelStatus;
+import com.neomambi.unbound.tunnel.core.BridgeList;
 import com.neomambi.unbound.tunnel.core.ConfigBundle;
+import com.neomambi.unbound.tunnel.core.Core;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -18,6 +20,7 @@ import java.nio.file.Files;
  * adb shell am start -n com.neomambi.unbound.tunnel/.LabControlActivity --ez import true
  * adb shell am start -n com.neomambi.unbound.tunnel/.LabControlActivity --ei mode 2
  * adb shell am start -n com.neomambi.unbound.tunnel/.LabControlActivity --ez clear true
+ * adb shell am start -n com.neomambi.unbound.tunnel/.LabControlActivity --es own_bridges "'obfs4 …'"
  * adb shell am start -n com.neomambi.unbound.tunnel/.LabControlActivity --el late_gen 3 --ei late_state 4
  * adb shell am start -n com.neomambi.unbound.tunnel/.LabControlActivity --ez plain_start true
  * adb logcat -s UnboundLab
@@ -58,6 +61,16 @@ public final class LabControlActivity extends Activity {
                 s.configChanged();
             }
             Log.i(TAG, "clear OK");
+        }
+        String own = getIntent().getStringExtra("own_bridges");
+        if (own != null) {
+            BridgeList list = Core.rules().parseBridges(own);
+            boolean saved = list.ok() && new TransportStore(this).setOwnBridges(list.lines);
+            TunnelService s = TunnelService.instance();
+            if (saved && s != null) {
+                s.configChanged();
+            }
+            Log.i(TAG, "puentes " + list + " guardados=" + saved);
         }
         int mode = getIntent().getIntExtra("mode", -1);
         if (mode >= 0) {

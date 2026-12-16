@@ -91,4 +91,21 @@ public final class NativeServiceRules implements ServiceRuleSet {
     public boolean useLabKey(boolean debugBuild, boolean hasLabKey) {
         return NativeCore.svcUseLabKey(debugBuild, hasLabKey);
     }
+
+    @Override
+    public BridgeList parseBridges(String text) {
+        int[] error = new int[2];
+        String[] lines = NativeCore.svcParseBridges(text, error);
+        return lines == null ? BridgeList.rejected(error[0], error[1]) : BridgeList.accepted(Arrays.asList(lines));
+    }
+
+    @Override
+    public int[] bridgePlan(boolean readable, int remembered, boolean own, int bundle) {
+        return NativeCore.svcBridgePlan(readable, remembered, own, bundle);
+    }
+
+    @Override
+    public String bridgePlanCause(int plan) {
+        return NativeCore.svcBridgePlanCause(plan);
+    }
 }

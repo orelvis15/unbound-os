@@ -84,7 +84,7 @@ def bundle(args):
     payload = {
         "type": "transport-catalog",
         "issued_at": now - 60,
-        "expires_at": now + args.days * 86400,
+        "expires_at": now + (args.minutes * 60 if args.minutes else args.days * 86400),
         "wireguard": {"providers": [provider]},
         "tor": {"bridges": args.bridge, "use_bridges": bool(args.bridge)},
     }
@@ -106,7 +106,8 @@ def bundle(args):
     with open(args.out, "w", encoding="utf-8") as f:
         json.dump(outer, f)
     os.chmod(args.out, 0o600)
-    print(f"paquete firmado: {args.out} (vence en {args.days} días)")
+    print(f"paquete firmado: {args.out} (vence en "
+          f"{f'{args.minutes} min' if args.minutes else f'{args.days} días'})")
     return 0
 
 
@@ -125,6 +126,7 @@ def main(argv=None):
     b.add_argument("--lab-private-key", help="solo laboratorio; producción usa la clave del equipo")
     b.add_argument("--bridge", action="append", default=[])
     b.add_argument("--days", type=int, default=7)
+    b.add_argument("--minutes", type=int, help="en lugar de --days: para ensayar el vencimiento")
     b.add_argument("--out", required=True)
     args = ap.parse_args(argv)
     if args.cmd == "keygen":

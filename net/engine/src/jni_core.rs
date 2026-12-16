@@ -203,6 +203,20 @@ impl<'local> tunnel::Env for JavaEnv<'_, 'local> {
         Ok(if v.is_null() { None } else { Some(v) })
     }
 
+    fn no_config_cause(&mut self) -> Result<JavaString> {
+        let v = self
+            .env
+            .call_method(
+                self.target,
+                jni_str!("noConfigCause"),
+                jni_sig!("()Ljava/lang/String;"),
+                &[],
+            )?
+            .l()?;
+        let s = self.env.cast_local::<JString>(v)?;
+        Ok(read_string(self.env, &s)?.unwrap_or_else(|| utf16(tunnel::NO_CONFIG)))
+    }
+
     fn start_engine(&mut self, config: &JObject<'local>, generation: i64) -> Result<i64> {
         self.env
             .call_method(

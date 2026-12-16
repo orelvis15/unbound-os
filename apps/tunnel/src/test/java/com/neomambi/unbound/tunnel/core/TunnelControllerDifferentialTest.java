@@ -65,6 +65,13 @@ public class TunnelControllerDifferentialTest {
             return c;
         }
 
+        @Override public String noConfigCause() {
+            maybeThrow("why");
+            String c = rnd.nextInt(3) == 0 ? null : Fuzz.text(rnd, 4);
+            log.add("why=" + c);
+            return c;
+        }
+
         @Override public long startEngine(String configJson, long generation) {
             maybeThrow("start");
             long h;

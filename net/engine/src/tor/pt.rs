@@ -344,6 +344,37 @@ mod tests {
             .collect()
     }
 
+    /// Lo que la regla acepta de la persona (unbound_policy::bridges) lo
+    /// entienden el motor y Arti: guardar un puente que luego diera
+    /// `invalid-config` dejaría a la persona bloqueada sin saber por qué.
+    #[test]
+    fn lines_accepted_from_the_person_reach_arti() {
+        let cert = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMw";
+        let fp = FP.to_lowercase();
+        let mut text = String::new();
+        for addr in [
+            "192.0.2.4:80",
+            "255.255.255.255:65535",
+            "[2001:db8::7]:9001",
+            "[::1.2.3.4]:5",
+            "[1:2:3:4:5:6:7::]:9",
+        ] {
+            text += &format!("Bridge {addr} {fp}\nOBFS4\u{a0}{addr}  {fp} cert={cert}==\n");
+            text += &format!("obfs4 {addr} {FP} iat-mode=2 cert={cert}\n");
+        }
+        let utf16: Vec<u16> = text.encode_utf16().collect();
+        let own = unbound_policy::bridges::parse(&utf16).expect("aceptados");
+        assert_eq!(own.len(), 10);
+        let parsed = lines(&own.iter().map(String::as_str).collect::<Vec<_>>());
+        let p = plan(&parsed, TOKEN, false).expect("el motor los separa");
+        assert_eq!(p.arti_bridges.len(), 10);
+        for b in &p.arti_bridges {
+            let bb: arti_client::config::BridgeConfigBuilder =
+                b.line.parse().unwrap_or_else(|e| panic!("{}: {e}", b.line));
+            bb.build().unwrap_or_else(|e| panic!("{}: {e}", b.line));
+        }
+    }
+
     #[test]
     fn plan_rewrites_transport_bridges_and_keeps_direct_ones() {
         let bs = lines(&[

@@ -24,8 +24,9 @@ import java.util.concurrent.atomic.AtomicReference;
  * <ul>
  *   <li>{@code perm}: si tiene concedido el permiso CONTROL.</li>
  *   <li>{@code bind -e target tunnel|mesh}: enlazar el servicio de control;
- *       si llegara a enlazar, llama a {@code getApiVersion} y a
- *       {@code setMode(BLOCK)} con el binder crudo.</li>
+ *       si llegara a enlazar, llama a {@code getApiVersion}, a
+ *       {@code setMode} y a las órdenes de los puentes de Tor con el binder
+ *       crudo.</li>
  *   <li>{@code consent}: abrir la actividad de consentimiento de la VPN.</li>
  *   <li>{@code broadcast -e action A}: difusión explícita al receptor de
  *       arranque del túnel con la acción A (vacía: sin acción).</li>
@@ -202,19 +203,25 @@ public final class Intruder extends Instrumentation {
         return sb.toString();
     }
 
-    /** getApiVersion (1) y setMode(BLOCK) (2) con el binder crudo. */
+    /**
+     * Túnel, con el binder crudo: getApiVersion (1), setMode (2) y los puentes
+     * de Tor: setTorBridges (10), clearTorBridges (11), getTorBridges (12) y
+     * getTorBridgeState (13).
+     */
     private static String call(IBinder b) {
         StringBuilder sb = new StringBuilder();
-        for (int code : new int[] {IBinder.FIRST_CALL_TRANSACTION, IBinder.FIRST_CALL_TRANSACTION + 1}) {
+        for (int code : new int[] {1, 2, 10, 11, 12, 13}) {
             Parcel data = Parcel.obtain();
             Parcel reply = Parcel.obtain();
             try {
                 data.writeInterfaceToken(TUNNEL_DESCRIPTOR);
-                if (code != IBinder.FIRST_CALL_TRANSACTION) {
+                if (code == 2) {
                     data.writeInt(3); // modo
                     data.writeLong(0); // sin nonce de consentimiento
+                } else if (code == 10) {
+                    data.writeString("192.0.2.66:443 4352E58420E68F5E40BF7C74FADDCCD9D1349413");
                 }
-                b.transact(code, data, reply, 0);
+                b.transact(IBinder.FIRST_CALL_TRANSACTION + code - 1, data, reply, 0);
                 reply.readException();
                 sb.append("call").append(code).append("=ok;");
             } catch (SecurityException e) {

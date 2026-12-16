@@ -197,4 +197,19 @@ public final class ServiceRules implements ServiceRuleSet {
     public boolean useLabKey(boolean debugBuild, boolean hasLabKey) {
         return debugBuild && hasLabKey;
     }
+
+    @Override
+    public BridgeList parseBridges(String text) {
+        return BridgeRules.parse(text);
+    }
+
+    @Override
+    public int[] bridgePlan(boolean readable, int remembered, boolean own, int bundle) {
+        return BridgeRules.plan(readable, remembered, own, bundle);
+    }
+
+    @Override
+    public String bridgePlanCause(int plan) {
+        return BridgeRules.planCause(plan);
+    }
 }

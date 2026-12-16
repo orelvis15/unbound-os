@@ -13,8 +13,9 @@ con la lógica de control del túnel en Rust (la predeterminada):
    o sin acción no arranca nada (el receptor lo ignora).
 5. Binder filtrado: otra app que sí puede (el driver de pruebas, firmado como
    Unbound) le pasa el binder del control del túnel. `getApiVersion` (sin
-   datos) responde; `setMode` lanza SecurityException y la orden no llega a
-   la lógica de control (ninguna línea `setMode` con su uid).
+   datos) responde; `setMode` y las órdenes de los puentes de Tor lanzan
+   SecurityException y no llegan a la lógica de control (ninguna línea con su
+   uid).
    Lo mismo con el servicio de la malla, cuyas reglas decide Rust: con su
    binder la intrusa obtiene la versión, pero `getFingerprint` y `sendLocal`
    lanzan SecurityException. El driver, con la misma firma desde otro
@@ -184,9 +185,12 @@ def run(dev: Device, serial: str, checks: list, check) -> int:
     check("el driver (firmado como Unbound) enlaza y pasa el binder", rec["driver_leak"] == "sent", rec["driver_leak"])
     check("con el binder filtrado, getApiVersion responde", calls.get("1") == "ok", rec["leak"])
     check("con el binder filtrado, setMode: SecurityException", calls.get("2") == "SecurityException", rec["leak"])
+    for code, name in (("10", "setTorBridges"), ("11", "clearTorBridges"), ("12", "getTorBridges"),
+                       ("13", "getTorBridgeState")):
+        check(f"con el binder filtrado, {name}: SecurityException", calls.get(code) == "SecurityException", rec["leak"])
     control = logs(dev, "UnboundControl")
-    rec["control_log"] = [line for line in control.splitlines() if "setMode" in line]
-    check("ningún setMode de la intrusa llega a la lógica de control",
+    rec["control_log"] = [line for line in control.splitlines() if "setMode" in line or "TorBridges" in line]
+    check("ninguna orden de la intrusa (modo o puentes) llega a la lógica de control",
           not any(f"uid={uid}" in line for line in rec["control_log"]), str(rec["control_log"]))
 
     # 5 bis. Binder filtrado de la malla (reglas del servicio en Rust). El

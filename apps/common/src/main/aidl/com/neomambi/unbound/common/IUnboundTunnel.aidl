@@ -11,7 +11,8 @@ import com.neomambi.unbound.common.TunnelStatus;
  * instancia del servicio. Protegido por com.neomambi.unbound.permission.CONTROL.
  */
 interface IUnboundTunnel {
-    const int VERSION = 1;
+    /** 2: puentes de Tor propios. */
+    const int VERSION = 2;
 
     const int MODE_BLOCK = 0;
     const int MODE_TOR = 1;
@@ -26,6 +27,33 @@ interface IUnboundTunnel {
     const int RESULT_EXPIRED = 4;
     const int RESULT_INVALID = 5;
     const int RESULT_DENIED = 6;
+
+    // Por qué no se aceptan los puentes (setTorBridges).
+    const int BRIDGE_OK = 0;
+    const int BRIDGE_EMPTY = 1;
+    const int BRIDGE_TOO_LONG = 2;
+    const int BRIDGE_TOO_MANY = 3;
+    /** La línea no es la de un puente. */
+    const int BRIDGE_FORMAT = 4;
+    /** Transporte que el motor no ejecuta (snowflake, webtunnel…). */
+    const int BRIDGE_UNSUPPORTED = 5;
+    const int BRIDGE_ADDRESS = 6;
+    const int BRIDGE_FINGERPRINT = 7;
+    const int BRIDGE_CERT = 8;
+    const int BRIDGE_ARGUMENT = 9;
+    /** No se pudo guardar (teléfono sin desbloquear, almacén de claves). */
+    const int BRIDGE_STORAGE = 10;
+
+    // Cómo sale Tor (getTorBridgeState).
+    const int BRIDGES_DIRECT = 0;
+    const int BRIDGES_OWN = 1;
+    const int BRIDGES_BUNDLE = 2;
+    /** Bloqueado hasta desbloquear el teléfono. */
+    const int BRIDGES_LOCKED = 3;
+    /** Bloqueado: el paquete que los traía ya no está vigente. */
+    const int BRIDGES_EXPIRED = 4;
+    /** Bloqueado: los puentes que se usaban ya no están. */
+    const int BRIDGES_LOST = 5;
 
     int getApiVersion();
 
@@ -53,4 +81,22 @@ interface IUnboundTunnel {
 
     void registerListener(IUnboundTunnelListener listener);
     void unregisterListener(IUnboundTunnelListener listener);
+
+    // Desde VERSION 2.
+
+    /**
+     * Puentes de Tor de la persona, uno por línea, que sustituyen a los
+     * anteriores y mandan sobre los del paquete firmado. Devuelve
+     * {BRIDGE_*, línea con el error desde 1 o 0}. Con error no cambia nada.
+     */
+    int[] setTorBridges(String lines);
+
+    /** Deja de usar puentes: borra los propios y permite Tor directo. RESULT_*. */
+    int clearTorBridges();
+
+    /** Puentes propios, uno por línea; vacío si no hay o no se pueden leer. */
+    String getTorBridges();
+
+    /** {BRIDGES_*, cuántos puentes}. */
+    int[] getTorBridgeState();
 }

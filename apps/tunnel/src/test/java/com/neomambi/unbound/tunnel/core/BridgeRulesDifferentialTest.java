@@ -1,0 +1,107 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package com.neomambi.unbound.tunnel.core;
+
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+
+import java.util.Random;
+import org.junit.Before;
+import org.junit.Test;
+
+/** Los mismos textos al azar a las reglas de puentes en Java y en Rust. */
+public class BridgeRulesDifferentialTest {
+
+    private static final String[] WORDS = {
+        "obfs4", "OBFS4", "Bridge", "br\u0130dge", "snowflake", "meek_lite", "fte", "#", "# x", "=", "a=b",
+        "\u017f", "\ud83d\ude00", "\u0000", "\u2028", "\u0085",
+    };
+    private static final String[] ADDRESSES = {
+        "192.0.2.1:443", "1.2.3.4:65535", "255.255.255.255:1", "[2001:db8::1]:443", "[::]:1", "[::1.2.3.4]:5",
+        "[1:2:3:4:5:6:7:8]:9", "[1:2:3:4:5:6:7::]:9", "[1:2:3:4:5:6:1.2.3.4]:9",
+        "192.0.2.01:443", "1.2.3.4:0", "1.2.3.4:65536", "1.2.3.4:080", "1.2.3:4", "1.2.3.4.5:6", "256.1.1.1:1",
+        "[1::2::3]:4", "[1:2:3:4:5:6:7:8::]:9", "[::1:2:3:4:5:6:7:8]:9", "[1.2.3.4::]:9", "[:1]:2", "[12345::]:1",
+        "[fe80::1%1]:2", "[]:1", "[:1", "]:1", "[:::]:1", "[::1:]:1",
+    };
+    private static final String[] FINGERPRINTS = {
+        BridgeRulesTest.FP, BridgeRulesTest.FP.toLowerCase(java.util.Locale.ROOT), BridgeRulesTest.FP.substring(1),
+    };
+    private static final String[] CERTS = {
+        "cert=" + BridgeRulesTest.CERT, "cert=" + BridgeRulesTest.CERT + "=", "cert=" + BridgeRulesTest.CERT + "==",
+        "cert=" + BridgeRulesTest.CERT + "===", "cert=", "cert", "Cert=" + BridgeRulesTest.CERT,
+    };
+    private static final String[] MODES = {"iat-mode=0", "iat-mode=2", "", "iat-mode=9", "iat-mode", "iat-mode=00"};
+    private static final String[] GAPS = {
+        " ", " ", " ", " ", "  ", "\t", " ", "﻿", "​", "　", "\n", "\n", "\r\n", "\r", "\n\n", "",
+    };
+
+    @Before
+    public void needsRust() {
+        Impl.requireNative();
+    }
+
+    /** Uno de los primeros {@code good} (válidos) tres de cada cuatro veces. */
+    private static String pick(Random r, String[] all, int good) {
+        return all[r.nextInt(r.nextInt(4) == 0 ? all.length : good)];
+    }
+
+    private static String line(Random r) {
+        String bridge = pick(r, ADDRESSES, 9) + " " + pick(r, FINGERPRINTS, 2);
+        return r.nextBoolean() ? bridge : "obfs4 " + bridge + " " + pick(r, CERTS, 3) + " " + pick(r, MODES, 3);
+    }
+
+    private static String text(Random r) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = r.nextInt(8); i >= 0; i--) {
+            if (r.nextInt(6) == 0) {
+                sb.append(WORDS[r.nextInt(WORDS.length)]).append(GAPS[r.nextInt(GAPS.length)]);
+            } else {
+                sb.append(line(r)).append(GAPS[r.nextInt(GAPS.length)]);
+            }
+        }
+        // De vez en cuando, un carácter cambiado.
+        if (sb.length() > 0 && r.nextInt(3) == 0) {
+            sb.setCharAt(r.nextInt(sb.length()), (char) (r.nextInt(8) == 0 ? r.nextInt(0x10000) : r.nextInt(0x80)));
+        }
+        return sb.toString();
+    }
+
+    @Test
+    public void sameAnswerForAnyText() {
+        Random r = new Random(0xB81D6E);
+        int accepted = 0;
+        int[] reasons = new int[10];
+        for (int i = 0; i < 200_000; i++) {
+            String t = text(r);
+            BridgeList j = ServiceRules.JAVA.parseBridges(t);
+            BridgeList n = NativeServiceRules.RUST.parseBridges(t);
+            assertEquals(t, j.reason + ":" + j.line, n.reason + ":" + n.line);
+            assertEquals(t, j.lines, n.lines);
+            accepted += j.ok() ? 1 : 0;
+            reasons[j.reason]++;
+        }
+        System.out.println("BridgeRulesDifferentialTest: " + accepted + " textos aceptados, motivos "
+                + java.util.Arrays.toString(reasons));
+        // La batería llega a las dos ramas y a casi todos los motivos.
+        assertTrue("aceptados " + accepted, accepted > 10_000);
+        for (int reason : new int[] {1, 4, 5, 6, 7, 8, 9}) {
+            assertTrue("motivo " + reason + ": " + reasons[reason], reasons[reason] > 20);
+        }
+    }
+
+    @Test
+    public void samePlanForEveryInput() {
+        for (int remembered = -3; remembered <= 3; remembered++) {
+            for (int bundle = -1; bundle <= 5; bundle++) {
+                for (int bits = 0; bits < 4; bits++) {
+                    int[] j = ServiceRules.JAVA.bridgePlan((bits & 1) != 0, remembered, (bits & 2) != 0, bundle);
+                    int[] n = NativeServiceRules.RUST.bridgePlan((bits & 1) != 0, remembered, (bits & 2) != 0, bundle);
+                    assertArrayEquals(remembered + " " + bundle + " " + bits, j, n);
+                }
+            }
+        }
+        for (int p = -2; p < 10; p++) {
+            assertEquals(ServiceRules.JAVA.bridgePlanCause(p), NativeServiceRules.RUST.bridgePlanCause(p));
+        }
+    }
+}

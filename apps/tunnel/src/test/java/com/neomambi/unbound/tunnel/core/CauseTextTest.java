@@ -32,6 +32,10 @@ public class CauseTextTest {
         assertTrue(t, t.contains("puentes"));
         assertTrue(t, t.endsWith("(bootstrap-timeout)"));
         assertTrue(impl.describeCause("pt-unsupported").contains("obfs4"));
+        for (String c : new String[] {"bridges-locked", "bridges-expired", "bridges-lost"}) {
+            assertTrue(c, impl.describeCause(c).contains("puentes"));
+            assertTrue(c, impl.describeCause(c).endsWith("(" + c + ")"));
+        }
         assertTrue(impl.describeCause("invalid-config:tor.bridges").endsWith("(invalid-config:tor.bridges)"));
         assertTrue(impl.describeCause("bootstrap 40%").startsWith("Conectando con Tor"));
     }

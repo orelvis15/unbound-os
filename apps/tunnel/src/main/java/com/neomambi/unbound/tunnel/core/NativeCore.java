@@ -145,4 +145,14 @@ final class NativeCore {
     static native String svcPrivateDnsWanted(int sdk, String current);
 
     static native boolean svcUseLabKey(boolean debugBuild, boolean hasLabKey);
+
+    // Puentes de Tor (net/policy/src/bridges.rs).
+
+    /** Las líneas aceptadas, o null con {motivo, línea} en {@code error}. */
+    static native String[] svcParseBridges(String text, int[] error);
+
+    /** {plan, qué recordar}. */
+    static native int[] svcBridgePlan(boolean readable, int remembered, boolean own, int bundle);
+
+    static native String svcBridgePlanCause(int plan);
 }

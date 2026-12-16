@@ -15,9 +15,12 @@
 use std::collections::VecDeque;
 
 use jni::errors::{Result, ThrowRuntimeExAndDefault};
-use jni::objects::{JByteArray, JClass, JLongArray, JObject, JObjectArray, JString, JValue};
+use jni::objects::{
+    JByteArray, JClass, JIntArray, JLongArray, JObject, JObjectArray, JString, JValue,
+};
 use jni::sys::{jboolean, jint, jlong};
 use jni::{jni_sig, jni_str, Env, EnvUnowned};
+use unbound_policy::bridges;
 use unbound_policy::jlang::{utf16, JavaString};
 use unbound_policy::service::{self, ModeEnv, ModeGate};
 
@@ -352,4 +355,64 @@ pub extern "system" fn Java_com_neomambi_unbound_tunnel_core_NativeCore_svcUseLa
 ) -> jboolean {
     env.with_env(|_env| guarded(|| Ok(service::use_lab_key(debug_build, has_lab_key))))
         .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_neomambi_unbound_tunnel_core_NativeCore_svcParseBridges<'local>(
+    mut env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    text: JString<'local>,
+    error: JIntArray<'local>,
+) -> JObjectArray<'local, JString<'local>> {
+    env.with_env(|env| -> Result<JObjectArray<'local, JString<'local>>> {
+        let Some(text) = read_string(env, &text)? else {
+            return Err(null_argument(env));
+        };
+        match guarded(|| Ok(bridges::parse(&text)))? {
+            Ok(lines) => {
+                let items: Vec<Option<JavaString>> = lines.iter().map(|l| Some(utf16(l))).collect();
+                new_string_array(env, &items)
+            }
+            Err(r) => {
+                error.set_region(env, 0, &[r.reason, r.line])?;
+                Ok(JObjectArray::<JString>::null())
+            }
+        }
+    })
+    .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_neomambi_unbound_tunnel_core_NativeCore_svcBridgePlan<'local>(
+    mut env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    readable: jboolean,
+    remembered: jint,
+    own: jboolean,
+    bundle: jint,
+) -> JIntArray<'local> {
+    env.with_env(|env| -> Result<JIntArray<'local>> {
+        let (plan, remember) = guarded(|| Ok(bridges::plan(readable, remembered, own, bundle)))?;
+        let arr = JIntArray::new(env, 2)?;
+        arr.set_region(env, 0, &[plan, remember])?;
+        Ok(arr)
+    })
+    .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_neomambi_unbound_tunnel_core_NativeCore_svcBridgePlanCause<
+    'local,
+>(
+    mut env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    plan: jint,
+) -> JString<'local> {
+    env.with_env(|env| -> Result<JString<'local>> {
+        match guarded(|| Ok(bridges::plan_cause(plan)))? {
+            Some(c) => new_string(env, &utf16(c)),
+            None => Ok(JString::null()),
+        }
+    })
+    .resolve::<ThrowRuntimeExAndDefault>()
 }

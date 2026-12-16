@@ -31,6 +31,9 @@ public final class TunnelController implements TunnelControl {
     public static final int STATE_READY_VPN = 4;
     public static final int STATE_LOCAL_ONLY = 5;
 
+    /** Causa del bloqueo si el modo no está configurado. */
+    public static final String NO_CONFIG = "sin configuración";
+
     /** Entorno de ejecución: lo implementa el servicio VPN, o un doble en pruebas. */
     public interface Env {
         /** Instala la interfaz TUN del modo indicado (MODE_BLOCK = sin salida). */
@@ -38,6 +41,14 @@ public final class TunnelController implements TunnelControl {
 
         /** Configuración JSON del motor o null si el modo no está configurado. */
         String engineConfig(int mode, long generation);
+
+        /**
+         * Causa del bloqueo cuando {@link #engineConfig} acaba de devolver
+         * null; se pide justo después de esa llamada.
+         */
+        default String noConfigCause() {
+            return NO_CONFIG;
+        }
 
         /** Arranca el motor sobre la TUN vigente. Devuelve un identificador > 0. */
         long startEngine(String configJson, long generation);
@@ -210,7 +221,8 @@ public final class TunnelController implements TunnelControl {
         String config = env.engineConfig(requestedMode, next);
         if (config == null) {
             generation = next;
-            setState(STATE_BLOCKED, "sin configuración");
+            String why = env.noConfigCause();
+            setState(STATE_BLOCKED, why == null ? NO_CONFIG : why);
             return;
         }
         generation = next;
