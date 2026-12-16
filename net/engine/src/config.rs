@@ -103,6 +103,9 @@ struct RawPeer {
 struct RawTor {
     #[serde(default)]
     bridges: Vec<String>,
+    /// `"network"` (por defecto) o `"mesh"` (docs/SALIDA-MALLA.md).
+    #[serde(default)]
+    egress: Option<String>,
     #[serde(default = "default_true")]
     isolate_by_uid: bool,
     verify_target: String,
@@ -310,6 +313,19 @@ pub struct TorConfig {
     /// Transporte conectable en proceso que Arti debe usar. Nunca viene de la
     /// configuración JSON: lo fija el motor al arrancar `tor::pt`.
     pub pt_proxy: Option<crate::tor::pt::PtProxy>,
+    /// Por dónde salen las conexiones de Arti.
+    pub egress: Egress,
+}
+
+/// Por dónde salen las conexiones TCP de Arti (guardias, directorios).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Egress {
+    /// Sockets protegidos por la red física.
+    #[default]
+    Network,
+    /// A través de un contacto de la malla que comparte su conexión
+    /// ([`crate::Callbacks::egress_dial`]). Sin puentes.
+    Mesh,
 }
 
 /// Línea de puente (sin el prefijo `Bridge`).
@@ -597,6 +613,12 @@ fn validate_tor(
     if bridges.len() > 64 {
         return Err(ConfigError::at("tor.bridges"));
     }
+    let egress = match t.egress.as_deref() {
+        None | Some("network") => Egress::Network,
+        // Los puentes por la malla no están hechos: nunca se cambian por Tor directo.
+        Some("mesh") if bridges.is_empty() => Egress::Mesh,
+        _ => return Err(ConfigError::at("tor.egress")),
+    };
     Ok(TorConfig {
         state_dir,
         cache_dir,
@@ -606,6 +628,7 @@ fn validate_tor(
         verify_port,
         low_memory,
         pt_proxy: None,
+        egress,
     })
 }
 
@@ -790,6 +813,37 @@ mod tests {
         assert!(t.bridges[0].line.starts_with("192.0.2.3:443"));
         assert_eq!(t.bridges[1].transport.as_deref(), Some("obfs4"));
         assert!(t.isolate_by_uid);
+    }
+
+    #[test]
+    fn tor_egress_defaults_to_the_network_and_accepts_the_mesh() {
+        let with = |egress: &str, bridges: &str| {
+            tor_json(bridges).replace(
+                r#""isolate_by_uid":true"#,
+                &format!(r#""isolate_by_uid":true,"egress":{egress}"#),
+            )
+        };
+        let egress = |json: &str| match parse(json) {
+            Parsed::Ok(EngineConfig {
+                transport: Transport::Tor(t),
+                ..
+            }) => t.egress,
+            _ => panic!("inválida: {json}"),
+        };
+        assert_eq!(Egress::Network, egress(&tor_json("")));
+        assert_eq!(Egress::Network, egress(&with(r#""network""#, "")));
+        assert_eq!(Egress::Mesh, egress(&with(r#""mesh""#, "")));
+        assert_eq!("tor.egress", invalid_field(&with(r#""wifi""#, "")));
+        // Un tipo distinto de texto lo rechaza ya el analizador.
+        assert_eq!("json", invalid_field(&with("1", "")));
+        // Con puentes, la malla no vale: no se sale sin ellos.
+        assert_eq!(
+            "tor.egress",
+            invalid_field(&with(
+                r#""mesh""#,
+                r#""192.0.2.3:443 4352E58420E68F5E40BF7C74FADDCCD9D1349413""#
+            ))
+        );
     }
 
     #[test]

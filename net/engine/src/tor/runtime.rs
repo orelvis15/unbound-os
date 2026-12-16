@@ -5,6 +5,10 @@
 //! entonces se conecta de forma asíncrona. Si `protect` falla, el socket se
 //! cierra sin haber enviado nada. UDP se deniega (Arti no lo necesita).
 //! El resto del runtime es el de tokio + rustls.
+//!
+//! Con salida por la malla ([`Egress::Mesh`]) no se abre ningún socket de red:
+//! cada conexión es un socket local que el servicio de malla une con una
+//! pasarela ([`Protector::egress_dial`]). Si no hay pasarela, falla.
 
 use std::io;
 use std::net::SocketAddr;
@@ -24,6 +28,7 @@ use tor_rtcompat::{
 };
 
 use super::Protector;
+use crate::config::Egress;
 
 /// Runtime de Arti: tokio + rustls, TCP protegido y UDP denegado.
 pub type ProtectedRuntime = CompoundRuntime<
@@ -37,13 +42,13 @@ pub type ProtectedRuntime = CompoundRuntime<
 >;
 
 /// Construye el runtime sobre el runtime tokio actual.
-pub fn protected_runtime(protector: Protector) -> io::Result<ProtectedRuntime> {
+pub fn protected_runtime(protector: Protector, egress: Egress) -> io::Result<ProtectedRuntime> {
     let base = TokioRustlsRuntime::current()?;
     Ok(CompoundRuntime::new(
         base.clone(),
         base.clone(),
         base.clone(),
-        ProtectedTcp { protector },
+        ProtectedTcp { protector, egress },
         base.clone(),
         base,
         DenyUdp,
@@ -54,11 +59,17 @@ pub fn protected_runtime(protector: Protector) -> io::Result<ProtectedRuntime> {
 #[derive(Clone)]
 pub struct ProtectedTcp {
     protector: Protector,
+    egress: Egress,
 }
 
-/// Flujo TCP conectado y protegido.
+/// Flujo TCP conectado y protegido, o socket local hacia una pasarela de la malla.
 pub struct ProtectedStream {
-    inner: Compat<tokio::net::TcpStream>,
+    inner: Inner,
+}
+
+enum Inner {
+    Tcp(Compat<tokio::net::TcpStream>),
+    Mesh(Compat<tokio::net::UnixStream>),
 }
 
 impl AsyncRead for ProtectedStream {
@@ -67,7 +78,10 @@ impl AsyncRead for ProtectedStream {
         cx: &mut Context<'_>,
         buf: &mut [u8],
     ) -> Poll<io::Result<usize>> {
-        Pin::new(&mut self.inner).poll_read(cx, buf)
+        match &mut self.inner {
+            Inner::Tcp(s) => Pin::new(s).poll_read(cx, buf),
+            Inner::Mesh(s) => Pin::new(s).poll_read(cx, buf),
+        }
     }
 }
 
@@ -77,15 +91,24 @@ impl AsyncWrite for ProtectedStream {
         cx: &mut Context<'_>,
         buf: &[u8],
     ) -> Poll<io::Result<usize>> {
-        Pin::new(&mut self.inner).poll_write(cx, buf)
+        match &mut self.inner {
+            Inner::Tcp(s) => Pin::new(s).poll_write(cx, buf),
+            Inner::Mesh(s) => Pin::new(s).poll_write(cx, buf),
+        }
     }
 
     fn poll_flush(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
-        Pin::new(&mut self.inner).poll_flush(cx)
+        match &mut self.inner {
+            Inner::Tcp(s) => Pin::new(s).poll_flush(cx),
+            Inner::Mesh(s) => Pin::new(s).poll_flush(cx),
+        }
     }
 
     fn poll_close(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
-        Pin::new(&mut self.inner).poll_close(cx)
+        match &mut self.inner {
+            Inner::Tcp(s) => Pin::new(s).poll_close(cx),
+            Inner::Mesh(s) => Pin::new(s).poll_close(cx),
+        }
     }
 }
 
@@ -136,6 +159,21 @@ pub(crate) async fn connect_protected(
     Ok(stream)
 }
 
+/// Pide al servicio de malla una conexión con `addr` a través de una pasarela.
+pub(crate) async fn connect_mesh(
+    protector: &Protector,
+    addr: SocketAddr,
+) -> io::Result<tokio::net::UnixStream> {
+    let p = protector.clone();
+    let fd = tokio::task::spawn_blocking(move || p.egress_dial(addr))
+        .await
+        .map_err(|_| io::Error::other("egress task"))?
+        .ok_or_else(|| io::Error::new(io::ErrorKind::NotConnected, "no-mesh-gateway"))?;
+    let std_stream = std::os::unix::net::UnixStream::from(fd);
+    std_stream.set_nonblocking(true)?;
+    tokio::net::UnixStream::from_std(std_stream)
+}
+
 #[async_trait]
 impl NetStreamProvider<SocketAddr> for ProtectedTcp {
     type Stream = ProtectedStream;
@@ -148,10 +186,13 @@ impl NetStreamProvider<SocketAddr> for ProtectedTcp {
         addr: &SocketAddr,
         _options: &TcpConnectOptions,
     ) -> io::Result<ProtectedStream> {
-        let stream = connect_protected(&self.protector, *addr).await?;
-        Ok(ProtectedStream {
-            inner: stream.compat(),
-        })
+        let inner = match self.egress {
+            Egress::Network => {
+                Inner::Tcp(connect_protected(&self.protector, *addr).await?.compat())
+            }
+            Egress::Mesh => Inner::Mesh(connect_mesh(&self.protector, *addr).await?.compat()),
+        };
+        Ok(ProtectedStream { inner })
     }
 
     async fn listen(
@@ -194,5 +235,109 @@ impl UdpProvider for DenyUdp {
             io::ErrorKind::PermissionDenied,
             "udp-denied",
         ))
+    }
+}
+
+#[cfg(test)]
+mod mesh_tests {
+    use std::os::fd::{IntoRawFd, RawFd};
+    use std::os::unix::net::UnixStream as StdUnix;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::{Arc, Mutex};
+
+    use futures::{AsyncReadExt, AsyncWriteExt};
+
+    use super::*;
+    use crate::Callbacks;
+
+    /// Callbacks con una «pasarela» de eco local y contadores.
+    #[derive(Default)]
+    struct Gateway {
+        protects: AtomicUsize,
+        dials: Mutex<Vec<SocketAddr>>,
+        refuse: bool,
+    }
+
+    impl Callbacks for Gateway {
+        fn protect(&self, _fd: RawFd) -> bool {
+            self.protects.fetch_add(1, Ordering::SeqCst);
+            true
+        }
+        fn egress_dial(&self, target: SocketAddr) -> Option<RawFd> {
+            self.dials.lock().unwrap().push(target);
+            if self.refuse {
+                return None;
+            }
+            let (ours, theirs) = StdUnix::pair().ok()?;
+            std::thread::spawn(move || {
+                let mut r = theirs.try_clone().unwrap();
+                let mut w = theirs;
+                let _ = std::io::copy(&mut r, &mut w);
+            });
+            Some(ours.into_raw_fd())
+        }
+        fn owner_uid(&self, _p: u8, _s: SocketAddr, _d: SocketAddr) -> i32 {
+            -1
+        }
+        fn on_state(&self, _g: u64, _s: unbound_policy::State, _c: &str) {}
+    }
+
+    fn tcp(gw: &Arc<Gateway>, egress: Egress) -> ProtectedTcp {
+        ProtectedTcp {
+            protector: Protector::new(gw.clone()),
+            egress,
+        }
+    }
+
+    #[tokio::test]
+    async fn mesh_egress_goes_through_the_gateway_and_opens_no_socket() {
+        let gw = Arc::new(Gateway::default());
+        let relay: SocketAddr = "198.51.100.7:9001".parse().unwrap();
+        let mut s = tcp(&gw, Egress::Mesh)
+            .connect(&relay, &TcpConnectOptions::default())
+            .await
+            .unwrap();
+        s.write_all(b"hola, guardia").await.unwrap();
+        let mut back = [0u8; 13];
+        s.read_exact(&mut back).await.unwrap();
+        assert_eq!(&back, b"hola, guardia");
+        assert_eq!(*gw.dials.lock().unwrap(), vec![relay]);
+        // Ningún socket de red: nada que proteger.
+        assert_eq!(gw.protects.load(Ordering::SeqCst), 0);
+    }
+
+    #[tokio::test]
+    async fn without_a_gateway_mesh_egress_fails_instead_of_using_the_network() {
+        let gw = Arc::new(Gateway {
+            refuse: true,
+            ..Default::default()
+        });
+        // Un destino que aceptaría la conexión por la red.
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let err = match tcp(&gw, Egress::Mesh)
+            .connect(&addr, &TcpConnectOptions::default())
+            .await
+        {
+            Ok(_) => panic!("conectó sin pasarela"),
+            Err(e) => e,
+        };
+        assert_eq!(err.kind(), io::ErrorKind::NotConnected);
+        assert_eq!(gw.protects.load(Ordering::SeqCst), 0);
+        listener.set_nonblocking(true).unwrap();
+        assert!(listener.accept().is_err(), "llegó algo por la red");
+    }
+
+    #[tokio::test]
+    async fn network_egress_never_asks_the_mesh() {
+        let gw = Arc::new(Gateway::default());
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let _s = tcp(&gw, Egress::Network)
+            .connect(&addr, &TcpConnectOptions::default())
+            .await
+            .unwrap();
+        assert!(gw.dials.lock().unwrap().is_empty());
+        assert_eq!(gw.protects.load(Ordering::SeqCst), 1);
     }
 }

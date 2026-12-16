@@ -34,6 +34,18 @@ public interface EngineCallbacks {
     int ownerUid(int ipProtocol, String srcAddr, int srcPort, String dstAddr, int dstPort);
 
     /**
+     * Conexión con un relé de Tor a través de un contacto de la malla que
+     * comparte su conexión (docs/SALIDA-MALLA.md), solo con
+     * {@code "egress":"mesh"} en la configuración. Devuelve un descriptor de
+     * socket local ya unido con la pasarela, cuya propiedad pasa al motor
+     * ({@code ParcelFileDescriptor.detachFd}), o -1. Puede tardar unos 15 s.
+     * {@code addr} es una IP literal.
+     */
+    default int egressDial(String addr, int port) {
+        return -1;
+    }
+
+    /**
      * Cambio de estado del motor para la generación indicada. El servicio
      * descarta eventos de generaciones anteriores (NET-08).
      *

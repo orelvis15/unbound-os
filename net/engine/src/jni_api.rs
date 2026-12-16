@@ -132,6 +132,26 @@ impl Callbacks for JniCallbacks {
         }
     }
 
+    fn egress_dial(&self, target: SocketAddr) -> Option<RawFd> {
+        let r = catch_unwind(AssertUnwindSafe(|| {
+            self.vm
+                .attach_current_thread(|env| -> jni::errors::Result<i32> {
+                    let ip = env.new_string(target.ip().to_string())?;
+                    env.call_method(
+                        self.obj.as_obj(),
+                        jni_str!("egressDial"),
+                        jni_sig!("(Ljava/lang/String;I)I"),
+                        &[JValue::Object(&ip), JValue::Int(i32::from(target.port()))],
+                    )?
+                    .i()
+                })
+        }));
+        match r {
+            Ok(Ok(fd)) if fd >= 0 => Some(fd),
+            _ => None,
+        }
+    }
+
     fn on_state(&self, generation: u64, state: State, cause: &str) {
         let _ = catch_unwind(AssertUnwindSafe(|| {
             self.vm
@@ -207,6 +227,23 @@ pub fn network_changed_handle(handle: i64) {
         if let Some(h) = e.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
             h.network_changed();
         }
+    }
+}
+
+/// `relayEgress(handle, fd, ip, port)`: el descriptor pasa a ser del motor
+/// en todos los casos. Bloquea hasta saber si conectó con el relé
+/// (códigos de [`crate::tor::egress::code`]).
+pub fn relay_egress_handle(handle: i64, fd: std::os::fd::OwnedFd, target: SocketAddr) -> u8 {
+    // El hueco no se retiene mientras se conecta: stop y stats no esperan.
+    let ctx = lookup(handle).and_then(|e| {
+        e.lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .as_ref()
+            .and_then(|h| h.relay_context())
+    });
+    match ctx {
+        Some(ctx) => ctx.relay(fd, target),
+        None => crate::tor::egress::code::NO_TOR,
     }
 }
 
@@ -301,6 +338,42 @@ pub extern "system" fn Java_com_neomambi_unbound_tunnel_engine_NativeEngine_netw
     env.with_env(|_env| -> jni::errors::Result<()> {
         let _ = catch_unwind(|| network_changed_handle(handle));
         Ok(())
+    })
+    .resolve::<LogErrorAndDefault>()
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_neomambi_unbound_tunnel_engine_NativeEngine_relayEgress<'local>(
+    mut env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+    fd: jint,
+    ip: JString<'local>,
+    port: jint,
+) -> jint {
+    env.with_env(|env| -> jni::errors::Result<jint> {
+        if fd < 0 {
+            return Ok(jint::from(crate::tor::egress::code::UNREACHABLE));
+        }
+        // SAFETY: Java entrega el descriptor (ParcelFileDescriptor.detachFd).
+        #[allow(unsafe_code)]
+        let owned = unsafe { <std::os::fd::OwnedFd as std::os::fd::FromRawFd>::from_raw_fd(fd) };
+        let target = if ip.is_null() {
+            None
+        } else {
+            ip.try_to_string(env)
+                .ok()
+                .and_then(|s| s.parse::<IpAddr>().ok())
+                .zip(u16::try_from(port).ok().filter(|p| *p != 0))
+                .map(|(ip, port)| SocketAddr::new(ip, port))
+        };
+        let Some(target) = target else {
+            return Ok(jint::from(crate::tor::egress::code::NOT_RELAY));
+        };
+        let r = catch_unwind(AssertUnwindSafe(|| {
+            relay_egress_handle(handle, owned, target)
+        }));
+        Ok(jint::from(r.unwrap_or(crate::tor::egress::code::NO_TOR)))
     })
     .resolve::<LogErrorAndDefault>()
 }

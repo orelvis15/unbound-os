@@ -604,6 +604,7 @@ mod tests {
             verify_port: 443,
             low_memory: false,
             pt_proxy: None,
+            egress: Default::default(),
         };
         let (running, tcfg) = launch(&cfg, Protector::new(count.clone())).expect("arranque");
         let proxy = tcfg.pt_proxy.clone().unwrap();

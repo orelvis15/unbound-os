@@ -57,7 +57,13 @@ arti-client = { version = "0.49.0", default-features = false, features = [
     "onion-service-client",
     "bridge-client",
     "pt-client",
+    # TorClient::dirmgr: la pasarela de la malla comprueba que el destino es un
+    # relé del consenso (tor/egress.rs). Versión fijada: la API puede cambiar.
+    "experimental-api",
 ] }
+tor-netdir = { version = "0.49.0", default-features = false }
+tor-linkspec = { version = "0.49.0", default-features = false }
+tor-dircommon = { version = "0.49.0", default-features = false }
 tor-rtcompat = { version = "0.49.0", default-features = false, features = ["tokio", "rustls"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
 

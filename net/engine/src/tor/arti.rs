@@ -6,8 +6,9 @@
 //! gestionados*, apuntando al SOCKS5 en proceso de `pt.rs`: Arti nunca lanza
 //! binarios externos (sus sockets no pasarían por `protect()`).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::io;
+use std::net::SocketAddr;
 use std::sync::{Arc, Mutex};
 
 use arti_client::config::pt::TransportConfigBuilder;
@@ -31,6 +32,9 @@ pub struct ArtiFactory;
 pub struct ArtiBackend {
     client: Arc<TorClient<ProtectedRuntime>>,
     tokens: Mutex<HashMap<IsolationKey, IsolationToken>>,
+    /// ORPorts de los directorios de reserva de Arti: un cliente sin consenso
+    /// empieza por ellos (pasarela de la malla, [`super::egress`]).
+    fallbacks: HashSet<SocketAddr>,
 }
 
 /// Instala `ring` como proveedor criptográfico de rustls (idempotente).
@@ -62,7 +66,7 @@ impl ArtiBackend {
     /// Crea el cliente sin arrancarlo (debe llamarse dentro de tokio).
     pub fn new(cfg: &TorConfig, protector: Protector) -> Result<ArtiBackend, &'static str> {
         install_crypto_provider();
-        let runtime = protected_runtime(protector).map_err(|_| "tor-runtime")?;
+        let runtime = protected_runtime(protector, cfg.egress).map_err(|_| "tor-runtime")?;
         for dir in [&cfg.state_dir, &cfg.cache_dir] {
             std::fs::create_dir_all(dir).map_err(|_| "tor-storage")?;
         }
@@ -108,6 +112,11 @@ impl ArtiBackend {
             b.bridges().transports().push(t);
         }
         let config = b.build().map_err(|_| "tor-config")?;
+        let fallbacks = {
+            use tor_linkspec::HasAddrs;
+            let list: &tor_dircommon::fallback::FallbackList = config.as_ref();
+            list.iter().flat_map(|f| f.addrs()).collect()
+        };
         let client = TorClient::with_runtime(runtime)
             .config(config)
             .bootstrap_behavior(BootstrapBehavior::Manual)
@@ -116,6 +125,7 @@ impl ArtiBackend {
         Ok(ArtiBackend {
             client,
             tokens: Mutex::new(HashMap::new()),
+            fallbacks,
         })
     }
 
@@ -200,11 +210,61 @@ impl TorBackend for ArtiBackend {
             .map_err(|_| io::Error::from(io::ErrorKind::ConnectionRefused))?;
         Ok(Box::new(stream))
     }
+
+    fn is_relay(&self, addr: SocketAddr) -> bool {
+        use tor_linkspec::HasAddrs;
+        if self.fallbacks.contains(&addr) {
+            return true;
+        }
+        use tor_netdir::Timeliness;
+        let Ok(dirs) = self.client.dirmgr() else {
+            return false;
+        };
+        let Ok(netdir) = dirs.netdir(Timeliness::Timely) else {
+            return false;
+        };
+        let found = netdir.relays().any(|r| r.addrs().any(|a| a == addr));
+        found
+    }
 }
 
 #[cfg(test)]
 mod low_memory_tests {
     use super::*;
+
+    /// Sin consenso, la pasarela solo acepta los directorios de reserva.
+    #[tokio::test]
+    async fn without_a_consensus_only_fallbacks_are_relays() {
+        struct Never;
+        impl crate::Callbacks for Never {
+            fn protect(&self, _fd: std::os::fd::RawFd) -> bool {
+                false
+            }
+            fn owner_uid(&self, _p: u8, _s: SocketAddr, _d: SocketAddr) -> i32 {
+                -1
+            }
+            fn on_state(&self, _g: u64, _s: unbound_policy::State, _c: &str) {}
+        }
+        let tmp = std::env::temp_dir().join(format!("unbound-fallbacks-{}", std::process::id()));
+        let cfg = TorConfig {
+            state_dir: tmp.join("state"),
+            cache_dir: tmp.join("cache"),
+            bridges: Vec::new(),
+            isolate_by_uid: true,
+            verify_host: "check.torproject.org".into(),
+            verify_port: 443,
+            low_memory: false,
+            pt_proxy: None,
+            egress: Default::default(),
+        };
+        let b = ArtiBackend::new(&cfg, Protector::new(Arc::new(Never))).unwrap();
+        assert!(b.fallbacks.len() > 100, "{}", b.fallbacks.len());
+        let some = *b.fallbacks.iter().next().unwrap();
+        assert!(b.is_relay(some));
+        assert!(!b.is_relay("192.0.2.1:443".parse().unwrap()));
+        assert!(!b.is_relay(SocketAddr::new(some.ip(), some.port().wrapping_add(1))));
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
 
     /// La cuota del perfil de poca memoria es una configuración válida para Arti.
     #[test]
@@ -297,6 +357,7 @@ mod live_pt_tests {
             verify_port: 443,
             low_memory: std::env::var("UNBOUND_LOW_MEMORY").is_ok(),
             pt_proxy: None,
+            egress: Default::default(),
         };
         let rt = tokio::runtime::Builder::new_multi_thread()
             .enable_all()

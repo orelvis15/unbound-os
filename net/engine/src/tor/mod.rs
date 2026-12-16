@@ -16,6 +16,7 @@
 
 pub mod arti;
 pub mod clock;
+pub mod egress;
 pub(crate) mod guards;
 pub mod pt;
 pub mod runtime;
@@ -106,6 +107,11 @@ pub trait TorBackend: Send + Sync + 'static {
     async fn connect(&self, target: TorTarget, isolation: IsolationKey) -> io::Result<BoxedStream>;
     /// La red subyacente cambió.
     fn network_changed(&self) {}
+    /// ¿Es `addr` el ORPort de un relé del consenso vigente? (pasarela de la
+    /// salida por la malla, [`egress`]). Sin consenso, no.
+    fn is_relay(&self, _addr: SocketAddr) -> bool {
+        false
+    }
 }
 
 /// Protege sockets del motor y cuenta los fallos.
@@ -140,6 +146,18 @@ impl Protector {
             }
         }
         ok
+    }
+
+    /// Socket local unido con una pasarela de la malla que llega a `target`
+    /// (ver [`Callbacks::egress_dial`]). Pasa a ser de quien lo pide.
+    pub fn egress_dial(&self, target: std::net::SocketAddr) -> Option<std::os::fd::OwnedFd> {
+        let fd = self.callbacks.egress_dial(target)?;
+        if fd < 0 {
+            return None;
+        }
+        // SAFETY: el contrato de egress_dial entrega la propiedad del descriptor.
+        #[allow(unsafe_code)]
+        Some(unsafe { <std::os::fd::OwnedFd as std::os::fd::FromRawFd>::from_raw_fd(fd) })
     }
 
     /// Direcciones del servidor de un puente (ver [`Callbacks::resolve`]).
@@ -204,6 +222,12 @@ pub(crate) async fn run(mut ctx: Ctx) {
             return;
         }
     };
+
+    // Pasarela de la malla: solo con salida por la red (un salto).
+    shared.set_tor_backend(
+        backend.clone(),
+        tcfg.egress == crate::config::Egress::Network,
+    );
 
     let vdns = ctx.tun().virtual_dns();
     let pool = Arc::new(Mutex::new(FakeIpPool::new(FakeIpPool::DEFAULT_CAPACITY)));

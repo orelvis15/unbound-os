@@ -23,6 +23,14 @@ pub trait Callbacks: Send + Sync + 'static {
         Vec::new()
     }
 
+    /// Conexión con `target` a través de un contacto de la malla que comparte
+    /// su conexión (docs/SALIDA-MALLA.md): un extremo de un socket local ya
+    /// unido con la pasarela, que pasa a ser del motor, o `None`. Puede
+    /// bloquear lo que tarde la apertura (unos 15 s como mucho).
+    fn egress_dial(&self, _target: SocketAddr) -> Option<RawFd> {
+        None
+    }
+
     /// UID propietario de un flujo visto en la TUN, o -1 si no se puede
     /// atribuir de forma fiable. `ip_protocol` es 6 (TCP) o 17 (UDP).
     fn owner_uid(&self, ip_protocol: u8, src: SocketAddr, dst: SocketAddr) -> i32;

@@ -99,6 +99,10 @@ pub(crate) struct Shared {
     state_tx: watch::Sender<State>,
     /// La configuración pide aislamiento por UID (modo Tor).
     pub isolation_requested: AtomicBool,
+    /// Motor Tor de esta instancia, para la pasarela de la malla.
+    tor_backend: Mutex<Option<Arc<dyn crate::tor::TorBackend>>>,
+    /// Puede hacer de pasarela: Tor sale por la red, no por la malla.
+    relay_allowed: AtomicBool,
 }
 
 impl Shared {
@@ -122,7 +126,25 @@ impl Shared {
             notify: Mutex::new(()),
             state_tx,
             isolation_requested: AtomicBool::new(false),
+            tor_backend: Mutex::new(None),
+            relay_allowed: AtomicBool::new(false),
         }
+    }
+
+    pub(crate) fn set_tor_backend(&self, b: Arc<dyn crate::tor::TorBackend>, relay_allowed: bool) {
+        *self.tor_backend.lock().unwrap_or_else(|e| e.into_inner()) = Some(b);
+        self.relay_allowed.store(relay_allowed, Ordering::SeqCst);
+    }
+
+    pub(crate) fn tor_backend(&self) -> Option<Arc<dyn crate::tor::TorBackend>> {
+        self.tor_backend
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
+    }
+
+    pub(crate) fn relay_allowed(&self) -> bool {
+        self.relay_allowed.load(Ordering::SeqCst)
     }
 
     /// Notifica un cambio de estado si la tabla de transiciones lo permite.
@@ -532,6 +554,16 @@ impl EngineHandle {
     /// JSON de `NativeEngine.stats`.
     pub fn stats_json(&self) -> String {
         serde_json::to_string(&self.shared.report_json()).unwrap_or_else(|_| "{}".to_string())
+    }
+
+    /// Lo necesario para hacer de pasarela de la malla sin retener el motor
+    /// (ver [`crate::tor::egress`]). `None` si ya se detuvo.
+    pub fn relay_context(&self) -> Option<crate::tor::egress::RelayContext> {
+        Some(crate::tor::egress::RelayContext {
+            runtime: self.runtime.as_ref()?.handle().clone(),
+            shared: self.shared.clone(),
+            cancel: self.cancel.clone(),
+        })
     }
 
     /// La red subyacente cambió: se recrean los sockets protegidos.

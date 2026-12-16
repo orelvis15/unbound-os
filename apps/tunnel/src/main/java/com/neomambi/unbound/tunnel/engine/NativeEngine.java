@@ -72,6 +72,22 @@ public final class NativeEngine {
     /** La red subyacente cambió: el motor vuelve a crear sus sockets protegidos. */
     public static native void networkChanged(long handle);
 
+    public static final int EGRESS_OK = 0;
+    public static final int EGRESS_NOT_RELAY = 2;
+    public static final int EGRESS_UNREACHABLE = 3;
+    public static final int EGRESS_NO_TOR = 4;
+
+    /**
+     * Pasarela de la salida por la malla (docs/SALIDA-MALLA.md): conecta
+     * {@code fd} (socket local; su propiedad pasa al motor siempre) con el
+     * relé de Tor {@code ip:port} y copia bytes en los dos sentidos. Solo con
+     * Tor listo, saliendo por la red física, y si el destino es un relé de su
+     * consenso o un directorio de reserva. Bloquea hasta unos 10 s.
+     *
+     * @return {@link #EGRESS_OK} o la causa del rechazo
+     */
+    public static native int relayEgress(long handle, int fd, String ip, int port);
+
     /** Decisión de política pura (para pruebas e interfaz). */
     public static native int route(int requestedMode, int activeMode, boolean verified, int proto);
 

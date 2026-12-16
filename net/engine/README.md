@@ -23,12 +23,13 @@ Clase `com.neomambi.unbound.tunnel.engine.NativeEngine`, biblioteca
 | `String stats(long h)` | JSON de estadísticas (abajo). Identificador desconocido: `"{}"`. |
 | `void networkChanged(long h)` | Cambio de red: BLOCKED `network-changed` y nuevo intento (VPN: socket UDP nuevo y protegido de nuevo; Tor: se avisa a Arti y se vuelve a verificar). |
 | `int route(int requested, int active, boolean verified, int proto)` | Modelo de referencia §10, con los códigos de `NativeEngine.java`. Códigos desconocidos → `ROUTE_BLOCK`. |
+| `int relayEgress(long h, int fd, String ip, int port)` | Pasarela de la salida por la malla ([docs/SALIDA-MALLA.md](../../docs/SALIDA-MALLA.md)): conecta el socket local `fd` (pasa al motor siempre) con `ip:port` por un socket protegido y copia bytes. Solo en READY_TOR, con Tor saliendo por la red (`egress` `network`) y si el destino es el ORPort de un relé del consenso vigente o un directorio de reserva de Arti. Bloquea hasta conectar (≤ 10 s). Devuelve `EGRESS_OK` (0), `EGRESS_NOT_RELAY` (2), `EGRESS_UNREACHABLE` (3) o `EGRESS_NO_TOR` (4). Al parar el motor se cierran sus conexiones. |
 | `String wgKeypair()` | `{"private_key":"<b64>","public_key":"<b64>"}`; X25519 con `getrandom` (CSPRNG del sistema) y recorte (clamping) de WireGuard. |
 | `String wgPublicKey(String privB64)` | Clave pública en base64, o `null` si la entrada no son 32 bytes base64 válidos o es todo ceros. |
 
 Ningún pánico cruza la frontera JNI. Las llamadas a `EngineCallbacks` se
 hacen desde hilos nativos adjuntados a la JVM; una excepción Java en
-`protect` cuenta como `false` y en `ownerUid` como `-1`. `onState` se llama
+`protect` cuenta como `false`, en `ownerUid` y `egressDial` como `-1`. `onState` se llama
 en orden y sin el cerrojo de estado tomado, así que puede llamar a `stats()`;
 **no** debe llamar a `stop()` de forma síncrona (que espera a los hilos del
 motor): debe delegarlo a otro hilo.
@@ -70,6 +71,7 @@ un error (`invalid-config:json`).
   "tor": {
     "bridges": ["<línea de puente>"],
     "isolate_by_uid": true,
+    "egress": "network",
     "verify_target": "check.torproject.org:443"
   },
   "timeouts": { "handshake_s": 15, "verify_s": 15, "bootstrap_s": 180 },
@@ -85,7 +87,7 @@ un error (`invalid-config:json`).
 | `tun` | Obligatorio en TOR y VPN. Cuatro direcciones literales, de la familia correcta. `dns_v4`/`dns_v6` son el **resolvedor virtual**: el servicio debe anunciarlos como DNS de la VPN. Las del ejemplo son las de referencia (pruebas y documentación); el túnel elige unas al azar en cada proceso (`TunAddresses`: ULA `fdXX:XXXX:XXXX::/48` de RFC 4193 y una `10.A.B.0/24` con `A` entre 16 y 254), para que los SYN de DNS sobre TLS que el sistema aún envía hacia ellas cuando la VPN cae no identifiquen Unbound OS ni el teléfono. |
 | `state_dir`, `cache_dir` | Obligatorios en TOR; rutas absolutas. El motor los crea si no existen. |
 | `wireguard` | Obligatorio en VPN. Exactamente **un** par. `endpoint` debe ser una **IP literal** con puerto ≠ 0 (no se resuelven nombres fuera del túnel). `addresses` 1–8 CIDR (se usa la primera de cada familia); `dns` 1–8 direcciones, y debe haber una dirección de la familia del primer DNS (la sonda sale desde ella); el DNS de las apps usa el primero de cada familia; `allowed_ips` no vacío; `verify_dns_name` es un nombre DNS válido. Claves de 32 bytes, la privada distinta de cero. |
-| `tor` | Obligatorio en TOR. `bridges` admite hasta 64 líneas; `isolate_by_uid` vale `true` por defecto; `verify_target` es `host:puerto`. |
+| `tor` | Obligatorio en TOR. `bridges` admite hasta 64 líneas; `isolate_by_uid` vale `true` por defecto; `verify_target` es `host:puerto`. `egress` (opcional): `"network"` (por defecto) o `"mesh"`: cada conexión de Arti la pide a `EngineCallbacks.egressDial` y ninguna sale por la red; sin pasarela, falla. `"mesh"` con puentes → `invalid-config:tor.egress`, igual que cualquier otro valor. |
 | `low_memory` | Opcional, `false` por defecto. Perfil para teléfonos de 2–3 GB: en Tor, cuota de memoria de Arti de 48 MiB (vuelve a 36 MiB al liberar) y como máximo 256 flujos TCP simultáneos en vez de 2048. El servicio lo activa si `ActivityManager.isLowRamDevice()` o la RAM total es ≤ 3 GB. |
 | `timeouts` | **Extensión** opcional (no estaba en el contrato original): segundos 1–600. |
 
@@ -237,6 +239,10 @@ contador se elige por la clase del paquete, no por el motivo.
   salida). Una IP ficticia desconocida se rechaza. DNS a cualquier otro
   servidor es UDP genérico y se descarta.
 - UDP, QUIC, STUN e ICMP: descartados y contados.
+- Salida por la malla (`egress` `mesh`): el proveedor TCP de Arti llama a
+  `egressDial(ip, port)` en vez de abrir un socket; el descriptor que vuelve
+  es un socket local unido con la pasarela. Ese teléfono no hace de pasarela
+  (un solo salto).
 - Aislamiento: con `isolate_by_uid`, `ownerUid()` por flujo nuevo y un
   `IsolationToken` por UID; si devuelve `-1`, token compartido
   «sin atribuir» y `per_app_isolation:false` desde ese momento.
@@ -290,4 +296,9 @@ cargo test -p unbound-net -- --ignored    # arranque real de Tor (red pública)
 - `tests/tor_path.rs`: camino Tor con un motor simulado.
 - `tests/wireguard.rs`: WireGuard de extremo a extremo contra un par
   gotatun en proceso sobre UDP de loopback.
+- `tests/mesh_egress.rs`: pasarela de la malla con un motor simulado
+  (solo relés, solo en READY_TOR, no si sale por la malla, socket protegido,
+  corte al parar).
 - `tests/tor_live.rs` (`#[ignore]`): arranque contra la red Tor real.
+- `tests/mesh_egress_live.rs` (`#[ignore]`): un motor sin red propia arranca
+  Tor desde cero solo a través de otro que hace de pasarela.

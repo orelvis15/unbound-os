@@ -119,9 +119,12 @@ el OPEN; los bytes en los dos sentidos cuentan para la cuota.
 Por fases, cada una con sus pruebas:
 
 1. Patrón IK con los vectores oficiales y el protocolo del canal en `rust/mesh` (pruebas sin
-   red).
+   red). **Hecha**.
 2. En el motor: conexiones de Arti por `egressDial` y reenvío en la pasarela con la lista de
-   relés (prueba en vivo en el Mac).
+   relés (prueba en vivo en el Mac). **Hecha**: el 2026-12-16, en el Mac, un motor sin red
+   propia y con el estado vacío llegó a READY_TOR en 7,7 s a través de otro que hacía de
+   pasarela: 4 conexiones, todas a relés, ninguna por la red
+   (`net/engine/tests/mesh_egress_live.rs`).
 3. En Android: servicio de malla, comunicación entre apps y ensayo capturado con dos
    emuladores, uno sin red móvil.
 4. Ajustes: los dos interruptores, con su cuota y su aviso.
