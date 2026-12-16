@@ -51,7 +51,7 @@ Emulator 37 el Wi-Fi virtual (virtio-wifi, y por defecto netsim) sale por un cam
 consola `network capture` tampoco ve el tráfico unicast. Por eso:
 
 - `tests/lab/session.sh start` arranca **en frío** con `-tcpdump` y sin Wi-Fi
-  (`-feature -WiFiPacketStream -feature -VirtioWifi`). Comprueba que la única red es la móvil
+  (`-feature -WiFiPacketStream -feature -VirtioWifi`), ni UWB. Comprueba que la única red es la móvil
   (`eth0`, capturada entera) y aborta si aparece Wi-Fi o netsim.
 - Excepción: las imágenes de Android 8 y 9 (`default`, `qemu.wifi=1`) simulan el Wi-Fi **dentro**
   del invitado. `wlan0` y `radio0` terminan en el espacio de red `router`, cuya única salida es
@@ -132,6 +132,11 @@ BRIDGES=puentes.txt bash tests/lab/trial-snowflake.sh UnboundLab35_0 5560
 # Qué apps instaladas pueden elegir la red física pese al bloqueo (Android se lo permite a las que
 # tienen permisos de red del sistema). Falla si puede una app normal.
 bash tests/lab/trial-privileged.sh UnboundLab35_0 5560
+
+# La imagen de Unbound OS (COMPILACION §5), con sus propias apps: reinicio, bloqueo, Tor elegido en
+# la bienvenida y la sonda. No lleva LabControlActivity: el modo se cambia desde Ajustes.
+UI=rust bash tests/lab/trial-protected.sh UnboundOS 5580
+bash tests/lab/trial-privileged.sh UnboundOS 5580
 ```
 
 En los ensayos por fases, el reloj de la captura va hasta un segundo por detrás del anfitrión: cada

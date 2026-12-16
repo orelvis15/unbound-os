@@ -146,18 +146,23 @@ Se compila en el host Linux y se instala como *system image* del SDK en el Mac:
 ```bash
 # Linux
 lunch unbound_sdk_phone64_arm64-cur-userdebug
-m -j"$(nproc)" && m emu_img_zip
-ls out/target/product/emu64a/sdk-repo-linux-system-images*.zip
+m -j"$(nproc)" && bash vendor/unbound/scripts/package-emulator.sh "$ANDROID_PRODUCT_OUT"
+ls out/target/product/emu64a/sdk-repo-linux-system-images.zip   # 1,6 GB
 
 # Mac
-dest="$ANDROID_HOME/system-images/android-37/unbound"
-mkdir -p "$dest" && unzip sdk-repo-linux-system-images*.zip -d "$dest"   # crea arm64-v8a/
-avdmanager create avd -n UnboundOS -k "system-images;android-37;unbound;arm64-v8a"
-emulator -avd UnboundOS -no-snapshot
+dest="$ANDROID_HOME/system-images/android-37.0/unbound"
+mkdir -p "$dest" && unzip sdk-repo-linux-system-images.zip -d "$dest"   # crea arm64-v8a/
+avdmanager create avd -n UnboundOS -k "system-images;android-37.0;unbound;arm64-v8a" -d pixel_7
+emulator -avd UnboundOS -no-snapshot -feature -Uwb
 ```
 
-Si `avdmanager` no reconoce el paquete, comprobar que `arm64-v8a/source.properties` existe en el
-zip (lo genera `phone_source.prop_template` de goldfish).
+`build-image.sh` ya llama a `package-emulator.sh`. Sustituye a `m emu_img_zip`, que goldfish solo
+define para productos llamados `sdk_*` o `gcar_*`: con los nuestros falla con «unknown target».
+La carpeta tiene que llamarse `android-37.0`; en `android-37`, `avdmanager` ve el paquete en un
+sitio que no espera y lo rechaza. `-feature -Uwb` quita el UWB virtual: el emulador 37.3 lo ofrece
+como consola, el servicio de UWB de AOSP no lo puede abrir y se cae cada 5 s (no afecta a lo demás).
+
+Ensayos de fugas sobre la imagen, con sus propias apps: LABORATORIO §3.
 
 ## 6. Firma y distribución
 

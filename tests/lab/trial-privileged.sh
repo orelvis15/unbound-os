@@ -22,15 +22,20 @@ mkdir -p "$trial"
 dir="$here/out/sessions/$serial"
 bin=/data/local/tmp/netselect
 a() { adb -s "$serial" "$@"; }
+# shellcheck source=tests/lab/reboot.sh
+source "$here/reboot.sh"
 
 cc="$(ls "$ANDROID_HOME"/ndk/*/toolchains/llvm/prebuilt/*/bin/aarch64-linux-android35-clang | tail -1)"
 "$cc" -Wall -Wextra -Werror -o "$trial/netselect" "$here/netselect/netselect.c" -landroid
 
 bash "$here/session.sh" start "$avd" "$port"
 trap 'bash "$here/session.sh" stop "$serial" >/dev/null 2>&1 || true' EXIT
-a install -r -g "${TUNNEL_APK:-$root/apps/tunnel/build/outputs/apk/debug/tunnel-debug.apk}" >/dev/null
-a install -r -g "$root/apps/probe/build/outputs/apk/debug/probe-debug.apk" >/dev/null
-a shell am start -n com.neomambi.unbound.tunnel/.LabControlActivity --ez clear true --ei mode 0 >/dev/null
+# En una imagen de Unbound OS se prueban sus apps, en el modo en que esté.
+if ! unbound_rom; then
+  a install -r -g "${TUNNEL_APK:-$root/apps/tunnel/build/outputs/apk/debug/tunnel-debug.apk}" >/dev/null
+  a install -r -g "$root/apps/probe/build/outputs/apk/debug/probe-debug.apk" >/dev/null
+  a shell am start -n com.neomambi.unbound.tunnel/.LabControlActivity --ez clear true --ei mode 0 >/dev/null
+fi
 sleep 5
 [[ "$(a shell settings get secure always_on_vpn_lockdown | tr -d '\r')" == 1 ]] || { echo "sin bloqueo activo" >&2; exit 1; }
 a shell dumpsys connectivity | tr -d '\r' > "$trial/connectivity.txt"

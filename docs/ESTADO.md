@@ -103,8 +103,27 @@ unos veinte arranques de Tor seguidos salieron por la red física ocho SYN al pu
 una dirección ficticia del túnel. Es el puerto de avisos de Google Play Services, y en ese emulador
 solo ese UID abre sockets hacia él. Si una de estas apps resolviera también el nombre fuera del
 túnel, Google vería la IP real del teléfono; eso no se ha visto en ninguna captura. GrapheneOS
-instala Google Play como app normal, sin esos permisos; **pendiente** repetir el ensayo en la ROM,
-donde quedan Descargas, el portal cautivo y `carrierdefaultapp`.
+instala Google Play como app normal, sin esos permisos. En la ROM (§2 bis) pueden 5 de los 184 UID
+probados, frente a 7 de 211 en el Android de Google: Descargas, Teléfono, `devicelockcontroller`, el
+portal cautivo y `carrierdefaultapp` (de estos dos últimos no se vio salir ningún paquete).
+
+## 2 bis. ROM en el Android Emulator (Android 17, GrapheneOS 17-qpr2)
+
+`unbound_sdk_phone64_arm64-cur-userdebug`, compilada en WSL2 (portátil i5-1235U, 16 GB) desde el
+commit `d58f45a` y arrancada el 16 de diciembre de 2026 en el emulador 37.3 (Mac Apple Silicon, 4 GB).
+Usa las apps de la imagen, firmadas con la clave de plataforma, y no lleva snowflake, que es posterior.
+
+| Caso | Resultado | Evidencia |
+|---|---|---|
+| Primer arranque, con captura desde el encendido | **PASS**, 0 fugas. Arranca en 22 s; VPN permanente y bloqueo puestos por el parche de `Vpn.java` sin propietario del dispositivo ni adb; el túnel existe 2 s antes que la red móvil | `out/sessions/ROM-*` |
+| Reinicio, bloqueo, Tor elegido en la bienvenida de Ajustes y sonda (`UI=rust trial-protected.sh UnboundOS 5580`) | **PASS**, 0 fugas en 3.053 paquetes | ídem |
+| Reinicio con Tor ya elegido, sin tocar nada | **PASS**, 0 fugas; `READY_TOR` 5 s después de `LOCKED_BOOT_COMPLETED` | observado, captura no guardada |
+| Apps que pueden elegir la red física (`trial-privileged.sh UnboundOS 5580`) | **PASS**: 5 UID de 184, ninguna app normal | `out/trials/privileged-20261216T142618Z` |
+| SELinux | `Enforcing`. Las apps van en el dominio `platform_app`, no en uno propio. Rechazos nuestros: el motor intenta leer `cgroup2` y `/proc/stat` y sigue sin ellos | `logcat` |
+
+Fuera del túnel solo sale la validación de red de GrapheneOS (`connectivitycheck.grapheneos.network`).
+Sin probar en la ROM: modo VPN, puentes, malla, varios usuarios, PIN antes del primer desbloqueo y uso
+prolongado. `bootanimation` aborta al cerrarse en el primer arranque; sin efecto visible, causa sin mirar.
 
 ## 3. No verificado todavía
 
@@ -112,8 +131,8 @@ donde quedan Descargas, el portal cautivo y `carrierdefaultapp`.
 |---|---|
 | Productos GSI (`unbound_gsi_arm64`, `_lite`, `unbound_gsi_arm_lite`) y Pixel vía el parche de `build/make` | Escritos; el parche aplica limpio sobre 17-qpr2 y `apply.sh` es idempotente. Sin compilar ni arrancar. La GSI de 32 bits es experimental (`hardened_malloc` solo admite 64 bits). |
 | Motor `armeabi-v7a` | Compilado (ELF32 ARM, 8 símbolos JNI); **no ejecutado**: Apple Silicon no ejecuta ARM de 32 bits, hace falta un teléfono. |
-| Compilación de la ROM (`m`), Cuttlefish, imagen del emulador | **En curso** en WSL2 (Ubuntu 24.04, portátil i5-1235U, 16 GB): fuentes sincronizadas, parches aplicados, `unbound_sdk_phone64_arm64-cur-userdebug` compilando. Una actualización de Windows reinició el equipo a mitad; se borraron las salidas a medio escribir y se relanzó. Iba por el 49 % (81.789 de 164.002 acciones de ninja) el 14 de diciembre de 2026; después el portátil dejó de responder en la red (sin ping ni SSH), así que no se sabe si siguió. Aún no arrancada. El parche de `Vpn.java` aplica limpio sobre GrapheneOS 17-qpr2 (`git apply --check`); `Android.bp`/makefiles no se han pasado por Soong. |
-| SELinux propio (`products/sepolicy`) | Escrito, desactivado por defecto, sin validar. |
+| Cuttlefish | Sin compilar ni arrancar. La imagen del emulador ya arranca (§2 bis). |
+| SELinux propio (`products/sepolicy`) | Escrito, desactivado por defecto, sin validar: la ROM probada no lo lleva. |
 | OTA, firma de distribución, claves propias | Sin hacer (§7). |
 | Transportes conectables | **obfs4 verificado en el emulador** (API 35, perfil lite): con los cuatro puentes obfs4 públicos de Tor Browser, `READY_TOR` en un ensayo capturado, 0 fugas, y todo el TCP de Tor hacia esos cuatro puentes y ningún otro relé. En el Mac, con red real: arranque de Tor por obfs4 en 15–18 s con estado nuevo, 1,4 s con caché, flujos en 0,5–4 s; también tras perder el secreto. **webtunnel verificado en el emulador** con un puente propio en Docker, en un ensayo capturado (`trial-webtunnel.sh`), y con un puente público del servicio de Tor (`READY_TOR` en 8 s). Los puentes se pegan en Ajustes o llegan en el paquete firmado. **snowflake verificado en el emulador** con la red pública de voluntarios (`trial-snowflake.sh`): `READY_TOR`, también tras reiniciar y desbloquear, y del teléfono solo salen la web que tapa al intermediario, STUN y DTLS; con el teléfono bloqueado, nada. En el Mac, con estado nuevo, 13 de 14 arranques llegaron en 19–147 s según el voluntario y uno seguía al 15 % a los 150 s (el túnel reintenta); el proceso de prueba entero ocupa hasta 94 MB. La biblioteca de transportes pasa de 7,7 a 15,3 MB en arm64 (5,4 comprimida). **meek no**: Arti exige la huella del puente y el meek público no la trae. Falta probarlo en una red censurada real. |
 | BLE real entre teléfonos e interoperabilidad con la app Neo Mambí Mesh Chat | Protocolo verificado byte a byte contra freedom-mesh y transporte probado entre dos emuladores con Bluetooth virtual; sin probar por radio ni con la app Neo Mambí. |

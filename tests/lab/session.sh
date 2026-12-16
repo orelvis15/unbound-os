@@ -27,7 +27,7 @@ case "$cmd" in
     rm -rf "$dir" && mkdir -p "$dir"
     echo "$avd" > "$dir/avd"
     date -u +%Y-%m-%dT%H:%M:%SZ > "$dir/started"
-    emulator -avd "$avd" -port "$port" -no-snapshot -no-window -feature -WiFiPacketStream -feature -VirtioWifi \
+    emulator -avd "$avd" -port "$port" -no-snapshot -no-window -feature -WiFiPacketStream -feature -VirtioWifi -feature -Uwb \
       -tcpdump "$dir/exterior.pcap" > "$dir/emulator.log" 2>&1 &
     echo $! > "$dir/pid"
     for _ in {1..150}; do

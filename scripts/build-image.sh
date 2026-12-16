@@ -49,7 +49,7 @@ set -u
 echo "compilando $target con -j$JOBS en $top${GOMEMLIMIT:+ (GOMEMLIMIT=$GOMEMLIMIT)}"
 m -j"$JOBS"
 if [[ "$TARGET_PRODUCT" == unbound_sdk_* ]]; then
-  m -j"$JOBS" emu_img_zip
+  bash vendor/unbound/scripts/package-emulator.sh "$ANDROID_PRODUCT_OUT"
 fi
 
 out="$ANDROID_PRODUCT_OUT"

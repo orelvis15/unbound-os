@@ -12,7 +12,10 @@
 #
 # UI=rust cambia los modos desde la pantalla en Rust (apps/ui-settings, APP-6)
 # tocando la opción y confirmando, en vez de con LabControlActivity; cada
-# cambio debe dejar exactamente un setMode aceptado de esa app.
+# cambio debe dejar exactamente un setMode aceptado de esa app. Es la única
+# forma en una imagen de Unbound OS, que se ensaya con sus propias apps:
+#
+#   UI=rust bash tests/lab/trial-protected.sh UnboundOS 5580
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 avd="${1:?AVD}"; port="${2:?puerto}"; apk="${3:-}"
@@ -30,13 +33,16 @@ wait_state() {  # $1 = estado esperado, $2 = segundos
   return 1
 }
 bash "$here/session.sh" start "$avd" "$port"
-if [[ -n "$apk" ]]; then
+if unbound_rom; then
+  [[ -z "$apk" && "${UI:-}" == rust ]] || { echo "en la ROM: UI=rust y sin APK (no lleva LabControlActivity)" >&2; exit 2; }
+  reboot_session
+elif [[ -n "$apk" ]]; then
   a install -r -g "$apk" >/dev/null
   reboot_session
 fi
 if [[ "${UI:-}" == rust ]]; then
   root="$(cd "$here/../.." && pwd)"
-  a install -r "$root/apps/ui-settings/build/outputs/apk/release/ui-settings-release.apk" >/dev/null
+  unbound_rom || a install -r "$root/apps/ui-settings/build/outputs/apk/release/ui-settings-release.apk" >/dev/null
   a install -r "$root/tests/reference/uidriver/build/outputs/apk/debug/uidriver-debug.apk" >/dev/null
 fi
 for _ in {1..30}; do a shell ip addr show tun0 >/dev/null 2>&1 && break; sleep 2; done

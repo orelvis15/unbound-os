@@ -42,6 +42,10 @@ active_networks() {
       | grep -oE "[A-Z]+$" | sort -u; } || true
 }
 
+# ¿Es una imagen de Unbound OS? Ahí las apps son del sistema, firmadas con la
+# clave de plataforma: se ensayan las suyas, sin instalar las de laboratorio.
+unbound_rom() { [[ -n "$(adb -s "$serial" shell getprop ro.unbound.version | tr -d '\r')" ]]; }
+
 # Como reboot_device, dentro de una sesión: si no arranca bien, la cierra y sale
 # con 2 (no concluyente; 1 es un ensayo fallido). Necesita $here.
 reboot_session() {
