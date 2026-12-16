@@ -38,11 +38,16 @@
 //! - **Malla local** (`MeshSection`): resumen del servicio de malla y un botón
 //!   para abrir la app de mensajes, activo solo si está instalada.
 //!
-//! Los textos son los de la app Java (`apps/settings`), comprobados uno a uno.
+//! **Puentes de Tor** ([`bridges`]): una sección de Ajustes y una pantalla,
+//! también desde el asistente, porque quien está en una red que bloquea Tor
+//! los necesita antes de poder conectar. La app Java no la tenía.
+//!
+//! Los demás textos son los de la app Java (`apps/settings`), comprobados uno a uno.
 //! Esta app la sustituye desde el 2026-12-15 con el mismo paquete
 //! (`com.neomambi.unbound.settings`); la Java se retiró y sus textos quedan
 //! fijados en `tests/golden/java-strings.xml` (`tests/java_texts.rs`).
 
+pub mod bridges;
 pub mod status;
 
 use unbound_ui::{
@@ -51,6 +56,7 @@ use unbound_ui::{
     platform::{self, Format},
 };
 
+use bridges::{Bridges, Edit};
 use status::{Event, TunnelStatus};
 
 /// Fuente de la plataforma con el estado del túnel.
@@ -209,6 +215,14 @@ pub mod action {
     /// `importConfig(paquete)`: los argumentos son el paquete; resultado
     /// `código:i32`.
     pub const IMPORT_CONFIG: &str = "unbound.tunnel.importConfig";
+    /// `getTorBridgeState()` y `getTorBridges()`: `plan:i32 cuántos:i32
+    /// propios:UTF-8`.
+    pub const BRIDGES: &str = "unbound.tunnel.bridges";
+    /// `setTorBridges(líneas)`: argumentos UTF-8; resultado `motivo:i32
+    /// línea:i32`.
+    pub const SET_BRIDGES: &str = "unbound.tunnel.setBridges";
+    /// `clearTorBridges()`: resultado `código:i32`.
+    pub const CLEAR_BRIDGES: &str = "unbound.tunnel.clearBridges";
 }
 
 /// `IUnboundTunnel.RESULT_*`.
@@ -270,6 +284,23 @@ pub enum Msg {
     Formatted(PlatformEvent),
     /// «Abrir mensajes locales».
     OpenMesh,
+    /// Puentes leídos del servicio.
+    Bridges(CallResult),
+    /// «Añadir puentes» o «Cambiar puentes».
+    OpenBridges,
+    /// Texto del campo de los puentes.
+    BridgesText(String),
+    SaveBridges,
+    BridgesSaved(CallResult),
+    /// «Dejar de usar puentes», antes de confirmarlo.
+    AskClearBridges,
+    /// «Cancelar» en ese diálogo.
+    KeepBridges,
+    /// Confirmado.
+    ClearBridges,
+    BridgesCleared(CallResult),
+    /// «Cancelar» o atrás en la pantalla de los puentes.
+    CloseBridges,
     /// Respuesta de una orden sin consecuencias (aviso, portapapeles…).
     Done,
 }
@@ -316,19 +347,40 @@ pub struct Settings {
     pub mesh: Option<MeshInfo>,
     /// Tamaño de la cola pedido a [`platform::FORMAT`] y su texto.
     pub mesh_size: Option<(i64, Option<String>)>,
+    /// Puentes según el servicio; `None` hasta que conteste.
+    pub bridges: Option<Bridges>,
+    /// Pantalla de los puentes abierta. Se guarda.
+    pub bridge_edit: Option<Edit>,
 }
 
 /// Estado guardado: `2 diálogo:u8 modo:i32 elección:u8` (versión 1:
-/// `1 modo:i32` con un diálogo abierto).
-fn encode_saved(pending: Option<i32>, choice: i32) -> Option<Vec<u8>> {
+/// `1 modo:i32` con un diálogo abierto). Con la pantalla de los puentes
+/// abierta, versión 3: lo mismo y detrás [`Edit::encode`].
+fn encode_saved(pending: Option<i32>, choice: i32, edit: Option<&Edit>) -> Option<Vec<u8>> {
     // Sin diálogo y con la elección por omisión no hay nada que guardar.
-    if pending.is_none() && choice == status::MODE_TOR {
+    if pending.is_none() && choice == status::MODE_TOR && edit.is_none() {
         return None;
     }
-    let mut v = vec![2, u8::from(pending.is_some())];
+    let version = if edit.is_some() { 3 } else { 2 };
+    let mut v = vec![version, u8::from(pending.is_some())];
     v.extend_from_slice(&pending.unwrap_or(0).to_le_bytes());
     v.push(choice as u8);
+    if let Some(e) = edit {
+        e.encode(&mut v);
+    }
     Some(v)
+}
+
+/// La pantalla de los puentes de un estado versión 3 y el resto como versión 2.
+fn split_saved(b: Option<&[u8]>) -> (Option<Vec<u8>>, Option<Edit>) {
+    match b {
+        Some([3, rest @ ..]) if rest.len() >= 6 => {
+            let mut v2 = vec![2];
+            v2.extend_from_slice(&rest[..6]);
+            (Some(v2), Edit::decode(&rest[6..]))
+        }
+        _ => (b.map(<[u8]>::to_vec), None),
+    }
 }
 
 fn decode_saved(b: Option<&[u8]>) -> (Option<i32>, i32) {
@@ -404,6 +456,21 @@ impl Settings {
         }
     }
 
+    /// Vuelve a leer los puentes del servicio.
+    fn read_bridges(&self, ctx: &mut Ctx<Msg>) {
+        ctx.call(action::BRIDGES, Vec::new(), |r| Some(Msg::Bridges(r)));
+    }
+
+    /// Causa del bloqueo que tiene que ver con los puentes.
+    fn bridge_cause(&self) -> Option<&str> {
+        match &self.link {
+            Link::Verified { status, .. } if status.cause.starts_with("bridges-") => {
+                Some(&status.cause)
+            }
+            _ => None,
+        }
+    }
+
     /// Termina el asistente, como `SetupActivity.apply`.
     fn finish_setup(&mut self, ctx: &mut Ctx<Msg>) {
         self.setup_done = Some(true);
@@ -425,7 +492,8 @@ impl App for Settings {
     fn init(saved: Option<&[u8]>, _ctx: &mut Ctx<Msg>) -> Self {
         // Nada verificado sobrevive a la recreación; el diálogo y la
         // elección del asistente sí.
-        let (pending, choice) = decode_saved(saved);
+        let (saved, bridge_edit) = split_saved(saved);
+        let (pending, choice) = decode_saved(saved.as_deref());
         Settings {
             link: Link::Waiting,
             floor: 0,
@@ -442,13 +510,18 @@ impl App for Settings {
             setup_requests: 0,
             mesh: None,
             mesh_size: None,
+            bridges: None,
+            bridge_edit,
         }
     }
 
     fn update(&mut self, msg: Msg, ctx: &mut Ctx<Msg>) {
         match msg {
             Msg::Platform(ev) => {
+                let before = self.bridge_cause().map(str::to_string);
                 self.apply(ev);
+                // Un bloqueo por los puentes cambia lo que dice su sección.
+                let changed = self.bridge_cause().map(str::to_string) != before;
                 // Como la app Java al conectar: la clave se lee en cada
                 // vinculación nueva.
                 if let Link::Verified { epoch, .. } = self.link
@@ -458,6 +531,9 @@ impl App for Settings {
                     ctx.call(action::DEVICE_KEY, Vec::new(), move |result| {
                         Some(Msg::DeviceKey { epoch, result })
                     });
+                    self.read_bridges(ctx);
+                } else if changed {
+                    self.read_bridges(ctx);
                 }
             }
             Msg::Pick(mode) => {
@@ -558,7 +634,11 @@ impl App for Settings {
                 let text = match r {
                     CallResult::Ok(b) if b.len() == 4 => {
                         match i32::from_le_bytes([b[0], b[1], b[2], b[3]]) {
-                            RESULT_OK => IMPORT_OK,
+                            RESULT_OK => {
+                                // El paquete puede traer o quitar puentes.
+                                self.read_bridges(ctx);
+                                IMPORT_OK
+                            }
                             RESULT_BAD_SIGNATURE => IMPORT_BAD_SIGNATURE,
                             RESULT_EXPIRED => IMPORT_EXPIRED,
                             _ => IMPORT_INVALID,
@@ -655,15 +735,134 @@ impl App for Settings {
                     ctx.call(action::OPEN_MESH, Vec::new(), |_| Some(Msg::Done));
                 }
             }
+            Msg::Bridges(r) => {
+                self.bridges = match r {
+                    CallResult::Ok(b) => Bridges::decode(&b),
+                    _ => None,
+                };
+                if let (Some(b), Some(e)) = (&self.bridges, &mut self.bridge_edit)
+                    && !e.touched
+                {
+                    e.text = b.own.clone();
+                }
+            }
+            Msg::OpenBridges => {
+                if self.bridge_edit.is_none() {
+                    self.bridge_edit = Some(Edit {
+                        text: self
+                            .bridges
+                            .as_ref()
+                            .map_or(String::new(), |b| b.own.clone()),
+                        ..Edit::default()
+                    });
+                }
+            }
+            Msg::BridgesText(t) => {
+                if let Some(e) = &mut self.bridge_edit {
+                    e.text = t;
+                    e.touched = true;
+                }
+            }
+            Msg::SaveBridges => {
+                if let Some(e) = &mut self.bridge_edit
+                    && !e.busy
+                {
+                    e.error = None;
+                    if e.text.len() > bridges::MAX_BYTES {
+                        e.error = Some((bridges::REASON_TOO_LONG, 0));
+                    } else {
+                        e.busy = true;
+                        ctx.call(action::SET_BRIDGES, e.text.clone().into_bytes(), |r| {
+                            Some(Msg::BridgesSaved(r))
+                        });
+                    }
+                }
+            }
+            Msg::BridgesSaved(r) => {
+                let answer = match r {
+                    CallResult::Ok(b) if b.len() == 8 => Some((
+                        i32::from_le_bytes(b[..4].try_into().unwrap()),
+                        i32::from_le_bytes(b[4..].try_into().unwrap()),
+                    )),
+                    _ => None,
+                };
+                match answer {
+                    Some((bridges::REASON_OK, _)) => {
+                        self.bridge_edit = None;
+                        toast(ctx, bridges::SAVED, true);
+                        self.read_bridges(ctx);
+                    }
+                    _ => {
+                        if let Some(e) = &mut self.bridge_edit {
+                            e.busy = false;
+                            e.error = answer;
+                        }
+                        if answer.is_none() {
+                            toast(ctx, TUNNEL_MISSING, true);
+                        }
+                    }
+                }
+            }
+            Msg::AskClearBridges => {
+                if let Some(e) = &mut self.bridge_edit
+                    && !e.busy
+                {
+                    e.clearing = true;
+                }
+            }
+            Msg::KeepBridges => {
+                if let Some(e) = &mut self.bridge_edit {
+                    e.clearing = false;
+                }
+            }
+            Msg::ClearBridges => {
+                // Como el cambio de modo: una confirmación, una petición.
+                if let Some(e) = &mut self.bridge_edit
+                    && std::mem::take(&mut e.clearing)
+                {
+                    e.busy = true;
+                    ctx.call(action::CLEAR_BRIDGES, Vec::new(), |r| {
+                        Some(Msg::BridgesCleared(r))
+                    });
+                }
+            }
+            Msg::BridgesCleared(r) => {
+                match r {
+                    CallResult::Ok(b) if b == RESULT_OK.to_le_bytes() => {
+                        self.bridge_edit = None;
+                        toast(ctx, bridges::CLEARED, true);
+                        self.read_bridges(ctx);
+                        return;
+                    }
+                    CallResult::Ok(_) => {
+                        if let Some(e) = &mut self.bridge_edit {
+                            e.error = Some((bridges::REASON_STORAGE, 0));
+                        }
+                    }
+                    _ => toast(ctx, TUNNEL_MISSING, true),
+                }
+                if let Some(e) = &mut self.bridge_edit {
+                    e.busy = false;
+                }
+            }
+            Msg::CloseBridges => self.bridge_edit = None,
             Msg::Done => {}
         }
     }
 
+    fn back(&self) -> Option<Msg> {
+        self.bridge_edit.as_ref().map(|_| Msg::CloseBridges)
+    }
+
     fn save(&self) -> Option<Vec<u8>> {
-        encode_saved(self.pending, self.choice)
+        encode_saved(self.pending, self.choice, self.bridge_edit.as_ref())
     }
 
     fn view(&self, ui: &mut Ui<Msg>) {
+        if let (Some(edit), Some(_)) = (&self.bridge_edit, self.setup_done) {
+            bridges::screen(ui, edit, self.bridges.as_ref());
+            return;
+        }
         match self.setup_done {
             Some(true) => self.main_view(ui),
             Some(false) => self.setup_view(ui),
@@ -746,6 +945,20 @@ impl Settings {
             })
             .selectable_group()
             .test_tag("setup-modes");
+            if let Some(b) = &self.bridges
+                && b.plan != bridges::PLAN_DIRECT
+            {
+                ui.text("bridges-summary", b.summary())
+                    .modifier(Modifier::new().padding_each(0.0, 8.0, 0.0, 0.0))
+                    .test_tag("bridges-summary");
+            }
+            let label = match &self.bridges {
+                Some(b) if b.plan != bridges::PLAN_DIRECT => bridges::CHANGE,
+                _ => bridges::SETUP_ADD,
+            };
+            ui.button("bridges-open", label, Msg::OpenBridges)
+                .text_button()
+                .test_tag("bridges-open");
             ui.text("setup-limits", SETUP_LIMITS)
                 .modifier(Modifier::new().padding_each(0.0, 16.0, 0.0, 0.0))
                 .test_tag("setup-limits");
@@ -843,6 +1056,7 @@ impl Settings {
                                 .padding_each(0.0, 8.0, 0.0, 0.0),
                         )
                         .test_tag("import");
+                    bridges::section(ui, self.bridges.as_ref());
                     ui.text("key-title", DEVICE_KEY)
                         .style(TextStyle::Title)
                         .heading()
@@ -1708,7 +1922,7 @@ mod tests {
         assert_eq!(decode_saved(Some(&v1)), (Some(MODE_VPN), MODE_TOR));
         assert_eq!(decode_saved(Some(&[2, 0, 0, 0, 0, 0, 9])), (None, MODE_TOR));
         assert_eq!(
-            decode_saved(encode_saved(Some(MODE_BLOCK), MODE_LOCAL).as_deref()),
+            decode_saved(encode_saved(Some(MODE_BLOCK), MODE_LOCAL, None).as_deref()),
             (Some(MODE_BLOCK), MODE_LOCAL)
         );
         assert_eq!(decode_saved(Some(&[3])), (None, MODE_TOR));
@@ -1827,5 +2041,300 @@ mod tests {
             ),
             "0 contactos verificados. Cola: 0 propios, 0 de otros (0 B). Reenvío para otros: desactivado."
         );
+    }
+
+    // ------------------------------------------------------ puentes de Tor
+
+    use super::bridges::{self, PLAN_BUNDLE, PLAN_DIRECT, PLAN_EXPIRED, PLAN_LOST, PLAN_OWN};
+
+    fn bridges_reply(plan: i32, count: i32, own: &str) -> CallResult {
+        let mut v = plan.to_le_bytes().to_vec();
+        v.extend_from_slice(&count.to_le_bytes());
+        v.extend_from_slice(own.as_bytes());
+        CallResult::Ok(v)
+    }
+
+    fn pair(a: i32, b: i32) -> CallResult {
+        let mut v = a.to_le_bytes().to_vec();
+        v.extend_from_slice(&b.to_le_bytes());
+        CallResult::Ok(v)
+    }
+
+    /// Responde a la última orden enviada a `target`.
+    fn answer(rt: &mut Runtime<Settings>, host: &Rc<RefCell<Host>>, target: &str, r: CallResult) {
+        let id = calls(host, target).last().expect(target).0;
+        rt.call_result(id, r);
+    }
+
+    fn type_text(rt: &mut Runtime<Settings>, text: &str) {
+        let id = rt.tree().find_by_tag("bridges-field").expect("campo");
+        rt.event(
+            id.to_u64(),
+            unbound_ui::EventKind::TextChanged(text.to_string()),
+        );
+    }
+
+    /// Pantalla principal verificada con los puentes ya leídos.
+    fn with_bridges(
+        plan: i32,
+        count: i32,
+        own: &str,
+    ) -> (Runtime<Settings>, u64, Rc<RefCell<Host>>) {
+        let (mut rt, sub, host) = start_with(None);
+        verified(&mut rt, sub, 1);
+        answer(
+            &mut rt,
+            &host,
+            action::BRIDGES,
+            bridges_reply(plan, count, own),
+        );
+        (rt, sub, host)
+    }
+
+    #[test]
+    fn section_says_how_tor_leaves() {
+        for (plan, n, label) in [
+            (PLAN_DIRECT, 0, bridges::ADD),
+            (PLAN_OWN, 1, bridges::CHANGE),
+            (PLAN_OWN, 3, bridges::CHANGE),
+            (PLAN_BUNDLE, 2, bridges::CHANGE),
+            (PLAN_EXPIRED, 0, bridges::CHANGE),
+            (PLAN_LOST, 0, bridges::CHANGE),
+        ] {
+            let (rt, _, _) = with_bridges(plan, n, "");
+            let text = shown(&rt, "bridges-summary").unwrap();
+            assert!(
+                !text.is_empty() && (n < 2 || text.contains(&n.to_string())),
+                "{text}"
+            );
+            assert_eq!(shown(&rt, "bridges-open").as_deref(), Some(label));
+        }
+        // Sin respuesta no se afirma nada.
+        let (mut rt, sub, _) = start_with(None);
+        verified(&mut rt, sub, 1);
+        assert_eq!(shown(&rt, "bridges-summary"), None);
+        assert_eq!(shown(&rt, "bridges-open").as_deref(), Some(bridges::ADD));
+    }
+
+    #[test]
+    fn saves_once_and_goes_back_to_settings() {
+        let (mut rt, _, host) = with_bridges(PLAN_DIRECT, 0, "");
+        tap(&mut rt, "bridges-open");
+        assert_eq!(shown(&rt, "bridges-field").as_deref(), Some(""));
+        assert_eq!(shown(&rt, "bridges-clear"), None, "no hay nada que quitar");
+        type_text(&mut rt, "obfs4 x\nñ");
+        tap(&mut rt, "bridges-save");
+        tap(&mut rt, "bridges-save");
+        let sent = calls(&host, action::SET_BRIDGES);
+        assert_eq!(sent.len(), 1, "un toque de más no manda otra petición");
+        assert_eq!(sent[0].1, "obfs4 x\nñ".as_bytes());
+        let reads = calls(&host, action::BRIDGES).len();
+        answer(
+            &mut rt,
+            &host,
+            action::SET_BRIDGES,
+            pair(bridges::REASON_OK, 0),
+        );
+        assert!(rt.app().bridge_edit.is_none());
+        assert_eq!(calls(&host, action::BRIDGES).len(), reads + 1);
+        assert_eq!(
+            calls(&host, platform::TOAST).last().unwrap().1,
+            platform::toast(bridges::SAVED, true)
+        );
+        answer(
+            &mut rt,
+            &host,
+            action::BRIDGES,
+            bridges_reply(PLAN_OWN, 1, "obfs4 x"),
+        );
+        assert_eq!(
+            shown(&rt, "bridges-summary").as_deref(),
+            Some("Tor sale por un puente tuyo.")
+        );
+    }
+
+    #[test]
+    fn rejected_lines_stay_with_the_reason() {
+        let (mut rt, _, host) = with_bridges(PLAN_DIRECT, 0, "");
+        tap(&mut rt, "bridges-open");
+        type_text(&mut rt, "hola");
+        tap(&mut rt, "bridges-save");
+        answer(&mut rt, &host, action::SET_BRIDGES, pair(4, 2));
+        assert_eq!(
+            shown(&rt, "bridges-error").as_deref(),
+            Some("Línea 2: No es la línea de un puente.")
+        );
+        assert_eq!(shown(&rt, "bridges-field").as_deref(), Some("hola"));
+        // Sin servicio: aviso, y se puede volver a intentar.
+        tap(&mut rt, "bridges-save");
+        assert_eq!(shown(&rt, "bridges-error"), None);
+        answer(&mut rt, &host, action::SET_BRIDGES, CallResult::Unavailable);
+        assert_eq!(
+            calls(&host, platform::TOAST).last().unwrap().1,
+            platform::toast(TUNNEL_MISSING, true)
+        );
+        tap(&mut rt, "bridges-save");
+        assert_eq!(calls(&host, action::SET_BRIDGES).len(), 3);
+        // Un texto enorme no llega al servicio.
+        answer(&mut rt, &host, action::SET_BRIDGES, pair(4, 1));
+        type_text(&mut rt, &"x".repeat(bridges::MAX_BYTES + 1));
+        tap(&mut rt, "bridges-save");
+        assert_eq!(calls(&host, action::SET_BRIDGES).len(), 3);
+        assert!(shown(&rt, "bridges-error").is_some());
+    }
+
+    #[test]
+    fn going_back_to_direct_tor_needs_a_confirmation() {
+        for plan in [PLAN_OWN, PLAN_EXPIRED, PLAN_LOST] {
+            let (mut rt, _, host) = with_bridges(plan, 1, "a b");
+            tap(&mut rt, "bridges-open");
+            assert_eq!(shown(&rt, "bridges-field").as_deref(), Some("a b"));
+            tap(&mut rt, "bridges-clear");
+            tap(&mut rt, "dismiss");
+            assert!(calls(&host, action::CLEAR_BRIDGES).is_empty());
+            tap(&mut rt, "bridges-clear");
+            tap(&mut rt, "confirm");
+            assert_eq!(calls(&host, action::CLEAR_BRIDGES).len(), 1);
+            answer(
+                &mut rt,
+                &host,
+                action::CLEAR_BRIDGES,
+                CallResult::Ok(RESULT_OK.to_le_bytes().to_vec()),
+            );
+            assert!(rt.app().bridge_edit.is_none());
+        }
+        // Los de un paquete vigente no se quitan desde aquí.
+        let (mut rt, _, _) = with_bridges(PLAN_BUNDLE, 2, "");
+        tap(&mut rt, "bridges-open");
+        assert_eq!(shown(&rt, "bridges-clear"), None);
+    }
+
+    #[test]
+    fn failed_removal_says_so() {
+        let (mut rt, _, host) = with_bridges(PLAN_OWN, 1, "a b");
+        tap(&mut rt, "bridges-open");
+        tap(&mut rt, "bridges-clear");
+        tap(&mut rt, "confirm");
+        answer(
+            &mut rt,
+            &host,
+            action::CLEAR_BRIDGES,
+            CallResult::Ok(6i32.to_le_bytes().to_vec()),
+        );
+        assert!(shown(&rt, "bridges-error").unwrap().contains("Desbloquea"));
+        tap(&mut rt, "bridges-save");
+        assert_eq!(calls(&host, action::SET_BRIDGES).len(), 1, "sigue usable");
+    }
+
+    #[test]
+    fn bridges_screen_survives_recreation_and_back_closes_it() {
+        let (mut rt, _, host) = with_bridges(PLAN_OWN, 1, "guardado");
+        assert_eq!(rt.app().back(), None);
+        tap(&mut rt, "bridges-open");
+        type_text(&mut rt, "borrador ñ");
+        tap(&mut rt, "bridges-save");
+        answer(&mut rt, &host, action::SET_BRIDGES, pair(8, 1));
+        tap(&mut rt, "bridges-clear");
+        let saved = rt.app().save().unwrap();
+        let (mut rt, sub, host) = start_with(Some(&saved));
+        assert_eq!(shown(&rt, "bridges-field").as_deref(), Some("borrador ñ"));
+        assert!(
+            shown(&rt, "bridges-error")
+                .unwrap()
+                .starts_with("Línea 1: ")
+        );
+        assert!(rt.tree().find_by_tag("confirm").is_some());
+        // Lo que contesta el servicio no pisa el borrador.
+        verified(&mut rt, sub, 1);
+        answer(
+            &mut rt,
+            &host,
+            action::BRIDGES,
+            bridges_reply(PLAN_OWN, 1, "guardado"),
+        );
+        assert_eq!(shown(&rt, "bridges-field").as_deref(), Some("borrador ñ"));
+        tap(&mut rt, "dismiss");
+        assert_eq!(rt.app().back(), Some(Msg::CloseBridges));
+        rt.back();
+        assert_eq!(shown(&rt, "bridges-field"), None);
+        assert!(shown(&rt, "bridges-open").is_some());
+        assert_eq!(rt.app().save(), None);
+    }
+
+    #[test]
+    fn damaged_saved_bridges_screen_is_dropped() {
+        for bad in [vec![3], vec![3, 0, 0, 0, 0, 0, 1, 0, 0], {
+            let mut v = vec![3, 0, 0, 0, 0, 0, 1];
+            Edit::default().encode(&mut v);
+            v.push(0xff);
+            v
+        }] {
+            let (rt, _, _) = start_with(Some(&bad));
+            assert!(rt.app().bridge_edit.is_none(), "{bad:?}");
+        }
+    }
+
+    #[test]
+    fn wizard_reaches_bridges_before_connecting() {
+        let (mut rt, host) = start_setup(None);
+        let setup = sub_id(&host, SETUP_SOURCE);
+        rt.platform_event(setup, PlatformEvent::Data(vec![1, 0]));
+        assert_eq!(
+            shown(&rt, "bridges-open").as_deref(),
+            Some(bridges::SETUP_ADD)
+        );
+        tap(&mut rt, "bridges-open");
+        type_text(&mut rt, "x");
+        tap(&mut rt, "bridges-save");
+        answer(
+            &mut rt,
+            &host,
+            action::SET_BRIDGES,
+            pair(bridges::REASON_OK, 0),
+        );
+        answer(
+            &mut rt,
+            &host,
+            action::BRIDGES,
+            bridges_reply(PLAN_OWN, 2, "x"),
+        );
+        assert!(
+            shown(&rt, "setup-continue").is_some(),
+            "vuelve al asistente"
+        );
+        assert!(shown(&rt, "bridges-summary").unwrap().contains('2'));
+    }
+
+    #[test]
+    fn a_block_because_of_bridges_refreshes_the_section() {
+        let (mut rt, sub, host) = with_bridges(PLAN_OWN, 1, "a");
+        let reads = || calls(&host, action::BRIDGES).len();
+        let n = reads();
+        let blocked = |cause: &str| Event::Status {
+            epoch: 1,
+            status: TunnelStatus {
+                state: STATE_BLOCKED,
+                cause: cause.into(),
+                ..ready_tor()
+            },
+        };
+        send(&mut rt, sub, blocked("bridges-expired"));
+        assert_eq!(reads(), n + 1);
+        send(&mut rt, sub, blocked("bridges-expired"));
+        assert_eq!(reads(), n + 1, "sin cambio no se vuelve a leer");
+        send(&mut rt, sub, blocked("cambio de modo"));
+        assert_eq!(reads(), n + 2);
+        assert!(status::describe_cause("bridges-expired").contains("vigente"));
+    }
+
+    #[test]
+    fn every_reason_has_its_text() {
+        let texts: Vec<String> = (1..=bridges::REASON_STORAGE)
+            .map(|r| bridges::error_text(r, 0))
+            .collect();
+        for (i, t) in texts.iter().enumerate() {
+            assert!(!texts[..i].contains(t), "repetido: {t}");
+            assert_ne!(*t, bridges::error_text(99, 0));
+        }
     }
 }

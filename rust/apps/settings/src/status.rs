@@ -176,13 +176,23 @@ fn cause_text(c: &str) -> Option<&'static str> {
             "El servidor VPN dejó de responder; puede que la red lo bloquee. Se reintentará."
         }
         "bootstrap-timeout" | "bootstrap-failed" => {
-            "No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, importa otros puentes."
+            "No se pudo conectar con Tor; puede que la red lo bloquee. Se reintentará. Si sigue igual, prueba con otros puentes."
         }
         "tor-clock" => {
             "La fecha y la hora del teléfono no son correctas y Tor no puede conectar así. \
              Corrígelas en los ajustes del sistema."
         }
         "verify-timeout" | "verify-failed" => "No se pudo comprobar la conexión. Se reintentará.",
+        "bridges-locked" => {
+            "Desbloquea el teléfono: los puentes de Tor están cifrados y Tor no sale sin ellos."
+        }
+        "bridges-expired" => {
+            "Los puentes de Tor venían en una configuración que ya no está vigente. \
+             Añade otros en Ajustes o importa otra configuración."
+        }
+        "bridges-lost" => {
+            "Los puentes de Tor que usabas ya no están. Añade otros en Ajustes o elige dejar de usar puentes."
+        }
         "pt-unsupported" => "Este tipo de puente aún no está soportado. Usa puentes obfs4.",
         "pt-unavailable" => "Esta versión no incluye puentes obfs4.",
         "pt-start" | "pt-config" | "pt-random" => {

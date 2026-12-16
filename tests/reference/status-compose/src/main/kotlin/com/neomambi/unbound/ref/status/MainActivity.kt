@@ -76,7 +76,7 @@ class MainActivity : ComponentActivity() {
 }
 
 private const val UNVERIFIED = "Sin verificar"
-private const val TUNNEL_MISSING = "El servicio de túnel no está disponible."
+internal const val TUNNEL_MISSING = "El servicio de túnel no está disponible."
 private const val WAITING = "Conectando con el servicio de túnel…"
 private const val ISOLATION_YES = "Circuitos Tor separados por aplicación."
 private const val ISOLATION_NO = "Sin separación fiable de circuitos por aplicación."
@@ -88,7 +88,7 @@ private const val OPEN_VPN_SETTINGS = "Abrir ajustes de VPN"
 private const val CONFIRM_MODE_MSG = "El tráfico quedará bloqueado mientras se conecta y verifica el nuevo modo. " +
     "Nunca se cambia de modo sin tu confirmación."
 private const val CONFIRM = "Cambiar"
-private const val CANCEL = "Cancelar"
+internal const val CANCEL = "Cancelar"
 private const val NOT_CONFIGURED = "Modo guardado, pero sin configuración VPN: el tráfico sigue bloqueado."
 private const val DEVICE_KEY = "Clave pública WireGuard del equipo"
 private const val DEVICE_KEY_COPIED = "Clave copiada"
@@ -149,10 +149,19 @@ fun SettingsApp() {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("ui", android.content.Context.MODE_PRIVATE) }
     var setupDone by remember { mutableStateOf(prefs.getBoolean("setup_done", false)) }
-    if (setupDone) {
-        StatusScreen()
-    } else {
-        SetupScreen {
+    var bridges by remember { mutableStateOf<Bridges?>(null) }
+    var editing by rememberSaveable { mutableStateOf(false) }
+    // La elección del asistente se conserva al ir a los puentes y volver.
+    var choice by rememberSaveable { mutableIntStateOf(IUnboundTunnel.MODE_TOR) }
+    val readBridges = { Bridges.read(context) { bridges = it } }
+    LaunchedEffect(Unit) { readBridges() }
+    when {
+        editing -> BridgesScreen(bridges) { changed ->
+            editing = false
+            if (changed) readBridges()
+        }
+        setupDone -> StatusScreen(bridges, readBridges) { editing = true }
+        else -> SetupScreen(choice, { choice = it }, bridges, { editing = true }) {
             prefs.edit().putBoolean("setup_done", true).apply()
             setupDone = true
         }
@@ -161,11 +170,14 @@ fun SettingsApp() {
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-private fun SetupScreen(onDone: () -> Unit) {
+private fun SetupScreen(
+    choice: Int,
+    onChoice: (Int) -> Unit,
+    bridges: Bridges?,
+    onBridges: () -> Unit,
+    onDone: () -> Unit,
+) {
     val context = LocalContext.current
-    // La elección sobrevive a la rotación y a la muerte del proceso con el
-    // consentimiento delante.
-    var choice by rememberSaveable { mutableIntStateOf(IUnboundTunnel.MODE_TOR) }
     var consenting by remember { mutableStateOf(false) }
     val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         consenting = false
@@ -212,7 +224,7 @@ private fun SetupScreen(onDone: () -> Unit) {
         )
         Column(Modifier.selectableGroup().testTag("setup-modes")) {
             for ((mode, tag, desc) in SETUP_MODES) {
-                ModeOption(tag, modeName(mode), choice == mode) { choice = mode }
+                ModeOption(tag, modeName(mode), choice == mode) { onChoice(mode) }
                 // Debajo de la etiqueta, como el TextView con paddingStart de la app Java.
                 Text(
                     desc,
@@ -221,6 +233,7 @@ private fun SetupScreen(onDone: () -> Unit) {
                 )
             }
         }
+        BridgesSetup(bridges, onBridges)
         Text(
             SETUP_LIMITS,
             style = MaterialTheme.typography.bodyLarge,
@@ -245,7 +258,7 @@ private fun SetupScreen(onDone: () -> Unit) {
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun StatusScreen() {
+fun StatusScreen(bridges: Bridges?, onReadBridges: () -> Unit, onBridges: () -> Unit) {
     val context = LocalContext.current
     // Nada verificado sobrevive a la recreación: estado no guardable.
     var link by remember { mutableStateOf<Link>(Link.Waiting) }
@@ -257,7 +270,7 @@ fun StatusScreen() {
     // selector delante (ActivityResultRegistry guarda la petición y lo entrega
     // al registrarse de nuevo).
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) Imports.importFrom(context, uri)
+        if (uri != null) Imports.importFrom(context, uri, onReadBridges)
     }
     // Vinculado mientras la pantalla está iniciada, como la guía de servicios vinculados.
     LifecycleStartEffect(Unit) {
@@ -336,6 +349,9 @@ fun StatusScreen() {
                     // Como el Button de la app Java: a todo lo ancho y 16 dp por encima.
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag("import"),
                 ) { Text(IMPORT_CONFIG) }
+                // Un bloqueo por los puentes cambia lo que dice su sección.
+                LaunchedEffect(l.epoch, st.cause.takeIf { it.startsWith("bridges-") }) { onReadBridges() }
+                BridgesSection(bridges, onBridges)
                 // Como la app Java al conectar: la clave se lee en cada vinculación nueva.
                 LaunchedEffect(l.epoch) {
                     val epoch = l.epoch
@@ -416,7 +432,7 @@ private object Imports {
     private val io = java.util.concurrent.Executors.newSingleThreadExecutor()
     private val main = android.os.Handler(android.os.Looper.getMainLooper())
 
-    fun importFrom(context: android.content.Context, uri: android.net.Uri) {
+    fun importFrom(context: android.content.Context, uri: android.net.Uri, onImported: () -> Unit) {
         val app = context.applicationContext
         io.execute {
             val raw = runCatching { app.contentResolver.openInputStream(uri)?.use { readLimited(it) } }.getOrNull()
@@ -427,7 +443,11 @@ private object Imports {
                     TunnelCalls.call(app, { it.importConfig(raw) }) { r ->
                         val text = when (r) {
                             null -> TUNNEL_MISSING
-                            IUnboundTunnel.RESULT_OK -> IMPORT_OK
+                            IUnboundTunnel.RESULT_OK -> {
+                                // El paquete puede traer o quitar puentes.
+                                onImported()
+                                IMPORT_OK
+                            }
                             IUnboundTunnel.RESULT_BAD_SIGNATURE -> IMPORT_BAD_SIGNATURE
                             IUnboundTunnel.RESULT_EXPIRED -> IMPORT_EXPIRED
                             else -> IMPORT_INVALID

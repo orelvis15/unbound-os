@@ -39,6 +39,12 @@ final class TunnelActions {
     static final String DEVICE_KEY = "unbound.tunnel.deviceKey";
     /** {@code importConfig(paquete)}: los argumentos son el paquete; resultado {@code código:i32}. */
     static final String IMPORT_CONFIG = "unbound.tunnel.importConfig";
+    /** → {@code plan:i32 cuántos:i32 propios:UTF-8} ({@code IUnboundTunnel.BRIDGES_*}). */
+    static final String BRIDGES = "unbound.tunnel.bridges";
+    /** {@code líneas:UTF-8} → {@code motivo:i32 línea:i32} ({@code IUnboundTunnel.BRIDGE_*}). */
+    static final String SET_BRIDGES = "unbound.tunnel.setBridges";
+    /** → {@code código:i32}. */
+    static final String CLEAR_BRIDGES = "unbound.tunnel.clearBridges";
     static final String REQUEST_CONSENT = "unbound.tunnel.requestConsent";
     static final String OPEN_VPN_SETTINGS = "unbound.settings.openVpn";
 
@@ -72,10 +78,33 @@ final class TunnelActions {
                     String key = s.getDevicePublicKey();
                     return key == null ? new byte[0] : key.getBytes(StandardCharsets.UTF_8);
                 }),
+                BRIDGES, (activity, args, reply) -> withService(activity, reply, s -> {
+                    needBridges(s);
+                    int[] state = s.getTorBridgeState();
+                    byte[] own = s.getTorBridges().getBytes(StandardCharsets.UTF_8);
+                    return ByteBuffer.allocate(8 + own.length).order(ByteOrder.LITTLE_ENDIAN)
+                            .putInt(state[0]).putInt(state[1]).put(own).array();
+                }),
+                SET_BRIDGES, (activity, args, reply) -> withService(activity, reply, s -> {
+                    needBridges(s);
+                    int[] r = s.setTorBridges(new String(args, StandardCharsets.UTF_8));
+                    return ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN).putInt(r[0]).putInt(r[1]).array();
+                }),
+                CLEAR_BRIDGES, (activity, args, reply) -> withService(activity, reply, s -> {
+                    needBridges(s);
+                    return ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(s.clearTorBridges()).array();
+                }),
                 REQUEST_CONSENT, (activity, args, reply) ->
                         start(activity, new Intent(Unbound.ACTION_VPN_CONSENT).setPackage(Unbound.PKG_TUNNEL), reply),
                 OPEN_VPN_SETTINGS, (activity, args, reply) ->
                         start(activity, new Intent(Settings.ACTION_VPN_SETTINGS), reply));
+    }
+
+    /** Un túnel anterior a los puentes no tiene estas operaciones. */
+    private static void needBridges(IUnboundTunnel s) throws RemoteException {
+        if (s.getApiVersion() < 2) {
+            throw new UnsupportedOperationException("túnel sin puentes propios");
+        }
     }
 
     private static void start(Activity activity, Intent intent, PlatformAction.Reply reply) {
