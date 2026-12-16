@@ -150,9 +150,9 @@ public final class TunnelStatus implements Parcelable {
             case "bridges-lost":
                 return "Los puentes de Tor que usabas ya no están. Añade otros en Ajustes o elige dejar de usar puentes.";
             case "pt-unsupported":
-                return "Este tipo de puente aún no está soportado. Usa puentes obfs4.";
+                return "Este tipo de puente aún no está soportado. Usa puentes webtunnel, obfs4 o snowflake.";
             case "pt-unavailable":
-                return "Esta versión no incluye puentes obfs4.";
+                return "Esta versión solo admite puentes directos.";
             case "pt-start":
             case "pt-config":
             case "pt-random":

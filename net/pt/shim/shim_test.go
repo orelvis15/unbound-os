@@ -133,7 +133,7 @@ func socksConnect(t *testing.T, proxy, settings, target string) (net.Conn, byte)
 
 func newServer(t *testing.T, addr string, args map[string]string, n *atomic.Int32) *Server {
 	t.Helper()
-	s, err := New(Config{Token: testToken, Bridges: []Bridge{{ID: testID, Transport: "obfs4", Addr: addr, Args: args}}}, countingDialer(n), nil)
+	s, err := New(Config{Token: testToken, Bridges: []Bridge{{ID: testID, Transport: "obfs4", Addr: addr, Args: args}}}, countingDialer(n), nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -249,7 +249,7 @@ func TestStalledClientDoesNotBlockOthers(t *testing.T) {
 func TestProtectFailureAbortsDial(t *testing.T) {
 	addr, args := obfs4Echo(t)
 	s, err := New(Config{Token: testToken, Bridges: []Bridge{{ID: testID, Transport: "obfs4", Addr: addr, Args: args}}},
-		ProtectedDialer(func(int) bool { return false }), nil)
+		ProtectedDialer(func(int) bool { return false }), nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -286,12 +286,12 @@ func TestConfigValidation(t *testing.T) {
 		"sin cert":         {Token: testToken, Bridges: []Bridge{{ID: testID, Transport: "obfs4", Addr: ok.Addr, Args: map[string]string{"iat-mode": "0"}}}},
 	}
 	for name, cfg := range cases {
-		if s, err := New(cfg, ProtectedDialer(func(int) bool { return true }), nil); err == nil {
+		if s, err := New(cfg, ProtectedDialer(func(int) bool { return true }), nil, nil); err == nil {
 			s.Close()
 			t.Errorf("%s: aceptado", name)
 		}
 	}
-	if !Supported("obfs4") || Supported("snowflake") {
+	if !Supported("obfs4") || !Supported("snowflake") || Supported("meek_lite") {
 		t.Error("Supported")
 	}
 }
@@ -312,7 +312,7 @@ func TestCloseCutsAPendingHandshake(t *testing.T) {
 	}()
 	args := map[string]string{"cert": strings.Repeat("A", 70), "iat-mode": "0"}
 	var protects atomic.Int32
-	s, err := New(Config{Token: testToken, Bridges: []Bridge{{ID: testID, Transport: "obfs4", Addr: ln.Addr().String(), Args: args}}}, countingDialer(&protects), nil)
+	s, err := New(Config{Token: testToken, Bridges: []Bridge{{ID: testID, Transport: "obfs4", Addr: ln.Addr().String(), Args: args}}}, countingDialer(&protects), nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -61,9 +61,8 @@ func UnboundPtStart(config *C.char, protect C.unbound_protect_fn, resolve C.unbo
 		debug.SetMemoryLimit(lowMemoryLimit)
 	}
 	pf := protect
-	s, err := shim.New(cfg, shim.ProtectedDialer(func(fd int) bool {
-		return C.unbound_call_protect(pf, C.int(fd)) != 0
-	}), func(host string) []netip.Addr { return callResolve(resolve, host) })
+	guard := func(fd int) bool { return C.unbound_call_protect(pf, C.int(fd)) != 0 }
+	s, err := shim.New(cfg, shim.ProtectedDialer(guard), shim.ProtectedListener(guard), func(host string) []netip.Addr { return callResolve(resolve, host) })
 	if err != nil {
 		return result("", err.Error())
 	}

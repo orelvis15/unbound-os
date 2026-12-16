@@ -317,13 +317,14 @@ Lo probado en emuladores, con captura de red, está en `docs/ESTADO.md`. Falta:
 
 ## Limitaciones conocidas y desviaciones
 
-- **Transportes conectables**: obfs4 y webtunnel, en proceso (`net/pt`,
-  lyrebird en Go, ver `engine/README.md`). snowflake y meek no: dependen de
-  intermediarios y frentes de dominio de terceros, y su línea de puente da
+- **Transportes conectables**: obfs4, webtunnel y snowflake, en proceso
+  (`net/pt`, lyrebird en Go, ver `engine/README.md`). meek no: Arti exige la
+  huella del puente y los que se reparten no la traen; su línea da
   `BLOCKED pt-unsupported`. Nunca se conecta a Tor directo en su lugar.
-- **Único nombre que se resuelve fuera del túnel**: el del sitio de un puente
-  webtunnel, si su línea no trae `addr=`. La red lo ve igualmente en el TLS de
-  la conexión al puente.
+- **Nombres que se resuelven fuera del túnel**: el del sitio de un puente
+  webtunnel, si su línea no trae `addr=`, y los de la web y los servidores STUN
+  de uno snowflake. Los de las webs los ve la red igualmente en el TLS; los
+  STUN, juntos, delatan que se usa snowflake, como sus propios paquetes.
 - **WireGuard**: exactamente un par; el `endpoint` debe ser una IP literal
   (resolver un nombre fuera del túnel sería una fuga). NAT sin estado entre
   las direcciones de la TUN y las de WireGuard. ICMP se descarta en ambos

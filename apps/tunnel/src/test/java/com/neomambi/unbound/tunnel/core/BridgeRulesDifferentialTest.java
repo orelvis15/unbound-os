@@ -45,6 +45,23 @@ public class BridgeRulesDifferentialTest {
         "ver=", "ver=a_b", "addr=a.example:443", "cert=", "cert=" + BridgeRulesTest.CERT, "cert-domain=a.example,b.example",
         "servername=", "servername=,a.example", "sni-imitation=a", "utls=none", "Ver=1", "x", "=", "url=https://b.example",
     };
+    /** Los ocho primeros son válidos. */
+    private static final String[] SNOW_ARGS = {
+        "fingerprint=" + BridgeRulesTest.FP, "fingerprint=" + BridgeRulesTest.FP.toLowerCase(java.util.Locale.ROOT),
+        "fronts=a.example,B.example", "fronts=a.example", "utls-imitate=HelloiOS_auto", "utls-nosni=true",
+        "ampcache=https://amp.example/", "utls-imitate=hellorandomizedalpn",
+        "fingerprint=", "fingerprint=" + BridgeRulesTest.FP.replace('4', '5'), "fronts=", "fronts=a.example,", "front=a.example",
+        "fronts=192.0.2.1", "utls-imitate=", "utls-imitate=hellochrome_99", "utls-nosni=", "utls-nosni=yes", "ampcache=http://a.example",
+        "sqsqueue=https://q.example", "proxy=x", "max=1", "ice=stun:x.example", "Ice=stun:x.example", "ice", "\u00f1=1",
+    };
+    /** Los seis primeros son válidos. */
+    private static final String[] STUN = {
+        "stun:s.example:3478", "stun:s.example", "STUN:S.example:1", "stun:192.0.2.1", "stun:192.0.2.1:65535",
+        "stun:[2001:db8::1]:3478",
+        "", "stun:", "stun", "s.example:1", "turn:s.example:1", "stuns:s.example:1", "stun:s", "stun:s.example:0", "stun:s.example:",
+        "stun:[2001:db8::1]", "stun:2001:db8::1", "stun:2001:db8::1:1", "stun:s.example:1:2", "stun:u@s.example", "stun:s.example?x",
+        "stun:stun:s.example", "stun:1.2.3:4", "stun::1",
+    };
     private static final String[] GAPS = {
         " ", " ", " ", " ", "  ", "\t", " ", "﻿", "​", "　", "\n", "\n", "\r\n", "\r", "\n\n", "",
     };
@@ -64,17 +81,43 @@ public class BridgeRulesDifferentialTest {
         if (r.nextInt(3) == 0) {
             return web(r, "webtunnel " + bridge);
         }
+        if (r.nextInt(3) == 0) {
+            return snow(r, (r.nextInt(8) == 0 ? "SnowFlake " : "snowflake ") + bridge);
+        }
         return r.nextBoolean() ? bridge : "obfs4 " + bridge + " " + pick(r, CERTS, 3) + " " + pick(r, MODES, 3);
     }
 
-    private static String web(Random r, String head) {
+    private static String url(Random r) {
         StringBuilder url = new StringBuilder(r.nextInt(30) == 0 ? "URL=" : "url=");
         for (String[] part : URL) {
             url.append(part[r.nextInt(r.nextInt(12) == 0 ? part.length : 2)]);
         }
+        return url.toString();
+    }
+
+    private static String snow(Random r, String head) {
         java.util.List<String> args = new java.util.ArrayList<>();
         if (r.nextInt(30) != 0) {
-            args.add(url.toString());
+            args.add(url(r));
+        }
+        if (r.nextInt(30) != 0) {
+            StringBuilder ice = new StringBuilder("ice=");
+            for (int i = r.nextInt(12) == 0 ? 15 + r.nextInt(3) : r.nextInt(3); i >= 0; i--) {
+                ice.append(STUN[r.nextInt(r.nextInt(30) == 0 ? STUN.length : 6)]).append(i > 0 ? "," : "");
+            }
+            args.add(ice.toString());
+        }
+        for (int i = r.nextInt(4); i > 0; i--) {
+            args.add(SNOW_ARGS[r.nextInt(r.nextInt(10) == 0 ? SNOW_ARGS.length : 8)]);
+        }
+        java.util.Collections.shuffle(args, r);
+        return head + " " + String.join(" ", args);
+    }
+
+    private static String web(Random r, String head) {
+        java.util.List<String> args = new java.util.ArrayList<>();
+        if (r.nextInt(30) != 0) {
+            args.add(url(r));
         }
         for (int i = r.nextInt(4); i > 0; i--) {
             args.add(WEB_ARGS[r.nextInt(r.nextInt(10) == 0 ? WEB_ARGS.length : 8)]);
@@ -103,8 +146,9 @@ public class BridgeRulesDifferentialTest {
     public void sameAnswerForAnyText() {
         Random r = new Random(0xB81D6E);
         int accepted = 0;
-        int[] reasons = new int[12];
+        int[] reasons = new int[13];
         int webs = 0;
+        int snows = 0;
         for (int i = 0; i < 200_000; i++) {
             String t = text(r);
             BridgeList j = ServiceRules.JAVA.parseBridges(t);
@@ -113,14 +157,16 @@ public class BridgeRulesDifferentialTest {
             assertEquals(t, j.lines, n.lines);
             accepted += j.ok() ? 1 : 0;
             webs += j.ok() && j.lines.toString().contains("webtunnel") ? 1 : 0;
+            snows += j.ok() && j.lines.toString().contains("snowflake") ? 1 : 0;
             reasons[j.reason]++;
         }
-        System.out.println("BridgeRulesDifferentialTest: " + accepted + " textos aceptados (" + webs + " con webtunnel), motivos "
+        System.out.println("BridgeRulesDifferentialTest: " + accepted + " textos aceptados (" + webs + " con webtunnel, " + snows + " con snowflake), motivos "
                 + java.util.Arrays.toString(reasons));
         // La batería llega a las dos ramas y a casi todos los motivos.
-        assertTrue("aceptados " + accepted, accepted > 10_000);
+        assertTrue("aceptados " + accepted, accepted > 5_000);
         assertTrue("con webtunnel " + webs, webs > 2_000);
-        for (int reason : new int[] {1, 4, 5, 6, 7, 8, 9, 11}) {
+        assertTrue("con snowflake " + snows, snows > 1_000);
+        for (int reason : new int[] {1, 4, 5, 6, 7, 8, 9, 11, 12}) {
             assertTrue("motivo " + reason + ": " + reasons[reason], reasons[reason] > 20);
         }
     }

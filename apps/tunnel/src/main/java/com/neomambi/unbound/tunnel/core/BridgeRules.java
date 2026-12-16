@@ -6,6 +6,7 @@ import static com.neomambi.unbound.common.IUnboundTunnel.BRIDGE_CERT;
 import static com.neomambi.unbound.common.IUnboundTunnel.BRIDGE_EMPTY;
 import static com.neomambi.unbound.common.IUnboundTunnel.BRIDGE_FINGERPRINT;
 import static com.neomambi.unbound.common.IUnboundTunnel.BRIDGE_FORMAT;
+import static com.neomambi.unbound.common.IUnboundTunnel.BRIDGE_STUN;
 import static com.neomambi.unbound.common.IUnboundTunnel.BRIDGE_TOO_LONG;
 import static com.neomambi.unbound.common.IUnboundTunnel.BRIDGE_TOO_MANY;
 import static com.neomambi.unbound.common.IUnboundTunnel.BRIDGE_UNSUPPORTED;
@@ -29,13 +30,21 @@ final class BridgeRules {
     static final int MAX_LINE = 2048;
     /** 52 octetos en base64 sin relleno. */
     private static final int CERT_CHARS = 70;
+    private static final int MAX_STUN = 16;
 
-    private static final List<String> UNSUPPORTED = Arrays.asList("snowflake", "meek",
-            "meek_lite", "conjure", "dnstt", "obfs2", "obfs3", "scramblesuit", "fte");
+    private static final List<String> UNSUPPORTED = Arrays.asList("meek", "meek_lite", "conjure", "dnstt",
+            "obfs2", "obfs3", "scramblesuit", "fte");
 
     /** Argumentos de webtunnel, en el orden en que se guardan. */
     private static final List<String> WEB_KEYS = Arrays.asList("url", "addr", "cert", "cert-domain",
             "servername", "sni-imitation", "ver");
+    /** Argumentos de snowflake, en el orden en que se guardan. */
+    private static final List<String> SNOW_KEYS = Arrays.asList("fingerprint", "url", "ampcache", "fronts",
+            "ice", "utls-imitate", "utls-nosni");
+    private static final List<String> IMITATED = Arrays.asList("hellorandomizedalpn", "hellorandomizednoalpn",
+            "hellofirefox_auto", "hellofirefox_55", "hellofirefox_56", "hellofirefox_63", "hellofirefox_65",
+            "hellochrome_auto", "hellochrome_58", "hellochrome_62", "hellochrome_70", "hellochrome_72",
+            "helloios_auto", "helloios_11_1", "helloios_12_1");
 
     private static final String BASE64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
@@ -73,6 +82,9 @@ final class BridgeRules {
                     bridge = canonical(words);
                 } catch (Bad e) {
                     return BridgeList.rejected(e.reason, number);
+                }
+                if (bridge.length() > MAX_LINE) {
+                    return BridgeList.rejected(BRIDGE_TOO_LONG, number);
                 }
                 if (seen.add(identity(bridge))) {
                     if (out.size() == MAX_BRIDGES) {
@@ -139,7 +151,8 @@ final class BridgeRules {
             throw new Bad(BRIDGE_UNSUPPORTED);
         }
         boolean web = asciiEquals(first, "webtunnel");
-        if (!web && !asciiEquals(first, "obfs4")) {
+        boolean snow = asciiEquals(first, "snowflake");
+        if (!web && !snow && !asciiEquals(first, "obfs4")) {
             throw new Bad(BRIDGE_FORMAT);
         }
         if (w.size() < 2 || !endpoint(w.get(1))) {
@@ -148,6 +161,9 @@ final class BridgeRules {
         String fp = fingerprint(w, 2);
         if (web) {
             return "webtunnel " + w.get(1) + " " + fp + webtunnelArgs(w.subList(3, w.size()));
+        }
+        if (snow) {
+            return "snowflake " + w.get(1) + " " + fp + snowflakeArgs(fp, w.subList(3, w.size()));
         }
         String cert = null;
         String iat = null;
@@ -173,26 +189,106 @@ final class BridgeRules {
         return "obfs4 " + w.get(1) + " " + fp + " cert=" + cert + " iat-mode=" + (iat == null ? "0" : iat);
     }
 
-    private static String webtunnelArgs(List<String> args) throws Bad {
-        String[] values = new String[WEB_KEYS.size()];
+    /** Cómo se guarda el valor de un argumento, o por qué no vale. */
+    private interface Check {
+        String value(String key, String value) throws Bad;
+    }
+
+    private static String[] arguments(List<String> args, List<String> keys, Check check) throws Bad {
+        String[] values = new String[keys.size()];
         for (String arg : args) {
             int eq = arg.indexOf('=');
-            int i = eq < 0 || !ascii(arg) ? -1 : WEB_KEYS.indexOf(arg.substring(0, eq));
+            int i = eq < 0 || !ascii(arg) ? -1 : keys.indexOf(arg.substring(0, eq));
             if (i < 0 || values[i] != null) {
                 throw new Bad(BRIDGE_ARGUMENT);
             }
-            values[i] = webtunnelValue(WEB_KEYS.get(i), arg.substring(eq + 1));
+            values[i] = check.value(keys.get(i), arg.substring(eq + 1));
         }
-        if (values[0] == null) {
-            throw new Bad(BRIDGE_URL);
-        }
+        return values;
+    }
+
+    private static String join(List<String> keys, String[] values) {
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < values.length; i++) {
             if (values[i] != null) {
-                sb.append(' ').append(WEB_KEYS.get(i)).append('=').append(values[i]);
+                sb.append(' ').append(keys.get(i)).append('=').append(values[i]);
             }
         }
         return sb.toString();
+    }
+
+    private static String webtunnelArgs(List<String> args) throws Bad {
+        String[] values = arguments(args, WEB_KEYS, BridgeRules::webtunnelValue);
+        if (values[0] == null) {
+            throw new Bad(BRIDGE_URL);
+        }
+        return join(WEB_KEYS, values);
+    }
+
+    private static String snowflakeArgs(String fp, List<String> args) throws Bad {
+        String[] values = arguments(args, SNOW_KEYS, (key, v) -> snowflakeValue(fp, key, v));
+        if (values[1] == null) {
+            throw new Bad(BRIDGE_URL);
+        }
+        if (values[4] == null) {
+            throw new Bad(BRIDGE_STUN);
+        }
+        if (values[2] != null && values[3] == null) {
+            throw new Bad(BRIDGE_ARGUMENT);
+        }
+        values[0] = fp;
+        return join(SNOW_KEYS, values);
+    }
+
+    private static String snowflakeValue(String fp, String key, String v) throws Bad {
+        String low = v.toLowerCase(Locale.ROOT);
+        int reason = BRIDGE_ARGUMENT;
+        boolean ok;
+        switch (key) {
+            case "fingerprint":
+                if (!asciiEquals(v, fp)) {
+                    throw new Bad(BRIDGE_FINGERPRINT);
+                }
+                return fp;
+            case "url":
+            case "ampcache":
+                return url(v);
+            case "fronts":
+                ok = true;
+                for (String name : low.split(",", -1)) {
+                    ok &= host(name);
+                }
+                break;
+            case "ice":
+                String[] servers = low.split(",", -1);
+                reason = BRIDGE_STUN;
+                ok = servers.length <= MAX_STUN;
+                for (String server : servers) {
+                    ok &= stun(server);
+                }
+                break;
+            case "utls-imitate":
+                ok = IMITATED.contains(low);
+                break;
+            default:
+                ok = low.equals("true");
+        }
+        if (!ok) {
+            throw new Bad(reason);
+        }
+        return low;
+    }
+
+    /** {@code stun:servidor[:puerto]}. */
+    private static boolean stun(String entry) {
+        if (!entry.startsWith("stun:")) {
+            return false;
+        }
+        String server = entry.substring("stun:".length());
+        int colon = server.indexOf(':');
+        String host = colon < 0 ? server : server.substring(0, colon);
+        return endpoint(server)
+                || (colon < 0 || port(server.substring(colon + 1))) && (host(host) || ipv4(host));
     }
 
     private static String webtunnelValue(String key, String v) throws Bad {
@@ -302,7 +398,7 @@ final class BridgeRules {
 
     private static String identity(String line) {
         String[] w = line.split(" ");
-        boolean transport = w[0].equals("obfs4") || w[0].equals("webtunnel");
+        boolean transport = Arrays.asList("obfs4", "webtunnel", "snowflake").contains(w[0]);
         return (transport ? w[0] + " " + w[1] + " " + w[2] : w[0] + " " + w[1]).toLowerCase(Locale.ROOT);
     }
 

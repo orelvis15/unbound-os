@@ -14,11 +14,11 @@
 //!
 //! Los sockets que abre la biblioteca pasan por [`Protector`] antes de
 //! conectar, igual que los de Arti (ver `runtime.rs`). Un puente webtunnel es
-//! una web: su nombre se resuelve con el DNS de la red física
-//! ([`Protector::resolve`]), la única consulta que sale fuera del túnel, salvo
-//! que la línea traiga `addr=IP:puerto`. La biblioteca se carga
-//! con `dlopen` solo cuando hay puentes con transporte: en los demás modos no
-//! arranca el runtime de Go.
+//! una web y uno snowflake empieza en otra y usa servidores STUN: sus nombres
+//! se resuelven con el DNS de la red física ([`Protector::resolve`]), las
+//! únicas consultas que salen fuera del túnel, salvo que la línea de webtunnel
+//! traiga `addr=IP:puerto`. La biblioteca se carga con `dlopen` solo cuando hay
+//! puentes con transporte: en los demás modos no arranca el runtime de Go.
 
 use std::ffi::{c_char, c_int, CStr, CString};
 use std::net::SocketAddr;
@@ -30,7 +30,7 @@ use super::Protector;
 use crate::config::{BridgeLine, TorConfig};
 
 /// Transportes que la biblioteca ejecuta en proceso.
-pub const SUPPORTED: &[&str] = &["obfs4", "webtunnel"];
+pub const SUPPORTED: &[&str] = &["obfs4", "webtunnel", "snowflake"];
 
 /// Argumento PT con el secreto (igual que `shim.TokenArg` en Go).
 const TOKEN_ARG: &str = "unbound";
@@ -503,10 +503,8 @@ mod tests {
 
     #[test]
     fn plan_rejects_unsupported_transports_and_unsplittable_lines() {
-        let snow = lines(&[&format!(
-            "snowflake 192.0.2.3:80 {FP} url=https://x/ fronts=a.example"
-        )]);
-        assert_eq!(plan(&snow, TOKEN, false).unwrap_err(), "pt-unsupported");
+        let meek = lines(&[&format!("meek_lite 192.0.2.3:80 {FP} url=https://x/")]);
+        assert_eq!(plan(&meek, TOKEN, false).unwrap_err(), "pt-unsupported");
         for bad in [
             format!("obfs4 bridge.example:443 {FP} cert=a"),
             format!("obfs4 192.0.2.4:0 {FP} cert=a"),

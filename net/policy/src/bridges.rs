@@ -19,7 +19,7 @@ pub const REASON_TOO_LONG: i32 = 2;
 pub const REASON_TOO_MANY: i32 = 3;
 /// La línea no es la de un puente.
 pub const REASON_FORMAT: i32 = 4;
-/// Transporte conocido que el motor no ejecuta (snowflake, meek…).
+/// Transporte conocido que el motor no ejecuta (meek, conjure…).
 pub const REASON_UNSUPPORTED: i32 = 5;
 /// Falta `IP:puerto` o no es válido.
 pub const REASON_ADDRESS: i32 = 6;
@@ -31,8 +31,10 @@ pub const REASON_CERT: i32 = 8;
 /// Sobra un argumento, está repetido o no es válido.
 pub const REASON_ARGUMENT: i32 = 9;
 // 10 es del servicio: no se pudo guardar (`IUnboundTunnel.BRIDGE_STORAGE`).
-/// Falta `url=https://…` de webtunnel o no es válida.
+/// Falta `url=https://…` de webtunnel o snowflake, o no es válida.
 pub const REASON_URL: i32 = 11;
+/// Falta `ice=stun:…` de snowflake o no es válido.
+pub const REASON_STUN: i32 = 12;
 
 /// Puentes distintos que se guardan como mucho (el límite del motor).
 pub const MAX_BRIDGES: usize = 64;
@@ -42,9 +44,32 @@ pub const MAX_TEXT: usize = 32 * 1024;
 pub const MAX_LINE: usize = 2048;
 /// Caracteres del certificado obfs4: 52 octetos en base64 sin relleno.
 const CERT_CHARS: usize = 70;
+/// Servidores STUN de una línea (el límite de net/pt).
+const MAX_STUN: usize = 16;
 
-const UNSUPPORTED: [&str; 9] = [
-    "snowflake",
+/// Navegadores que snowflake sabe imitar (`ptutil/utls`). Una prueba de net/pt
+/// comprueba que son los mismos.
+const IMITATED: [&str; 15] = [
+    "hellorandomizedalpn",
+    "hellorandomizednoalpn",
+    "hellofirefox_auto",
+    "hellofirefox_55",
+    "hellofirefox_56",
+    "hellofirefox_63",
+    "hellofirefox_65",
+    "hellochrome_auto",
+    "hellochrome_58",
+    "hellochrome_62",
+    "hellochrome_70",
+    "hellochrome_72",
+    "helloios_auto",
+    "helloios_11_1",
+    "helloios_12_1",
+];
+
+/// meek no está porque Arti exige la huella del puente y los de meek que se
+/// reparten no la traen.
+const UNSUPPORTED: [&str; 8] = [
     "meek",
     "meek_lite",
     "conjure",
@@ -189,25 +214,28 @@ fn canonical(words: &[&[u16]]) -> Result<String, i32> {
     if UNSUPPORTED.iter().any(|t| first.eq_ignore_ascii_case(t)) {
         return Err(REASON_UNSUPPORTED);
     }
-    let web = first.eq_ignore_ascii_case("webtunnel");
-    if !web && !first.eq_ignore_ascii_case("obfs4") {
-        return Err(REASON_FORMAT);
-    }
+    let transport = ["obfs4", "webtunnel", "snowflake"]
+        .into_iter()
+        .find(|t| first.eq_ignore_ascii_case(t))
+        .ok_or(REASON_FORMAT)?;
     let addr = word(1).filter(|w| is_endpoint(w)).ok_or(REASON_ADDRESS)?;
     let fp = word(2)
         .filter(|w| is_fingerprint(w))
-        .ok_or(REASON_FINGERPRINT)?;
-    if web {
-        return Ok(format!(
-            "webtunnel {addr} {}{}",
-            fp.to_ascii_uppercase(),
-            webtunnel_args(words)?
-        ));
-    }
+        .ok_or(REASON_FINGERPRINT)?
+        .to_ascii_uppercase();
+    let args = match transport {
+        "webtunnel" => webtunnel_args(&words[3..])?,
+        "snowflake" => snowflake_args(&fp, &words[3..])?,
+        _ => obfs4_args(&words[3..])?,
+    };
+    Ok(format!("{transport} {addr} {fp}{args}"))
+}
+
+fn obfs4_args(words: &[&[u16]]) -> Result<String, i32> {
     let mut cert = None;
     let mut iat = None;
-    for i in 3..words.len() {
-        let w = word(i).ok_or(REASON_ARGUMENT)?;
+    for w in words {
+        let w = ascii(w).ok_or(REASON_ARGUMENT)?;
         let (k, v) = w.split_once('=').ok_or(REASON_ARGUMENT)?;
         match k {
             "cert" if cert.is_none() => {
@@ -222,16 +250,41 @@ fn canonical(words: &[&[u16]]) -> Result<String, i32> {
     let cert = cert.ok_or(REASON_CERT)?;
     // La biblioteca obfs4 exige iat-mode; 0 es lo que reparten los puentes.
     let iat = iat.unwrap_or_else(|| "0".to_string());
-    Ok(format!(
-        "obfs4 {addr} {} cert={cert} iat-mode={iat}",
-        fp.to_ascii_uppercase()
-    ))
+    Ok(format!(" cert={cert} iat-mode={iat}"))
 }
 
-/// Argumentos de webtunnel, siempre en el mismo orden y cada uno con un espacio
-/// delante. Los que no son `url` son opcionales y casi ningún puente los trae:
-/// `addr` evita resolver el nombre, `cert` fija el certificado del sitio, y
-/// `servername` y `sni-imitation` cambian el nombre que ve la red.
+/// Argumentos `clave=valor` en el orden de `keys`, sin repetidos ni otros.
+/// `check` devuelve el valor como se guarda, o el motivo del rechazo.
+fn arguments<const N: usize>(
+    words: &[&[u16]],
+    keys: &[&str; N],
+    check: impl Fn(&str, &str) -> Result<String, i32>,
+) -> Result<[Option<String>; N], i32> {
+    let mut values = [const { None }; N];
+    for w in words {
+        let w = ascii(w).ok_or(REASON_ARGUMENT)?;
+        let (k, v) = w.split_once('=').ok_or(REASON_ARGUMENT)?;
+        let i = keys.iter().position(|n| *n == k).ok_or(REASON_ARGUMENT)?;
+        if values[i].is_some() {
+            return Err(REASON_ARGUMENT);
+        }
+        values[i] = Some(check(k, v)?);
+    }
+    Ok(values)
+}
+
+/// Los argumentos presentes, cada uno con un espacio delante.
+fn join(keys: &[&str], values: &[Option<String>]) -> String {
+    keys.iter()
+        .zip(values)
+        .filter_map(|(k, v)| v.as_ref().map(|v| format!(" {k}={v}")))
+        .collect()
+}
+
+/// Argumentos de webtunnel. Los que no son `url` son opcionales y casi ningún
+/// puente los trae: `addr` evita resolver el nombre, `cert` fija el
+/// certificado del sitio, y `servername` y `sni-imitation` cambian el nombre
+/// que ve la red.
 fn webtunnel_args(words: &[&[u16]]) -> Result<String, i32> {
     const KEYS: [&str; 7] = [
         "url",
@@ -242,40 +295,80 @@ fn webtunnel_args(words: &[&[u16]]) -> Result<String, i32> {
         "sni-imitation",
         "ver",
     ];
-    let mut values: [Option<String>; KEYS.len()] = Default::default();
-    for w in &words[3..] {
-        let w = ascii(w).ok_or(REASON_ARGUMENT)?;
-        let (k, v) = w.split_once('=').ok_or(REASON_ARGUMENT)?;
-        let i = KEYS.iter().position(|n| *n == k).ok_or(REASON_ARGUMENT)?;
-        if values[i].is_some() {
-            return Err(REASON_ARGUMENT);
-        }
+    let values = arguments(words, &KEYS, |k, v| {
         let (ok, reason) = match k {
-            "url" => {
-                values[i] = Some(site_url(v).ok_or(REASON_URL)?);
-                continue;
-            }
+            "url" => return site_url(v).ok_or(REASON_URL),
             "addr" => (is_endpoint(v), REASON_ADDRESS),
             "cert" => (is_chain_hash(v), REASON_CERT),
             "cert-domain" => (is_host(v), REASON_ARGUMENT),
             "ver" => (is_version(v), REASON_ARGUMENT),
             _ => (v.split(',').all(is_host), REASON_ARGUMENT),
         };
-        if !ok {
-            return Err(reason);
-        }
-        values[i] = Some(v.to_string());
-    }
+        ok.then(|| v.to_string()).ok_or(reason)
+    })?;
     if values[0].is_none() {
         return Err(REASON_URL);
     }
-    let mut out = String::new();
-    for (k, v) in KEYS.iter().zip(&values) {
-        if let Some(v) = v {
-            out.push_str(&format!(" {k}={v}"));
-        }
+    Ok(join(&KEYS, &values))
+}
+
+/// Argumentos de snowflake: `url` es el intermediario que presenta a los
+/// voluntarios, `fronts` los sitios tras los que se esconde, `ampcache` la
+/// caché por la que se llega a él e `ice` los servidores STUN.
+///
+/// `fingerprint` dice al voluntario a qué puente ir. Se escribe siempre y
+/// tiene que ser la huella de la línea: con otra, Arti acabaría rechazando el
+/// puente sin que se supiera por qué. Los demás argumentos de snowflake se
+/// rechazan; `sqsqueue`, además, saldría fuera de `protect()`.
+fn snowflake_args(fp: &str, words: &[&[u16]]) -> Result<String, i32> {
+    const KEYS: [&str; 7] = [
+        "fingerprint",
+        "url",
+        "ampcache",
+        "fronts",
+        "ice",
+        "utls-imitate",
+        "utls-nosni",
+    ];
+    let mut values = arguments(words, &KEYS, |k, v| {
+        let low = v.to_ascii_lowercase();
+        let (ok, reason) = match k {
+            "fingerprint" => {
+                let v = v.to_ascii_uppercase();
+                return (v == fp).then_some(v).ok_or(REASON_FINGERPRINT);
+            }
+            "url" | "ampcache" => return site_url(v).ok_or(REASON_URL),
+            "fronts" => (low.split(',').all(is_host), REASON_ARGUMENT),
+            "ice" => (
+                low.split(',').count() <= MAX_STUN && low.split(',').all(is_stun),
+                REASON_STUN,
+            ),
+            "utls-imitate" => (IMITATED.contains(&low.as_str()), REASON_ARGUMENT),
+            _ => (low == "true", REASON_ARGUMENT),
+        };
+        ok.then_some(low).ok_or(reason)
+    })?;
+    let [fingerprint, url, ampcache, fronts, ice, ..] = &mut values;
+    if url.is_none() {
+        return Err(REASON_URL);
     }
-    Ok(out)
+    if ice.is_none() {
+        return Err(REASON_STUN);
+    }
+    // Sin sitio que la tape, el nombre de la caché lleva el del intermediario.
+    if ampcache.is_some() && fronts.is_none() {
+        return Err(REASON_ARGUMENT);
+    }
+    *fingerprint = Some(fp.to_string());
+    Ok(join(&KEYS, &values))
+}
+
+/// `stun:servidor[:puerto]`, con el servidor por nombre o por IP.
+fn is_stun(entry: &str) -> bool {
+    entry.strip_prefix("stun:").is_some_and(|server| {
+        let (host, port) = server.split_once(':').unwrap_or((server, "3478"));
+        is_endpoint(server) || is_port(port) && (is_host(host) || host.parse::<Ipv4Addr>().is_ok())
+    })
 }
 
 /// Transporte, dirección y huella: dos líneas iguales en esto son el mismo
@@ -328,6 +421,9 @@ pub fn parse(text: &[u16]) -> Result<Vec<String>, Rejected> {
                 }
             }
             let bridge = canonical(&words).map_err(fail)?;
+            if bridge.len() > MAX_LINE {
+                return Err(fail(REASON_TOO_LONG));
+            }
             let id = identity(&bridge);
             if !seen.contains(&id) {
                 if out.len() == MAX_BRIDGES {
@@ -528,6 +624,96 @@ mod tests {
     }
 
     #[test]
+    fn snowflake_lines() {
+        let head = format!("snowflake 192.0.2.3:80 {FP}");
+        let full = format!(
+            "{head} fingerprint={FP} url=https://broker.example/ fronts=a.example,b.example ice=stun:s.example:3478,stun:t.example utls-imitate=hellorandomizedalpn"
+        );
+        assert_eq!(one(&full), Ok(full.clone()));
+        // Desordenada, en otras letras y sin la huella repetida.
+        assert_eq!(
+            one(&format!(
+                "Bridge Snowflake 192.0.2.3:80 {} utls-imitate=HelloRandomizedALPN ice=STUN:S.example:3478,stun:t.example fronts=A.example,b.example url=HTTPS://Broker.Example/",
+                FP.to_ascii_lowercase()
+            )),
+            Ok(full)
+        );
+        let least = format!("{head} fingerprint={FP} url=https://b.example ice=stun:192.0.2.1");
+        assert_eq!(one(&least), Ok(least.clone()));
+        let all = format!(
+            "{head} fingerprint={FP} url=https://b.example/x ampcache=https://amp.example/ fronts=a.example ice=stun:[2001:db8::1]:3478,stun:192.0.2.1:1 utls-imitate=helloios_auto utls-nosni=true"
+        );
+        assert_eq!(one(&all), Ok(all.clone()));
+
+        for (extra, reason) in [
+            (format!("fingerprint={FP}"), REASON_ARGUMENT),
+            ("ampcache=https://amp.example/".into(), REASON_ARGUMENT),
+            (
+                "fronts=a.example ampcache=http://amp.example/".into(),
+                REASON_URL,
+            ),
+            ("fronts=a.example,".into(), REASON_ARGUMENT),
+            ("fronts=a.example:443".into(), REASON_ARGUMENT),
+            ("front=a.example".into(), REASON_ARGUMENT),
+            ("utls-imitate=hellochrome_999".into(), REASON_ARGUMENT),
+            ("utls-nosni=1".into(), REASON_ARGUMENT),
+            ("sqsqueue=https://q.example/x".into(), REASON_ARGUMENT),
+            ("sqscreds=abc".into(), REASON_ARGUMENT),
+            ("proxy=socks5://192.0.2.1:1".into(), REASON_ARGUMENT),
+            ("max=3".into(), REASON_ARGUMENT),
+            ("sobra".into(), REASON_ARGUMENT),
+        ] {
+            assert_eq!(
+                one(&format!("{least} {extra}")),
+                Err((reason, 1)),
+                "{extra}"
+            );
+        }
+        let url = "url=https://b.example/";
+        let many = |n: usize| vec!["stun:s.example:1"; n].join(",");
+        assert!(one(&format!("{head} {url} ice={}", many(16))).is_ok());
+        for ice in [
+            String::new(),
+            many(17),
+            "stun:".into(),
+            "s.example:3478".into(),
+            "stuns:s.example:3478".into(),
+            "turn:s.example:3478".into(),
+            "stun:s.example:0".into(),
+            "stun:s.example:".into(),
+            "stun:s".into(),
+            "stun:2001:db8::1".into(),
+            "stun:[2001:db8::1]".into(),
+            "stun:u@s.example:1".into(),
+            "stun:s.example:1?transport=tcp".into(),
+            "stun:s.example:1,".into(),
+        ] {
+            assert_eq!(
+                one(&format!("{head} {url} ice={ice}")),
+                Err((REASON_STUN, 1)),
+                "{ice}"
+            );
+        }
+        assert_eq!(one(&format!("{head} {url}")), Err((REASON_STUN, 1)));
+        assert_eq!(one(&head), Err((REASON_URL, 1)));
+        let other = FP.replace('4', "5");
+        assert_eq!(
+            one(&format!(
+                "{head} fingerprint={other} {url} ice=stun:s.example"
+            )),
+            Err((REASON_FINGERPRINT, 1))
+        );
+        // Cabe la línea, pero no con la huella que se le añade.
+        let name = format!("{}.example", "a".repeat(60));
+        let mut long = format!("{head} {url} ice=stun:s.example fronts={name}");
+        while long.len() + name.len() < MAX_LINE {
+            long.push_str(&format!(",{name}"));
+        }
+        assert!(long.len() + FP.len() + 13 > MAX_LINE);
+        assert_eq!(one(&long), Err((REASON_TOO_LONG, 1)));
+    }
+
+    #[test]
     fn repeated_bridges_count_once() {
         let a = format!("192.0.2.1:443 {FP}");
         assert_eq!(
@@ -542,7 +728,8 @@ mod tests {
         for (bad, reason) in [
             ("hola", REASON_FORMAT),
             ("Bridge", REASON_FORMAT),
-            ("snowflake 192.0.2.3:80 x", REASON_UNSUPPORTED),
+            ("meek_lite 192.0.2.3:80 x", REASON_UNSUPPORTED),
+            ("snowflake 192.0.2.3:80 x", REASON_FINGERPRINT),
             ("obfs4", REASON_ADDRESS),
             ("obfs4 bridge.example:443", REASON_ADDRESS),
             ("obfs4 192.0.2.1:0", REASON_ADDRESS),

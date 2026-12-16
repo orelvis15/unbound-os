@@ -8,7 +8,7 @@
 #   bash net/scripts/build-android.sh arm64-v8a  # solo una
 #
 # Sin Go (1.24+; descarga solo la versión de net/pt/go.mod) se omite
-# libunboundpt.so: el túnel funciona igual, pero un puente obfs4 o webtunnel
+# libunboundpt.so: el túnel funciona igual, pero un puente con transporte
 # deja el modo Tor en BLOCKED pt-unavailable.
 #
 # NDK: ANDROID_NDK_HOME (o ANDROID_NDK_ROOT); si no está definido se usa el

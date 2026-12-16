@@ -9,6 +9,7 @@ import static com.neomambi.unbound.common.IUnboundTunnel.BRIDGE_FINGERPRINT;
 import static com.neomambi.unbound.common.IUnboundTunnel.BRIDGE_FORMAT;
 import static com.neomambi.unbound.common.IUnboundTunnel.BRIDGE_TOO_LONG;
 import static com.neomambi.unbound.common.IUnboundTunnel.BRIDGE_TOO_MANY;
+import static com.neomambi.unbound.common.IUnboundTunnel.BRIDGE_STUN;
 import static com.neomambi.unbound.common.IUnboundTunnel.BRIDGE_UNSUPPORTED;
 import static com.neomambi.unbound.common.IUnboundTunnel.BRIDGE_URL;
 import static com.neomambi.unbound.tunnel.core.ServiceRuleSet.*;
@@ -35,6 +36,7 @@ public class BridgeRulesTest {
     static final String CERT = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMw";
     private static final String DIRECT = "192.0.2.1:443 " + FP;
     static final String WEB = "webtunnel [2001:db8::7]:443 " + FP;
+    private static final String SNOW = "snowflake 192.0.2.3:80 " + FP;
     static final String HASH = CERT.substring(0, 43) + "=";
     private static final String OBFS4 = "obfs4 192.0.2.11:443 " + FP + " cert=" + CERT + " iat-mode=0";
 
@@ -86,7 +88,9 @@ public class BridgeRulesTest {
         Object[][] cases = {
             {"hola", BRIDGE_FORMAT}, {"Bridge", BRIDGE_FORMAT}, {"obfs4x 192.0.2.1:1 " + FP, BRIDGE_FORMAT},
             {"brİdge " + DIRECT, BRIDGE_FORMAT}, {"obſs4 " + DIRECT, BRIDGE_FORMAT},
-            {"snowflake 192.0.2.3:80 " + FP, BRIDGE_UNSUPPORTED},
+            {"meek_lite 192.0.2.3:80 " + FP, BRIDGE_UNSUPPORTED},
+            {"snowflake 192.0.2.3:80 x", BRIDGE_FINGERPRINT}, {SNOW, BRIDGE_URL},
+            {SNOW + " url=https://b.example", BRIDGE_STUN},
             {"webtunnel sitio.example:443", BRIDGE_ADDRESS}, {"webtunnel [2001:db8::2]:443 x", BRIDGE_FINGERPRINT},
             {WEB, BRIDGE_URL}, {WEB + " url=http://sitio.example/x", BRIDGE_URL},
             {"obfs4", BRIDGE_ADDRESS}, {"obfs4 puente.example:443 " + FP, BRIDGE_ADDRESS},
@@ -105,6 +109,31 @@ public class BridgeRulesTest {
             rejects((int) c[1], 1, (String) c[0]);
             rejects((int) c[1], 3, DIRECT + "\r\n\r" + c[0] + "\n" + OBFS4);
         }
+    }
+
+    @Test
+    public void snowflake() {
+        String least = SNOW + " fingerprint=" + FP + " url=https://b.example ice=stun:s.example:3478,stun:192.0.2.1";
+        accepts(least, least);
+        accepts("Bridge SnowFlake 192.0.2.3:80 " + FP.toLowerCase(Locale.ROOT)
+                + " ice=STUN:S.example:3478,stun:192.0.2.1 url=HTTPS://B.example", least);
+        String all = SNOW + " fingerprint=" + FP + " url=https://b.example/x ampcache=https://amp.example/"
+                + " fronts=a.example,c.example ice=stun:[2001:db8::1]:1 utls-imitate=helloios_auto utls-nosni=true";
+        accepts(all, all);
+        Object[][] extras = {
+            {"ampcache=https://amp.example/", BRIDGE_ARGUMENT}, {"fronts=a.example,", BRIDGE_ARGUMENT},
+            {"front=a.example", BRIDGE_ARGUMENT}, {"utls-imitate=otro", BRIDGE_ARGUMENT},
+            {"utls-nosni=1", BRIDGE_ARGUMENT}, {"sqsqueue=https://q.example/x", BRIDGE_ARGUMENT},
+            {"proxy=socks5://192.0.2.1:1", BRIDGE_ARGUMENT}, {"ice=stun:s.example", BRIDGE_ARGUMENT},
+        };
+        for (Object[] e : extras) {
+            rejects((int) e[1], 1, least + " " + e[0]);
+        }
+        for (String ice : new String[] {"", "stun:", "s.example:1", "turn:s.example:1", "stun:s.example:0", "stun:s",
+            "stun:2001:db8::1", "stun:s.example:1,", "stun:s.example:1?x"}) {
+            rejects(BRIDGE_STUN, 1, SNOW + " url=https://b.example ice=" + ice);
+        }
+        rejects(BRIDGE_FINGERPRINT, 1, least.replace("fingerprint=4", "fingerprint=5"));
     }
 
     @Test

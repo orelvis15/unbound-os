@@ -126,7 +126,7 @@ func (n *network) list() string {
 
 func wtServer(t *testing.T, args map[string]string, n *network, r Resolver) *Server {
 	t.Helper()
-	s, err := New(Config{Token: testToken, Bridges: []Bridge{{ID: testID, Transport: "webtunnel", Addr: wtAddr, Args: args}}}, n.dial, r)
+	s, err := New(Config{Token: testToken, Bridges: []Bridge{{ID: testID, Transport: "webtunnel", Addr: wtAddr, Args: args}}}, n.dial, nil, r)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -320,7 +320,7 @@ func TestCloseCancelsAPendingConnection(t *testing.T) {
 			close(dialing)
 			<-ctx.Done()
 			return nil, ctx.Err()
-		}, addrs("192.0.2.1"))
+		}, nil, addrs("192.0.2.1"))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -334,20 +334,10 @@ func TestCloseCancelsAPendingConnection(t *testing.T) {
 	}
 }
 
-// fakeFactory es un transporte que hace lo que se le diga con la conexión.
-type fakeFactory struct {
-	base.ClientFactory
-	dial func(dial base.DialFunc) (net.Conn, error)
-}
-
-func (f *fakeFactory) Dial(_, _ string, dial base.DialFunc, _ interface{}) (net.Conn, error) {
-	return f.dial(dial)
-}
-
-// withFactory cambia el transporte del puente de prueba, antes de usarlo.
-func withFactory(s *Server, f func(dial base.DialFunc) (net.Conn, error)) {
+// withTransport cambia el transporte del puente de prueba, antes de usarlo.
+func withTransport(s *Server, f func(dial base.DialFunc) (net.Conn, error)) {
 	e := s.bridges[testID]
-	e.factory = &fakeFactory{dial: f}
+	e.open = f
 	s.bridges[testID] = e
 }
 
@@ -356,7 +346,7 @@ func TestATransportCannotPickAnotherDestination(t *testing.T) {
 	n := &network{}
 	s := wtServer(t, map[string]string{"url": "https://" + wtHost + "/"}, n, addrs("192.0.2.1"))
 	errs := make(chan error, 2)
-	withFactory(s, func(dial base.DialFunc) (net.Conn, error) {
+	withTransport(s, func(dial base.DialFunc) (net.Conn, error) {
 		_, err := dial("tcp", "192.0.2.200:443")
 		errs <- err
 		_, err = dial("tcp", "otro.example:443")
@@ -385,7 +375,7 @@ func TestOnlyABadHelloIsRetried(t *testing.T) {
 	} {
 		s := wtServer(t, map[string]string{"url": "https://" + wtHost + "/"}, &network{}, addrs("192.0.2.1"))
 		var tries atomic.Int32
-		withFactory(s, func(base.DialFunc) (net.Conn, error) {
+		withTransport(s, func(base.DialFunc) (net.Conn, error) {
 			tries.Add(1)
 			return nil, errors.New(text)
 		})
@@ -451,7 +441,7 @@ func TestWebtunnelConfigValidation(t *testing.T) {
 		"addr sin puerto": {"url": "https://" + wtHost + "/", "addr": "192.0.2.1"},
 	} {
 		s, err := New(Config{Token: testToken, Bridges: []Bridge{{ID: testID, Transport: "webtunnel", Addr: wtAddr, Args: args}}},
-			(&network{}).dial, nil)
+			(&network{}).dial, nil, nil)
 		if err == nil {
 			s.Close()
 			t.Errorf("%s: aceptado", name)

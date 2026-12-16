@@ -35,7 +35,7 @@ interface IUnboundTunnel {
     const int BRIDGE_TOO_MANY = 3;
     /** La línea no es la de un puente. */
     const int BRIDGE_FORMAT = 4;
-    /** Transporte que el motor no ejecuta (snowflake, meek…). */
+    /** Transporte que el motor no ejecuta (meek, conjure…). */
     const int BRIDGE_UNSUPPORTED = 5;
     const int BRIDGE_ADDRESS = 6;
     const int BRIDGE_FINGERPRINT = 7;
@@ -43,8 +43,10 @@ interface IUnboundTunnel {
     const int BRIDGE_ARGUMENT = 9;
     /** No se pudo guardar (teléfono sin desbloquear, almacén de claves). */
     const int BRIDGE_STORAGE = 10;
-    /** Falta la URL de un puente webtunnel, o no es https o no es válida. */
+    /** Falta la URL de un puente webtunnel o snowflake, o no es https o no es válida. */
     const int BRIDGE_URL = 11;
+    /** Faltan los servidores STUN de un puente snowflake, o no son válidos. */
+    const int BRIDGE_STUN = 12;
 
     // Cómo sale Tor (getTorBridgeState).
     const int BRIDGES_DIRECT = 0;

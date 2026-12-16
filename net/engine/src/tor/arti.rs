@@ -238,30 +238,37 @@ mod live_pt_tests {
         fn protect(&self, _fd: std::os::fd::RawFd) -> bool {
             true
         }
+        fn resolve(&self, host: &str) -> Vec<std::net::IpAddr> {
+            use std::net::ToSocketAddrs;
+            (host, 0)
+                .to_socket_addrs()
+                .map(|all| all.map(|a| a.ip()).collect())
+                .unwrap_or_default()
+        }
         fn owner_uid(&self, _: u8, _: std::net::SocketAddr, _: std::net::SocketAddr) -> i32 {
             -1
         }
         fn on_state(&self, _: u64, _: unbound_policy::State, _: &str) {}
     }
 
-    /// Red Tor real a través de puentes obfs4 y la biblioteca de transportes.
+    /// Red Tor real a través de puentes y la biblioteca de transportes.
     /// Se ejecuta a mano:
     ///
     /// ```text
-    /// UNBOUND_PT_LIB=<libunboundpt del anfitrión> UNBOUND_OBFS4_BRIDGES=<fichero, una línea por puente> \
-    ///   cargo test -p unbound-net --lib live_obfs4 -- --ignored --nocapture
+    /// UNBOUND_PT_LIB=<libunboundpt del anfitrión> UNBOUND_BRIDGES=<fichero, una línea por puente> \
+    ///   cargo test -p unbound-net --lib live_bridges -- --ignored --nocapture
     /// ```
     /// `UNBOUND_LOW_MEMORY=1` aplica el perfil de poca memoria.
     #[test]
     #[ignore]
-    fn live_obfs4_bootstrap_and_streams() {
+    fn live_bridges_bootstrap_and_streams() {
         if let Ok(filter) = std::env::var("UNBOUND_TRACE") {
             let _ = tracing_subscriber::fmt()
                 .with_env_filter(tracing_subscriber::EnvFilter::new(filter))
                 .with_writer(std::io::stderr)
                 .try_init();
         }
-        let path = std::env::var("UNBOUND_OBFS4_BRIDGES").expect("UNBOUND_OBFS4_BRIDGES");
+        let path = std::env::var("UNBOUND_BRIDGES").expect("UNBOUND_BRIDGES");
         let bridges = std::fs::read_to_string(path)
             .expect("fichero de puentes")
             .lines()

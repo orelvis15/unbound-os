@@ -47,8 +47,8 @@ fn cause_text(c: &[u16]) -> Option<&'static str> {
         "bridges-lost" => {
             "Los puentes de Tor que usabas ya no están. Añade otros en Ajustes o elige dejar de usar puentes."
         }
-        "pt-unsupported" => "Este tipo de puente aún no está soportado. Usa puentes obfs4.",
-        "pt-unavailable" => "Esta versión no incluye puentes obfs4.",
+        "pt-unsupported" => "Este tipo de puente aún no está soportado. Usa puentes webtunnel, obfs4 o snowflake.",
+        "pt-unavailable" => "Esta versión solo admite puentes directos.",
         "pt-start" | "pt-config" | "pt-random" => {
             "No arrancó el transporte de los puentes. Se reintentará."
         }

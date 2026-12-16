@@ -10,11 +10,12 @@
 //   - Solo conecta con las direcciones de los puentes configurados: el
 //     destino CONNECT tiene que coincidir con el del puente indicado.
 //   - Cada socket saliente pasa por la función de protección (VpnService.protect)
-//     antes de conectar; si falla, no se conecta.
-//   - Solo resuelve el nombre de la URL de un puente webtunnel, con la función
-//     que le da el motor (el DNS de la red física, como haría un navegador con
-//     esa web: el mismo nombre va a la vista en el saludo TLS). Los demás
-//     puentes van por IP y cualquier otro nombre se rechaza.
+//     antes de conectar; si falla, no se conecta. snowflake abre los suyos: va
+//     obligado por un segundo SOCKS5 que cumple esta regla (relay.go).
+//   - Solo resuelve los nombres de un puente webtunnel (el de su URL) o
+//     snowflake (sus fachadas HTTPS y sus servidores STUN), con la función que
+//     le da el motor: el DNS de la red física, como haría un navegador. Los
+//     puentes obfs4 van por IP y cualquier otro nombre se rechaza.
 //   - No escribe nada en la salida estándar: goptlib anota ahí la dirección de
 //     los puentes.
 package shim
@@ -31,6 +32,7 @@ import (
 	"net"
 	"net/netip"
 	"net/url"
+	"os"
 	"regexp"
 	"strings"
 	"sync"
@@ -94,7 +96,7 @@ type Config struct {
 // Supported indica si el transporte se ejecuta en proceso.
 func Supported(name string) bool {
 	_, ok := factories()[name]
-	return ok
+	return ok || name == snowflakeName
 }
 
 func factories() map[string]base.Transport {
@@ -104,13 +106,17 @@ func factories() map[string]base.Transport {
 	}
 }
 
+const snowflakeName = "snowflake"
+
 type entry struct {
-	// addr identifica el puente ante Arti; en webtunnel es de relleno.
+	// addr identifica el puente ante Arti; en webtunnel y snowflake es de relleno.
 	addr netip.AddrPort
-	// remote es el único destino al que puede conectar el transporte.
-	remote  string
-	factory base.ClientFactory
-	args    interface{}
+	// remote es el único destino al que puede conectar el transporte con dial;
+	// vacío en snowflake, que va por el relé.
+	remote string
+	open   func(dial base.DialFunc) (net.Conn, error)
+	// snowflake, en vez de open, si lo es.
+	snowflake *sfBridge
 }
 
 // Server es el SOCKS5 local con sus puentes.
@@ -119,7 +125,10 @@ type Server struct {
 	token   []byte
 	bridges map[string]entry
 	dial    Dialer
+	listen  PacketListener
 	resolve Resolver
+	// relay es nil si no hay puentes snowflake.
+	relay *relay
 	// ctx se cancela en Close: corta conexiones a medio abrir y consultas.
 	ctx    context.Context
 	cancel context.CancelFunc
@@ -145,8 +154,9 @@ var (
 
 // New valida la configuración y empieza a escuchar en 127.0.0.1.
 //
-// Con resolve nil, un puente que necesite resolver su nombre no conecta.
-func New(cfg Config, dial Dialer, resolve Resolver) (*Server, error) {
+// Con resolve nil, un puente que necesite resolver su nombre no conecta; con
+// listen nil, los de snowflake tampoco.
+func New(cfg Config, dial Dialer, listen PacketListener, resolve Resolver) (*Server, error) {
 	if !tokenRe.MatchString(cfg.Token) {
 		return nil, errors.New("token")
 	}
@@ -155,7 +165,7 @@ func New(cfg Config, dial Dialer, resolve Resolver) (*Server, error) {
 		return nil, errors.New("bridges")
 	}
 	fs := factories()
-	s := &Server{token: token, dial: dial, resolve: resolve,
+	s := &Server{token: token, dial: dial, listen: listen, resolve: resolve,
 		conns: map[net.Conn]struct{}{}, lookups: map[string]*lookup{}, bridges: map[string]entry{}}
 	for i, b := range cfg.Bridges {
 		if !idRe.MatchString(b.ID) {
@@ -164,8 +174,7 @@ func New(cfg Config, dial Dialer, resolve Resolver) (*Server, error) {
 		if _, dup := s.bridges[b.ID]; dup {
 			return nil, fmt.Errorf("bridge %d: id repetido", i)
 		}
-		t, ok := fs[b.Transport]
-		if !ok {
+		if !Supported(b.Transport) {
 			return nil, fmt.Errorf("bridge %d: transport", i)
 		}
 		ap, err := netip.ParseAddrPort(b.Addr)
@@ -173,7 +182,24 @@ func New(cfg Config, dial Dialer, resolve Resolver) (*Server, error) {
 			return nil, fmt.Errorf("bridge %d: addr", i)
 		}
 		ap = netip.AddrPortFrom(ap.Addr().Unmap(), ap.Port())
-		cf, err := t.ClientFactory("")
+		if b.Transport == snowflakeName {
+			a, err := parseSnowflake(b.Args)
+			if err != nil {
+				return nil, fmt.Errorf("bridge %d: args", i)
+			}
+			if s.relay == nil {
+				s.relay = &relay{s: s, hosts: map[string]bool{}, stun: map[string]bool{}, names: map[string]answer{}}
+			}
+			for _, h := range a.hosts {
+				s.relay.hosts[h] = true
+			}
+			for _, n := range a.stun {
+				s.relay.stun[n] = true
+			}
+			s.bridges[b.ID] = entry{addr: ap, snowflake: &sfBridge{s: s, args: a}}
+			continue
+		}
+		cf, err := fs[b.Transport].ClientFactory("")
 		if err != nil {
 			return nil, fmt.Errorf("bridge %d: factory", i)
 		}
@@ -187,11 +213,14 @@ func New(cfg Config, dial Dialer, resolve Resolver) (*Server, error) {
 		}
 		remote := ap.String()
 		if b.Transport == "webtunnel" {
+			var ok bool
 			if remote, ok = webtunnelRemote(b.Args); !ok {
 				return nil, fmt.Errorf("bridge %d: url", i)
 			}
 		}
-		s.bridges[b.ID] = entry{addr: ap, remote: remote, factory: cf, args: parsed}
+		s.bridges[b.ID] = entry{addr: ap, remote: remote, open: func(dial base.DialFunc) (net.Conn, error) {
+			return cf.Dial("tcp", ap.String(), dial, parsed)
+		}}
 	}
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -199,8 +228,17 @@ func New(cfg Config, dial Dialer, resolve Resolver) (*Server, error) {
 	}
 	s.ln = ln
 	s.ctx, s.cancel = context.WithCancel(context.Background())
+	if s.relay != nil {
+		if err := s.startRelay(); err != nil {
+			ln.Close()
+			return nil, err
+		}
+	}
 	s.wg.Add(1)
-	go s.serve()
+	go func() {
+		defer s.wg.Done()
+		s.accept(ln, s.handle)
+	}()
 	return s, nil
 }
 
@@ -217,6 +255,9 @@ func (s *Server) Close() {
 	s.closed = true
 	s.cancel()
 	s.ln.Close()
+	if s.relay != nil {
+		s.relay.ln.Close()
+	}
 	for c := range s.conns {
 		c.Close()
 	}
@@ -240,10 +281,9 @@ func (s *Server) untrack(c net.Conn) {
 	s.mu.Unlock()
 }
 
-func (s *Server) serve() {
-	defer s.wg.Done()
+func (s *Server) accept(ln net.Listener, handle func(net.Conn)) {
 	for {
-		c, err := s.ln.Accept()
+		c, err := ln.Accept()
 		if err != nil {
 			var ne net.Error
 			if errors.As(err, &ne) && ne.Timeout() {
@@ -262,7 +302,7 @@ func (s *Server) serve() {
 			defer c.Close()
 			// Un pánico en un transporte no debe tumbar el proceso del túnel.
 			defer func() { _ = recover() }()
-			s.handle(c)
+			handle(c)
 		}()
 	}
 }
@@ -284,18 +324,17 @@ const (
 	repAtypUnsup  = 8
 )
 
-func (s *Server) handle(c net.Conn) {
-	_ = c.SetDeadline(time.Now().Add(handshakeTimeout))
-	r := bufio.NewReader(c)
-
+// readAuth hace el saludo SOCKS5 y lee usuario y contraseña (RFC 1929); quien
+// llama contesta si son válidos.
+func readAuth(c net.Conn, r *bufio.Reader) (user, pass []byte, ok bool) {
 	// Saludo: solo usuario y contraseña.
 	var hdr [2]byte
 	if _, err := io.ReadFull(r, hdr[:]); err != nil || hdr[0] != socksVer {
-		return
+		return nil, nil, false
 	}
 	methods := make([]byte, hdr[1])
 	if _, err := io.ReadFull(r, methods); err != nil {
-		return
+		return nil, nil, false
 	}
 	offered := false
 	for _, m := range methods {
@@ -303,26 +342,36 @@ func (s *Server) handle(c net.Conn) {
 	}
 	if !offered {
 		_, _ = c.Write([]byte{socksVer, authNone})
-		return
+		return nil, nil, false
 	}
 	if _, err := c.Write([]byte{socksVer, authUserPass}); err != nil {
-		return
+		return nil, nil, false
 	}
 
 	// Subnegociación RFC 1929: los argumentos PT van en usuario + contraseña.
 	if _, err := io.ReadFull(r, hdr[:]); err != nil || hdr[0] != 1 {
-		return
+		return nil, nil, false
 	}
-	user := make([]byte, hdr[1])
+	user = make([]byte, hdr[1])
 	if _, err := io.ReadFull(r, user); err != nil {
-		return
+		return nil, nil, false
 	}
 	var plen [1]byte
 	if _, err := io.ReadFull(r, plen[:]); err != nil {
-		return
+		return nil, nil, false
 	}
-	pass := make([]byte, plen[0])
+	pass = make([]byte, plen[0])
 	if _, err := io.ReadFull(r, pass); err != nil {
+		return nil, nil, false
+	}
+	return user, pass, true
+}
+
+func (s *Server) handle(c net.Conn) {
+	_ = c.SetDeadline(time.Now().Add(handshakeTimeout))
+	r := bufio.NewReader(c)
+	user, pass, ok := readAuth(c, r)
+	if !ok {
 		return
 	}
 	settings := string(user)
@@ -387,10 +436,14 @@ func (s *Server) handle(c net.Conn) {
 		return rc, nil
 	}
 	_ = c.SetDeadline(deadline.Add(handshakeTimeout))
-	remote, err := b.factory.Dial("tcp", b.addr.String(), dial, b.args)
+	if b.snowflake != nil {
+		gone, stop := watchClose(c, r)
+		b.open = func(base.DialFunc) (net.Conn, error) { defer stop(); return b.snowflake.open(gone) }
+	}
+	remote, err := b.open(dial)
 	for try := 1; try < helloTries && badHello(err); try++ {
 		closeRaw()
-		remote, err = b.factory.Dial("tcp", b.addr.String(), dial, b.args)
+		remote, err = b.open(dial)
 	}
 	if err != nil {
 		reply(c, repHostUnr)
@@ -409,7 +462,29 @@ func (s *Server) handle(c net.Conn) {
 		_ = rc.SetDeadline(time.Time{})
 	}
 
-	// Lo que Arti ya haya enviado tras la petición está en el búfer de r.
+	splice(c, r, remote)
+}
+
+// watchClose avisa si el cliente cierra mientras espera la respuesta. Hay que
+// llamar a stop antes de volver a leer de r.
+func watchClose(c net.Conn, r *bufio.Reader) (gone <-chan struct{}, stop func()) {
+	g, done := make(chan struct{}), make(chan struct{})
+	go func() {
+		defer close(done)
+		if _, err := r.Peek(1); err != nil && !errors.Is(err, os.ErrDeadlineExceeded) {
+			close(g)
+		}
+	}()
+	return g, func() {
+		_ = c.SetReadDeadline(time.Now())
+		<-done
+		_ = c.SetReadDeadline(time.Now().Add(handshakeTimeout))
+	}
+}
+
+// splice une las dos conexiones hasta que acaba una. Lo que el cliente ya haya
+// enviado tras su petición está en el búfer de r.
+func splice(c net.Conn, r *bufio.Reader, remote net.Conn) {
 	done := make(chan struct{}, 2)
 	go func() {
 		_, _ = io.Copy(remote, r)
@@ -536,6 +611,23 @@ func (s *Server) authorize(settings string) (entry, bool) {
 	return b, ok
 }
 
+// readTarget lee el destino de una petición, que puede ser un nombre.
+func readTarget(r io.Reader, atyp byte) (string, uint16, bool) {
+	if atyp != atypDomain {
+		ap, ok := readAddr(r, atyp)
+		return ap.Addr().String(), ap.Port(), ok
+	}
+	var n [1]byte
+	if _, err := io.ReadFull(r, n[:]); err != nil {
+		return "", 0, false
+	}
+	b := make([]byte, int(n[0])+2)
+	if _, err := io.ReadFull(r, b); err != nil {
+		return "", 0, false
+	}
+	return string(b[:n[0]]), binary.BigEndian.Uint16(b[n[0]:]), true
+}
+
 func readAddr(r io.Reader, atyp byte) (netip.AddrPort, bool) {
 	var ip netip.Addr
 	switch atyp {
@@ -592,23 +684,36 @@ var ErrHostname = errors.New("hostname")
 // ProtectedDialer conecta por TCP pasando cada socket por protect antes de
 // connect. Rechaza nombres de dominio.
 func ProtectedDialer(protect func(fd int) bool) Dialer {
-	d := &net.Dialer{
-		Timeout: addrTimeout,
-		Control: func(_, _ string, rc syscall.RawConn) error {
-			ok := false
-			if err := rc.Control(func(fd uintptr) { ok = protect(int(fd)) }); err != nil {
-				return err
-			}
-			if !ok {
-				return ErrProtect
-			}
-			return nil
-		},
-	}
+	d := &net.Dialer{Timeout: addrTimeout, Control: control(protect)}
 	return func(ctx context.Context, network, addr string) (net.Conn, error) {
 		if _, err := netip.ParseAddrPort(addr); err != nil {
 			return nil, ErrHostname
 		}
 		return d.DialContext(ctx, network, addr)
+	}
+}
+
+// ProtectedListener abre sockets UDP de salida pasándolos por protect.
+func ProtectedListener(protect func(fd int) bool) PacketListener {
+	lc := &net.ListenConfig{Control: control(protect)}
+	return func(ctx context.Context) (*net.UDPConn, error) {
+		c, err := lc.ListenPacket(ctx, "udp", ":0")
+		if err != nil {
+			return nil, err
+		}
+		return c.(*net.UDPConn), nil
+	}
+}
+
+func control(protect func(fd int) bool) func(_, _ string, rc syscall.RawConn) error {
+	return func(_, _ string, rc syscall.RawConn) error {
+		ok := false
+		if err := rc.Control(func(fd uintptr) { ok = protect(int(fd)) }); err != nil {
+			return err
+		}
+		if !ok {
+			return ErrProtect
+		}
+		return nil
 	}
 }

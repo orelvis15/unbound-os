@@ -113,9 +113,9 @@ BLOCK con `stale-generation` y no abre sockets.
 | `bootstrap NN%` → `tor-probe` → `verified` | Progreso Tor. |
 | `bootstrap-timeout`, `bootstrap-failed`, `verify-failed`, `verify-timeout`, `verify-config`, `tor-init`, `tor-config`, `tor-storage`, `tor-runtime` | Fallos Tor. |
 | `tor-clock` | La fecha del teléfono está mal y Tor no puede arrancar así. Dos señales: el reloj marca más de un día antes de la compilación del motor (`tor::clock`, suelo `FLOOR_SECS` o `SOURCE_DATE_EPOCH`: seguro, y es el único aviso posible con el reloj atrasado, porque los certificados de los relés solo caducan y el saludo sale bien), o Arti declara `BlockageKind::ClockSkewed` (reloj adelantado: los certificados de los relés aparecen caducados y su hora en NETINFO lo explica; Arti lo declara tras 60 s y 6 intentos, y el motor corta el arranque en ese momento). Con el reloj por debajo del suelo, el arranque tiene 60 s en vez de `bootstrap_s`. Sustituye a `bootstrap-timeout`/`bootstrap-failed`, porque es algo que la persona puede arreglar. |
-| `pt-unsupported` | Un puente usa un transporte que no se ejecuta en proceso (snowflake, meek…): no se conecta sin él. |
+| `pt-unsupported` | Un puente usa un transporte que no se ejecuta en proceso (meek…): no se conecta sin él. |
 | `bridges-locked`, `bridges-expired`, `bridges-lost` | No los emite el motor, sino el controlador (`unbound_policy::bridges`): la persona usaba puentes y ahora no se pueden leer, vencieron con su paquete o no están. No se arranca Tor sin ellos. |
-| `pt-unavailable` | Hay un puente obfs4 o webtunnel pero `libunboundpt.so` no está en la APK (compilada sin Go). |
+| `pt-unavailable` | Hay un puente con transporte pero `libunboundpt.so` no está en la APK (compilada sin Go). |
 | `pt-start`, `pt-config`, `pt-random` | La biblioteca de transportes no arrancó (configuración rechazada, sin SOCKS en loopback o sin aleatoriedad). |
 | `network-changed` | `networkChanged()`; le sigue un intento nuevo. |
 | `tun-error` | Error de lectura irrecuperable en el descriptor. |
@@ -168,8 +168,8 @@ contador se elige por la clase del paquete, no por el motivo.
 
 - `arti-client 0.49` con tokio, rustls (proveedor `ring`), static-sqlite,
   compression, onion-service-client, bridge-client y pt-client.
-- **Transportes conectables** (`src/tor/pt.rs` + `net/pt`, Go): obfs4 y
-  webtunnel con lyrebird (versión fijada en `net/pt/go.mod`) dentro del
+- **Transportes conectables** (`src/tor/pt.rs` + `net/pt`, Go): obfs4,
+  webtunnel y snowflake con lyrebird (versión fijada en `net/pt/go.mod`) dentro del
   proceso, en `libunboundpt.so`, que se carga con
   `dlopen` solo si hay puentes con transporte. Arti lo usa como transporte
   *no gestionado* (`proxy_addr`): un SOCKS5 en 127.0.0.1 que exige un
@@ -192,7 +192,7 @@ contador se elige por la clase del paquete, no por el motivo.
   fallo bloquea como antes. Con puentes nuevos Arti tarda en tener
   descriptores utilizables y rehacer el cliente lo devolvía al principio.
   Cada socket de Go pasa por `protect(fd)` antes de `connect` y solo puede ir
-  al destino de su puente. snowflake y meek dan `pt-unsupported`.
+  al destino de su puente. meek da `pt-unsupported`.
 - **webtunnel** va por HTTPS a un sitio web normal; la dirección de su línea
   es de relleno. Si no trae `addr=IP:puerto` hay que resolver el nombre del
   sitio, y Go no lo hace: lo pide a Java (`EngineCallbacks.resolve`), que
@@ -201,6 +201,28 @@ contador se elige por la clase del paquete, no por el motivo.
   (bucle local, multidifusión, enlace local) y se prueban ocho como mucho. El
   cliente oficial imita el saludo TLS de un navegador al azar; uTLS 1.8.2 a
   veces ofrece una curva sin su clave y aborta, y solo ese error se reintenta.
+- **snowflake** llega al puente a través de voluntarios: pide uno a un
+  intermediario, escondido tras una web corriente (`fronts`), averigua su
+  propia dirección con STUN y abre con él un canal WebRTC (DTLS sobre UDP). La
+  dirección de su línea también es de relleno.
+  - *Nada sale sin `protect()`.* Su biblioteca abre sus propios sockets e
+    ignora los que se le dan, así que se usa lo único que sí respeta: su opción
+    de proxy SOCKS5. El proxy es nuestro, vive dentro del proceso
+    (`shim/relay.go`) y cada socket que abre pasa por `protect(fd)`. Solo
+    conecta por TCP con las webs de la línea, solo acepta datagramas de sockets
+    del propio proceso y no los envía a direcciones privadas.
+  - *DNS.* La biblioteca pregunta en claro a 1.1.1.1. Esas preguntas no salen:
+    el proxy las contesta con el DNS de la red física, y solo si son por un
+    servidor STUN de la línea.
+  - *Argumentos.* Con una línea incompleta la biblioteca termina el proceso
+    (`log.Fatal`), así que se comprueba todo antes y lo desconocido se
+    rechaza. `sqsqueue` (colas de Amazon) no usa el proxy y no se admite; en
+    lugar del SDK de Amazon se enlazan módulos vacíos (`pt/stub/`), 3,3 MB
+    menos.
+  - *Arti solo espera 10 s* a un puente (`tor-chanmgr`, sin opción) y encontrar
+    un voluntario puede costar más. La búsqueda no se cancela cuando Arti se
+    va: su siguiente intento recoge lo que haya. Si nadie la recoge en 2
+    minutos, se cierra.
 - **Parar no espera a la red**: cancela conexiones a medio abrir y consultas.
   Los transportes son uno por proceso; un motor que termina tarde no para los
   del siguiente ni le quita `protect`.
