@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Neo Mambi, LLC
 //! Port de `NoiseVectorsTest`: vectores oficiales de Noise (cacophony y snow)
-//! para Noise_XX_25519_ChaChaPoly_SHA256 y Noise_X_25519_ChaChaPoly_SHA256.
+//! para Noise_XX_25519_ChaChaPoly_SHA256 y Noise_X_25519_ChaChaPoly_SHA256, y
+//! los de Noise_IK_25519_ChaChaPoly_SHA256 (solo Rust: salida por la malla).
 
 mod common;
 
@@ -125,6 +126,8 @@ fn run_file(file: &str) -> usize {
             HandshakePattern::XX
         } else if name == HandshakePattern::X.protocol_name() {
             HandshakePattern::X
+        } else if name == HandshakePattern::IK.protocol_name() {
+            HandshakePattern::IK
         } else {
             panic!("patrón no soportado {name}");
         };
@@ -142,6 +145,37 @@ fn cacophony_vectors() {
 #[test]
 fn snow_vectors() {
     assert_eq!(2, run_file("/noise/snow-subset.json"));
+}
+
+#[test]
+fn ik_vectors() {
+    assert_eq!(1, run_file("/noise/cacophony-ik.json"));
+    assert_eq!(1, run_file("/noise/snow-ik.json"));
+}
+
+#[test]
+fn ik_initiator_needs_the_responder_static() {
+    let s = X25519KeyPair::from_private(&[7; 32]);
+    assert!(HandshakeState::initiator(HandshakePattern::IK, &[], s, None, no_rng()).is_err());
+}
+
+#[test]
+fn ik_message_for_another_responder_is_rejected() {
+    let v = vector("/noise/cacophony-ik.json", HandshakePattern::IK);
+    let mut init = initiator(HandshakePattern::IK, &v);
+    let m1 = init.write_message(&[]).unwrap();
+    // Otra estática: no puede descifrar la del iniciador (es) ni seguir.
+    let mut other = HandshakeState::responder(
+        HandshakePattern::IK,
+        &hexv(&v, "resp_prologue"),
+        X25519KeyPair::from_private(&[9; 32]),
+        no_rng(),
+    )
+    .unwrap();
+    match other.read_message(&m1) {
+        Err(Error::Crypto(_)) => {}
+        r => panic!("un respondedor equivocado aceptó el mensaje 1: {r:?}"),
+    }
 }
 
 #[test]

@@ -1,0 +1,129 @@
+# Salida a Internet por la malla («Tor por la malla»)
+
+Un teléfono sin red llega a Tor a través de un contacto cercano que sí tiene conexión y acepta
+compartirla. Es el primer paso hacia lo que pidió la persona: que los datos vayan de teléfono en
+teléfono hasta alguien con Internet y vuelvan por el mismo camino.
+
+## Alcance de la primera versión
+
+- **Un salto.** Cliente y pasarela están enlazados directamente (Bluetooth LE o, en el
+  laboratorio, el simulador de enlaces). Varios saltos son la siguiente versión.
+- **Solo Tor.** Por la malla solo viajan las conexiones que Tor abre hacia sus relés. Nada de
+  reenvío IP, NAT ni proxy general: la pasarela no puede servir de salida a otra cosa.
+- **Solo contactos verificados**, los mismos de la malla (QR en persona).
+- **Las dos partes lo eligen**, y viene apagado:
+  - la pasarela, con «Compartir mi conexión con mis contactos», con cuota de bytes y fecha de
+    fin, como el reenvío de sobres (`allowRelay`);
+  - el cliente, con «Usar la conexión de un contacto cuando no tenga red».
+- Sin puentes por la malla: si el cliente tiene puentes, no usa la malla.
+
+## Recorrido de una conexión
+
+```
+Cliente (sin red)                                  Pasarela (con red, Tor listo)
+Arti ─ motor: ¿red física? no ─ egressDial(ip:puerto)
+        │ socket local (socketpair)
+   servicio de malla ── canal cifrado sobre el enlace ── servicio de malla
+                                                            │ relayEgress(fd, ip:puerto)
+                                                        túnel: ¿es un relé de Tor? ─ socket protegido ─ relé
+```
+
+1. El motor del cliente abre cada conexión de Arti (directorios, guardias) con
+   `egressDial` en lugar de un socket protegido. Recibe un extremo de un `socketpair`; el otro lo
+   lleva el servicio de malla.
+2. El servicio de malla abre un canal con un contacto (patrón Noise IK, abajo) y le pide
+   `ip:puerto`.
+3. La pasarela comprueba que el contacto está verificado, que comparte con él y que le queda
+   cuota, y pasa la petición a su túnel.
+4. El túnel de la pasarela solo acepta si su Tor está listo y `ip:puerto` es el ORPort de un
+   relé de su consenso o de un directorio de respaldo de Arti. Entonces abre un socket protegido,
+   igual que los suyos, y copia bytes entre él y la malla.
+5. Los bytes de Tor van y vuelven sin cambios: son TLS de Tor de extremo a extremo entre el
+   cliente y su primer relé.
+
+## Qué ve cada uno
+
+| Quién | Ve | No ve |
+|---|---|---|
+| La pasarela | Que ese contacto usa Tor, su primer relé (guardia), cuánto y cuándo | Contenido, destinos, otros relés del circuito |
+| La red de la pasarela | Tráfico de Tor de la pasarela, mezclado con el suyo | Que hay otro teléfono detrás |
+| Quien escucha el Bluetooth | Tramas cifradas, tamaños y tiempos | Quiénes son las partes, el relé pedido, el contenido |
+| El primer relé | La IP de la pasarela | La IP o la identidad del cliente |
+| Los destinos | La salida de Tor, como siempre | La pasarela y el cliente |
+
+Riesgos que quedan:
+
+- La pasarela paga los datos y su IP es la que ve el primer relé.
+- Una pasarela hostil conoce la guardia del cliente y puede cortarle el servicio cuando quiera.
+- Si además controla relés de salida, puede intentar correlacionar tiempos, como cualquier
+  observador del primer salto.
+- Una pasarela solo sirve para llegar a relés de Tor: un contacto no puede usarla para salir
+  con la IP de la pasarela hacia otra web.
+
+## Protocolo sobre el enlace
+
+Tramas de hasta 512 bytes, el mismo límite que una escritura BLE de la malla. El primer byte
+`0xE6` las separa de los paquetes de Neo Mambí, que empiezan por la versión (1 o 2): el
+servicio de malla las desvía antes de que lleguen al nodo, y un teléfono Neo Mambí las descarta.
+
+```
+0      1      2              6
++------+------+--------------+---------------------------+
+| 0xE6 | tipo | canal (u32)  | cuerpo                    |
++------+------+--------------+---------------------------+
+```
+
+| Tipo | Nombre | Cuerpo |
+|---|---|---|
+| 1 | INIT | Mensaje 1 de `Noise_IK_25519_ChaChaPoly_SHA256` (96 bytes) |
+| 2 | RESP | Mensaje 2 de IK (48 bytes) |
+| 3 | DATA | Mensaje de transporte de Noise: un mensaje interior cifrado |
+| 4 | ABORT | Un byte con el código. Sin autenticar: solo cierra ese canal |
+
+- El canal lo elige al azar quien inicia; un enlace puede llevar varios a la vez.
+- IK: el cliente ya conoce la clave Noise de la pasarela (está en la tarjeta del contacto) y
+  manda la suya cifrada. Quien no conozca la clave de la pasarela no puede ni empezar, y una
+  pasarela que no reconoce al cliente descarta el INIT sin responder. El prólogo
+  `unbound-egress/1` separa estos canales de las sesiones de chat, que usan las mismas claves.
+- El cliente no sabe qué enlace lleva a qué contacto: manda INIT por todos los enlaces y se
+  queda con el que responde. Un teléfono que no es esa pasarela no puede descifrarlo y lo
+  descarta en silencio.
+- La pasarela no actúa con el INIT, que se podría repetir: espera al primer DATA, que prueba
+  que el cliente terminó el apretón de manos.
+- Los mensajes de transporte se descifran en orden; si uno falla, se cierra el canal y Tor
+  vuelve a conectar.
+
+Mensajes interiores (dentro de DATA):
+
+| Tipo | Nombre | Contenido | Sentido |
+|---|---|---|---|
+| 1 | OPEN | familia (4 o 6), IP, puerto (u16) | cliente → pasarela, el primero |
+| 2 | OPENED | código | pasarela → cliente |
+| 3 | BYTES | datos de Tor | los dos |
+| 4 | CREDIT | bytes que se pueden enviar de más (u32) | los dos |
+| 5 | CLOSE | código | los dos |
+
+Códigos: 0 OK, 1 no comparte con ese contacto, 2 el destino no es un relé de Tor, 3 no se pudo
+conectar, 4 la pasarela no tiene Tor listo, 5 demasiados canales, 6 cuota agotada, 7 tiempo
+agotado, 8 error de protocolo.
+
+Control de flujo por créditos: cada lado empieza pudiendo recibir 64 KiB y devuelve crédito a
+medida que entrega los datos al socket local. Así ni la pasarela ni el cliente acumulan en
+memoria más de lo que el otro puede vaciar.
+
+Límites de la pasarela: 8 canales por contacto y 32 en total; 15 s para completar el apretón y
+el OPEN; los bytes en los dos sentidos cuentan para la cuota.
+
+## Estado
+
+Por fases, cada una con sus pruebas:
+
+1. Patrón IK con los vectores oficiales y el protocolo del canal en `rust/mesh` (pruebas sin
+   red).
+2. En el motor: conexiones de Arti por `egressDial` y reenvío en la pasarela con la lista de
+   relés (prueba en vivo en el Mac).
+3. En Android: servicio de malla, comunicación entre apps y ensayo capturado con dos
+   emuladores, uno sin red móvil.
+4. Ajustes: los dos interruptores, con su cuota y su aviso.
+
+[ESTADO.md](ESTADO.md) dice hasta dónde se ha llegado.

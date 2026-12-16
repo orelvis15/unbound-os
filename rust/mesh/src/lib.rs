@@ -12,6 +12,7 @@
 
 pub mod ble;
 pub mod crypto;
+pub mod egress;
 pub mod envelope;
 pub mod error;
 pub mod history;

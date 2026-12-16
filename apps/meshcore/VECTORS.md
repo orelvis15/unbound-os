@@ -10,6 +10,11 @@ dos juegos, ambos en `src/test/resources/` y comprobados por `./gradlew :meshcor
 | `noise/cacophony-subset.json` | <https://raw.githubusercontent.com/haskell-cryptography/cacophony/master/vectors/cacophony.txt> | Unlicense (`noise/LICENSE-cacophony.txt`) | `3bde7c09a6f349ee11c825c50fcc02649f8f02a47c857a459206b357f9386cae` |
 | `noise/snow-subset.json` | <https://raw.githubusercontent.com/mcginty/snow/main/tests/vectors/snow.txt> | Apache-2.0 OR MIT (`noise/LICENSE-snow-MIT.txt`) | `69da433305fd045f6c9f01b656662a389d022688986fd39fbe7af009cd402fd3` |
 
+`noise/cacophony-ik.json` y `noise/snow-ik.json` salen de esos mismos originales (iguales
+SHA-256, descargados de nuevo el 2026-12-16) y conservan solo la entrada
+`Noise_IK_25519_ChaChaPoly_SHA256`. Solo los usa `unbound-mesh` (`tests/noise_vectors.rs`):
+el patrón IK es de los canales de salida por la malla, no de meshcore ni de Neo Mambí.
+
 Descargados el 2026-12-13. Cada archivo conserva, sin modificar, solo las
 entradas `Noise_XX_25519_ChaChaPoly_SHA256` y `Noise_X_25519_ChaChaPoly_SHA256`
 del original (más los campos `source_url`, `license`, `original_sha256`,

@@ -48,6 +48,7 @@ lista completa.
 | `transport` (`Link`, `Transport`, `TransportListener`, `LengthPrefixedFraming`, `InMemoryNetwork`) | `transport::{mod, framing, memory}` |
 | raíz (`MeshNode`, `MeshConfig`, `MeshListener`, `MessageState`, `Contact`, `Identity`, `MeshException`) | `node` (`MeshNode`, `MeshConfig`, `MeshListener`, `message_state`, `Contact`, `Identity`, `MeshError`/`NodeError`) |
 | `NativeMeshNode` (fachada) | `jni_api` (solo con la característica `jni`) |
+| — (solo Rust) | `egress`: canales de salida a Internet por la malla ([docs/SALIDA-MALLA.md](../../docs/SALIDA-MALLA.md)), con el patrón Noise IK |
 
 Unas 11 700 líneas de Rust (código y pruebas) frente a unas 5 800 de código Java.
 
@@ -152,7 +153,7 @@ copia a `apps/mesh`.
 ## Pruebas
 
 ```sh
-cd rust && cargo test -p unbound-mesh                 # 57 pruebas
+cd rust && cargo test -p unbound-mesh                 # 99 pruebas
 cd apps && ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew :meshcore:test   # 77 (+1 de rendimiento omitida)
 ```
 
@@ -162,7 +163,8 @@ relativa sin copiarlos.
 
 | Archivo | Pruebas | Equivale a |
 | --- | --- | --- |
-| `noise_vectors.rs` | 4 | `NoiseVectorsTest` (cacophony y snow, XX y X) |
+| `noise_vectors.rs` | 7 | `NoiseVectorsTest` (cacophony y snow, XX y X) y, solo en Rust, IK con sus vectores oficiales |
+| `egress.rs` | 19 | Solo Rust: salida por la malla entre teléfonos en memoria (apertura, crédito, cuota, límites, tramas manipuladas, reintento con otra pasarela) |
 | `neomambi_vectors.rs` | 9 | `NeoMambiVectorsTest` (`neomambi-v2.json` de freedom-mesh, byte a byte) |
 | `wire_rules.rs` | 9 | `WireRulesTest` |
 | `envelope.rs` | 8 | `EnvelopeTest` |
