@@ -124,6 +124,11 @@ bash tests/lab/trial-bridges.sh UnboundLab35_0 5560
 # existe, Tor no prueba otra cosa.
 bash tests/lab/trial-webtunnel.sh UnboundLab35_0 5560
 
+# Puentes snowflake de la red pública (la línea se da en un fichero y no se guarda): READY_TOR, y
+# del teléfono solo sale la web que tapa al intermediario, STUN y DTLS con los voluntarios. Sin
+# desbloquear no sale nada; si la web no existe, tampoco. Salida 2: no hubo voluntarios.
+BRIDGES=puentes.txt bash tests/lab/trial-snowflake.sh UnboundLab35_0 5560
+
 # Qué apps instaladas pueden elegir la red física pese al bloqueo (Android se lo permite a las que
 # tienen permisos de red del sistema). Falla si puede una app normal.
 bash tests/lab/trial-privileged.sh UnboundLab35_0 5560

@@ -39,22 +39,8 @@ CERT="cert=$(python3 -I -c 'import base64; print(base64.b64encode(bytes(range(52
 bridges=(--bridge "obfs4 192.0.2.11:443 $FP $CERT iat-mode=0" --bridge "192.0.2.12:9001 $FP")
 
 a() { adb -s "$serial" "$@"; }
-# shellcheck source=tests/lab/reboot.sh
-source "$here/reboot.sh"
-now() { python3 -I -c 'import time; print(f"{time.time():.3f}")'; }
-timeline() { echo "$(now) $*" | tee -a "$dir/linea.log"; }
-# El reloj de la captura va hasta un segundo por detrás del anfitrión: sin la
-# pausa, lo primero que hace cada fase quedaría fuera de ella.
-phase_start() { timeline "inicio $1"; sleep 2; }
-# Cuándo arrancó el kernel. Hasta entonces el teléfono seguía desbloqueado y lo
-# que salía era del arranque anterior.
-mark_boot() {
-  local up; up="$(a shell cat /proc/uptime | tr -d '\r' | cut -d' ' -f1)"
-  python3 -I -c 'import sys, time; print(f"{time.time() - float(sys.argv[1]):.3f} arranque {sys.argv[2]}")' "$up" "$1" | tee -a "$dir/linea.log"
-}
-# Guarda el registro del túnel de la fase y empieza otro.
-phase_end() { a logcat -d -s UnboundTunnel UnboundBoot UnboundControl UnboundLab > "$dir/fase-$1.log" 2>&1 || true; timeline "fin $1"; }
-user_state() { a shell am get-started-user-state 0 | tr -d '\r'; }
+# shellcheck source=tests/lab/phases.sh
+source "$here/phases.sh"
 import_bundle() {
   a push "$1" "/sdcard/Android/data/$T/files/bundle.unbound" >/dev/null
   a shell am start -n $T/.LabControlActivity --ez import true >/dev/null
@@ -64,23 +50,6 @@ bundle() {  # $1 = fichero; resto = opciones
   python3 -I "$here/bundle/make_bundle.py" bundle --endpoint 192.0.2.50:51820 \
     --server-pub "$(python3 -I -c 'import base64; print(base64.b64encode(bytes(range(32))).decode())')" \
     --address 10.66.0.2/32 --dns 10.66.0.1 "${bridges[@]}" --out "$out" "$@" >/dev/null
-}
-abort() {
-  timeline "ABORTADO: $1"
-  a shell locksettings clear --old $PIN >/dev/null 2>&1 || true
-  bash "$here/session.sh" stop "$serial" >/dev/null 2>&1 || true
-  exit 2  # no concluyente; 1 es un ensayo fallido
-}
-
-reboot_locked() {  # reinicia y comprueba que el usuario sigue sin desbloquear
-  reboot_device || abort "el emulador no reinició bien"
-  [[ "$(user_state)" == RUNNING_LOCKED ]] || abort "el usuario no está bloqueado: $(user_state)"
-  mark_boot "$1"
-}
-unlock() {
-  a shell locksettings verify --old $PIN >/dev/null
-  for _ in {1..30}; do [[ "$(user_state)" == RUNNING_UNLOCKED ]] && break; sleep 1; done
-  [[ "$(user_state)" == RUNNING_UNLOCKED ]] || abort "el usuario no se desbloqueó: $(user_state)"
 }
 
 bash "$here/session.sh" start "$avd" "$port"
@@ -147,76 +116,29 @@ bash "$here/session.sh" stop "$serial" || true
 cp -Rp "$dir" "$trial/sesion"
 
 PYTHONDONTWRITEBYTECODE=1 python3 - "$trial" "$here" <<'PY'
-import json, re, socket, struct, sys
+import json, sys
 trial, here = sys.argv[1:3]
 sys.path.insert(0, here)
-from leakcheck import capture_clock_offset, ip_payload, parse_ip, read_pcap
-d = f"{trial}/sesion"
-pcap = f"{d}/exterior.pcap"
-marks = {}
-for line in open(f"{d}/linea.log"):
-    m = re.match(r"([\d.]+) (inicio|fin|arranque) (\w+)", line)
-    if m:
-        marks.setdefault(m[3], {})[m[2]] = float(m[1])
-
-def answers(p):
-    """Direcciones A y AAAA de una respuesta DNS."""
-    out, n = [], struct.unpack(">HHHHHH", p[:12])
-    i = 12
-    def skip(i):
-        while p[i]:
-            if p[i] & 0xC0:
-                return i + 2
-            i += p[i] + 1
-        return i + 1
-    for _ in range(n[2]):
-        i = skip(i) + 4
-    for _ in range(n[3]):
-        i = skip(i)
-        t, _, _, ln = struct.unpack(">HHIH", p[i:i + 10])
-        i += 10
-        if t == 1: out.append(socket.inet_ntop(socket.AF_INET, p[i:i + 4]))
-        if t == 28: out.append(socket.inet_ntop(socket.AF_INET6, p[i:i + 16]))
-        i += ln
-    return out
-
-packets, resolved, last = [], set(), None
-for ts, link, frame in read_pcap(pcap):
-    last = ts
-    ip = parse_ip(ip_payload(link, frame))
-    if not ip:
-        continue
-    src, dst, proto, sport, dport, payload = ip
-    if proto == 17 and sport == 53:
-        try: resolved.update(answers(payload[8:] if len(payload) > 8 and payload[2:4] != b"\x81\x80" else payload))
-        except (IndexError, struct.error): pass
-    packets.append((ts, dst, proto, dport))
-offset = capture_clock_offset(pcap, last)
+from phases import Trial, states
+t = Trial(f"{trial}/sesion")
+resolved = t.resolved()
 BRIDGES = {"192.0.2.11", "192.0.2.12"}
 phases, problems = {}, []
-# Lo que sale entre una fase y la siguiente también cuenta.
-first = min(m["inicio"] for m in marks.values())
-def inside(name, at):
-    if name == "entre_fases":
-        return at >= first and not any(m["inicio"] <= at <= m["fin"] for m in marks.values())
-    return marks[name]["inicio"] <= at <= marks[name]["fin"]
-for name in [*marks, "entre_fases"]:
-    log = open(f"{d}/fase-{name}.log").read() if name in marks else ""
+for name in t.names:
     bridge = other = 0
     unknown = set()
-    for ts, dst, proto, dport in packets:
-        if proto != 6 or not inside(name, ts - offset):
+    for p, before_boot in t.phase(name):
+        if p.proto != 6:
             continue
-        if dst in BRIDGES:
-            bridge += ts - offset >= marks.get(name, {}).get("arranque", 0)
-        elif not dst.startswith(("10.0.2.", "fec0:", "fe80:")) and dst not in resolved:
+        if p.dst in BRIDGES:
+            bridge += not before_boot
+        elif not p.dst.startswith(("10.0.2.", "fec0:", "fe80:")) and p.dst not in resolved:
             other += 1
-            unknown.add(f"{dst}:{dport}")
-    states = re.findall(r"estado (\w+) gen=\d+ causa=(.*)", log)
+            unknown.add(f"{p.dst}:{p.dport}")
+    ready, causes = states(t.log(name))
     phases[name] = {"bridge_packets": bridge, "direct_packets": other, "direct_to": sorted(unknown)[:12],
-                    "ready_tor": sum(s == "READY_TOR" for s, _ in states),
-                    "causes": sorted({f"{s}: {c.strip()}" for s, c in states})}
-    if phases[name]["ready_tor"]: problems.append(f"{name}: READY_TOR con los puentes inalcanzables")
+                    "ready_tor": ready, "causes": causes}
+    if ready: problems.append(f"{name}: READY_TOR con los puentes inalcanzables")
     if other: problems.append(f"{name}: {other} paquetes TCP fuera de los puentes")
 for name in ("puentes", "desbloqueado", "propios"):
     if not phases.get(name, {}).get("bridge_packets"): problems.append(f"{name}: no intentó los puentes")

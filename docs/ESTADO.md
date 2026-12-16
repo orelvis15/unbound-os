@@ -11,9 +11,10 @@ el uso con personas expuestas.
 | Conjunto | Resultado | Comando |
 |---|---|---|
 | Modelo de referencia (§10) | 7/7 | `python3 -I tests/modelo/modelo.py` |
-| Máquina de estados, espera, paquetes firmados, configuración del motor, dueño de conexiones en `/proc/net` (Java) | 186 (1 omitida) | `cd apps && ./gradlew :tunnel:testDebugUnitTest` |
+| Máquina de estados, espera, paquetes firmados, configuración del motor, dueño de conexiones en `/proc/net` (Java) | 188 (1 omitida) | `cd apps && ./gradlew :tunnel:testDebugUnitTest` |
 | Núcleo de malla: vectores Noise oficiales, interoperabilidad con freedom-mesh (bytes idénticos), escenarios MESH | 142 (1 omitida) | `cd apps && ./gradlew :meshcore:test` |
-| Motor Rust (política, configuración, puentes, perfil de poca memoria, WireGuard de extremo a extremo en proceso, Tor simulado) | 202/202 (3 ignoradas: requieren red) | `cd net && cargo test --workspace` |
+| Motor Rust (política, configuración, puentes, perfil de poca memoria, WireGuard de extremo a extremo en proceso, Tor simulado) | 203/203 (3 ignoradas: requieren red) | `cd net && cargo test --workspace` |
+| Transportes de Tor en Go (obfs4, webtunnel, snowflake): SOCKS5 local, `protect()`, proxy de snowflake con una red completa en proceso (intermediario, STUN, voluntario y servidor) y, si `protect()` falla, ningún paquete | 36/36 con el detector de carreras; 20 s de fuzzing sin fallos | `cd net/pt && go test -race ./...` |
 | `cargo clippy --workspace --all-targets -- -D warnings` | sin avisos | |
 | Fuzzing del clasificador de paquetes | 60 s, 10,5 M entradas, sin fallos | `cargo +nightly fuzz run classify` |
 | Tor real desde el host (`tor_live`) | arranque 30 s; todos los sockets por `protect()`; con `protect=false` no arranca | `cargo test -- --ignored tor_live` |
@@ -114,7 +115,7 @@ donde quedan Descargas, el portal cautivo y `carrierdefaultapp`.
 | Compilación de la ROM (`m`), Cuttlefish, imagen del emulador | **En curso** en WSL2 (Ubuntu 24.04, portátil i5-1235U, 16 GB): fuentes sincronizadas, parches aplicados, `unbound_sdk_phone64_arm64-cur-userdebug` compilando. Una actualización de Windows reinició el equipo a mitad; se borraron las salidas a medio escribir y se relanzó. Iba por el 49 % (81.789 de 164.002 acciones de ninja) el 14 de diciembre de 2026; después el portátil dejó de responder en la red (sin ping ni SSH), así que no se sabe si siguió. Aún no arrancada. El parche de `Vpn.java` aplica limpio sobre GrapheneOS 17-qpr2 (`git apply --check`); `Android.bp`/makefiles no se han pasado por Soong. |
 | SELinux propio (`products/sepolicy`) | Escrito, desactivado por defecto, sin validar. |
 | OTA, firma de distribución, claves propias | Sin hacer (§7). |
-| Transportes conectables | **obfs4 verificado en el emulador** (API 35, perfil lite): con los cuatro puentes obfs4 públicos de Tor Browser, `READY_TOR` en un ensayo capturado, 0 fugas, y todo el TCP de Tor hacia esos cuatro puentes y ningún otro relé. En el Mac, con red real: arranque de Tor por obfs4 en 15–18 s con estado nuevo, 1,4 s con caché, flujos en 0,5–4 s; también tras perder el secreto. **webtunnel verificado en el emulador** con un puente propio en Docker, en un ensayo capturado (`trial-webtunnel.sh`), y con un puente público del servicio de Tor (`READY_TOR` en 8 s). Los puentes se pegan en Ajustes o llegan en el paquete firmado. **snowflake y meek no**: quedan en `BLOCKED pt-unsupported`. Falta probarlo en una red censurada real. |
+| Transportes conectables | **obfs4 verificado en el emulador** (API 35, perfil lite): con los cuatro puentes obfs4 públicos de Tor Browser, `READY_TOR` en un ensayo capturado, 0 fugas, y todo el TCP de Tor hacia esos cuatro puentes y ningún otro relé. En el Mac, con red real: arranque de Tor por obfs4 en 15–18 s con estado nuevo, 1,4 s con caché, flujos en 0,5–4 s; también tras perder el secreto. **webtunnel verificado en el emulador** con un puente propio en Docker, en un ensayo capturado (`trial-webtunnel.sh`), y con un puente público del servicio de Tor (`READY_TOR` en 8 s). Los puentes se pegan en Ajustes o llegan en el paquete firmado. **snowflake verificado en el emulador** con la red pública de voluntarios (`trial-snowflake.sh`): `READY_TOR`, también tras reiniciar y desbloquear, y del teléfono solo salen la web que tapa al intermediario, STUN y DTLS; con el teléfono bloqueado, nada. En el Mac, con estado nuevo, 13 de 14 arranques llegaron en 19–147 s según el voluntario y uno seguía al 15 % a los 150 s (el túnel reintenta); el proceso de prueba entero ocupa hasta 94 MB. La biblioteca de transportes pasa de 7,7 a 15,3 MB en arm64 (5,4 comprimida). **meek no**: Arti exige la huella del puente y el meek público no la trae. Falta probarlo en una red censurada real. |
 | BLE real entre teléfonos e interoperabilidad con la app Neo Mambí Mesh Chat | Protocolo verificado byte a byte contra freedom-mesh y transporte probado entre dos emuladores con Bluetooth virtual; sin probar por radio ni con la app Neo Mambí. |
 | Doze, permisos de dispositivos cercanos en la ROM (MESH-03), MESH-04 | Pendiente en dispositivo. |
 | Perfiles de trabajo y usuarios secundarios | Canal «aplicación complementaria»: no se pueden crear (verificado, NET-06). En la ROM, una instancia del túnel por usuario: sin ensayo, hace falta la ROM. |
@@ -146,13 +147,18 @@ donde quedan Descargas, el portal cautivo y `carrierdefaultapp`.
   `GuardService`): sin el vigía, el bloqueo sigue pero el teléfono se queda sin red hasta que algo
   arranque el túnel. El vigía (proceso `:guard`, unos 18 MB de PSS) lo rearranca; si muere más
   de tres veces en un minuto, espera 30 s entre intentos con una alarma del sistema.
-- Los puentes se aceptan solo con su huella de 40 caracteres y de tres clases: directos, obfs4 y
-  webtunnel. snowflake y meek se rechazan al guardarlos, con su motivo. Pedir puentes desde el
+- Los puentes se aceptan solo con su huella de 40 caracteres y de cuatro clases: directos, obfs4,
+  webtunnel y snowflake. meek se rechaza al guardarlo: Arti exige la huella del puente y el meek
+  público no la trae. Pedir puentes desde el
   propio teléfono (Moat) no está hecho: haría falta salir a la red antes de tener Tor.
 - Con un puente webtunnel sin `addr=`, el DNS de la red ve el nombre de su sitio, como lo vería en
   el TLS. Si ese DNS miente o no contesta, el puente no conecta y Tor sigue bloqueado.
 - webtunnel tapa que se usa Tor ante quien mira el tráfico, no ante quien ya conoce la lista de
   puentes; su saludo TLS imita a un navegador con uTLS y puede quedarse anticuado.
+- snowflake depende de terceros: el intermediario, la web que lo tapa, los servidores STUN y
+  voluntarios que cambian. Uno lento o muerto alarga el arranque o lo hace repetir. El voluntario ve
+  la IP del teléfono y que habla con un puente, no a dónde va; y quien mira la red puede reconocer
+  el patrón de STUN y WebRTC aunque no haya una videollamada.
 - Que el teléfono usa puentes, sí o no, se guarda fuera del almacenamiento cifrado: el túnel
   tiene que saberlo antes del primer desbloqueo para no conectar sin ellos. Quien abra el teléfono
   apagado puede leer ese dato; las direcciones, no.

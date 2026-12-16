@@ -10,8 +10,8 @@ Para cada variante, sin puentes al empezar:
    geometría, frente a A;
 2. un texto que no es un puente se rechaza con la línea y el motivo, y el
    borrador y el error sobreviven a la rotación;
-3. dos puentes (obfs4 y webtunnel) se guardan con una sola petición aunque se toque dos veces, y
-   la sección lo dice;
+3. tres puentes (obfs4, webtunnel y snowflake) se guardan con una sola petición aunque se toque
+   dos veces, y la sección lo dice;
 4. al volver a entrar están los guardados; «Dejar de usar puentes» pide
    confirmación: cancelar no cambia nada y confirmar deja Tor directo;
 5. «atrás» cierra la pantalla sin guardar;
@@ -48,15 +48,20 @@ IP1, IP2 = "192.0.2.77", "192.0.2.78"
 OBFS4 = f"obfs4 {IP1}:443 {FP} cert={CERT} iat-mode=0"
 SITE = "sitio-de-prueba.example"
 WEB = f"webtunnel [2001:db8::7]:443 {FP} url=https://{SITE}/Ruta addr={IP2}:443 ver=0.0.3"
+BROKER, STUN = "intermediario-de-prueba.example", "stun-de-prueba.example"
+SNOW = f"snowflake 192.0.2.79:80 {FP} fingerprint={FP} url=https://{BROKER}/ ice=stun:{STUN}:3478"
+SECRETS = (IP1, IP2, SITE, BROKER, STUN)
 PASTED = (f"Bridge {OBFS4}\n\nWebTunnel [2001:db8::7]:443 {FP.lower()} ver=0.0.3 addr={IP2}:443"
-          f" url=HTTPS://{SITE.title()}/Ruta\n")
-STORED = f"{OBFS4}\n{WEB}"
+          f" url=HTTPS://{SITE.title()}/Ruta\nSnowflake 192.0.2.79:80 {FP} ice=STUN:{STUN}:3478"
+          f" url=https://{BROKER.upper()}/\n")
+STORED = f"{OBFS4}\n{WEB}\n{SNOW}"
 DIRECT = "Sin puentes: Tor se conecta directamente y tu red puede ver que lo usas."
-OWN2 = "Tor sale por 2 puentes tuyos."
+OWN3 = "Tor sale por 3 puentes tuyos."
 SAVED = "Puentes guardados: Tor solo saldrá a través de ellos."
 CLEARED = "Puentes quitados."
 BAD = "Línea 2: No es la línea de un puente."
 NO_HTTPS = "Línea 1: Falta la dirección web («url=https://…»), o no es válida."
+NO_STUN = "Línea 1: Faltan los servidores («ice=stun:…»), o no son válidos."
 LAB = f"{TUNNEL}/.LabControlActivity"
 
 
@@ -73,7 +78,7 @@ def notices(evs: list[dict], package: str) -> list[str]:
 
 def files_with(dev: Device, root: str) -> list[str]:
     """Ficheros bajo `root` con la dirección o el sitio de un puente en claro."""
-    return dev.sh(f"su 0 grep -rlaF -e {IP1} -e {IP2} -e {SITE} {root}", check=False).split()
+    return dev.sh(f"su 0 grep -rlaF {' '.join(f'-e {x}' for x in SECRETS)} {root}", check=False).split()
 
 
 class Bridges(Screen):
@@ -161,6 +166,12 @@ def run_variant(dev: Device, s: Bridges, c: Checks, rec: dict) -> None:
     c.check(f"{n}: un webtunnel sin https se rechaza y lo explica",
             bool(poll(lambda: s.text("bridges-error") == NO_HTTPS, 5)), str(s.text("bridges-error")))
     rec["error_web"] = s.tags().get("bridges-error")
+    dev.a11y_action("bridges-field", "setText", SNOW.split(" ice=")[0])
+    s.hide_keyboard()
+    s.press("bridges-save")
+    c.check(f"{n}: un snowflake sin servidores se rechaza y lo explica",
+            bool(poll(lambda: s.text("bridges-error") == NO_STUN, 5)), str(s.text("bridges-error")))
+    rec["error_stun"] = s.tags().get("bridges-error")
 
     # 3. Guardar, con dos toques seguidos.
     dev.a11y_action("bridges-field", "setText", PASTED)
@@ -171,10 +182,10 @@ def run_variant(dev: Device, s: Bridges, c: Checks, rec: dict) -> None:
     evs = dev.events_during(lambda: dev.sh(f"input tap {x} {y} && input tap {x} {y}"), ms=6000)
     rec["save_toasts"] = notices(evs, s.v.package)
     c.check(f"{n}: avisa de que se guardaron", SAVED in rec["save_toasts"], str(rec["save_toasts"]))
-    c.check(f"{n}: una sola petición", audit(dev, uid) == ["setTorBridges puentes=2 motivo=0"], str(audit(dev, uid)))
+    c.check(f"{n}: una sola petición", audit(dev, uid) == ["setTorBridges puentes=3 motivo=0"], str(audit(dev, uid)))
     c.check(f"{n}: vuelve a Ajustes", bool(poll(lambda: not s.on_screen(), 5)))
     s.scroll_to("bridges-open")
-    c.check(f"{n}: la sección dice que se usan", bool(poll(lambda: s.text("bridges-summary") == OWN2, 5)),
+    c.check(f"{n}: la sección dice que se usan", bool(poll(lambda: s.text("bridges-summary") == OWN3, 5)),
             str(s.text("bridges-summary")))
     rec["section_own"] = {k: v for k, v in s.tags().items() if k.startswith("bridges-")}
 
@@ -228,7 +239,7 @@ def run_variant(dev: Device, s: Bridges, c: Checks, rec: dict) -> None:
     s.press("bridges-save")
     c.check(f"{n}: guardar vuelve al asistente", bool(poll(lambda: s.node("setup-modes") is not None, 6)))
     s.scroll_to("bridges-open")
-    c.check(f"{n}: y dice que se usarán", bool(poll(lambda: s.text("bridges-summary") == OWN2, 5)),
+    c.check(f"{n}: y dice que se usarán", bool(poll(lambda: s.text("bridges-summary") == OWN3, 5)),
             str(s.text("bridges-summary")))
     rec["checked_after"] = s.checked()
     c.check(f"{n}: conserva la opción elegida", rec["checked_after"] == "setup-vpn", str(rec["checked_after"]))
@@ -266,7 +277,7 @@ def main() -> int:
             except Exception as e:  # noqa: BLE001
                 c.check(f"{n}: la prueba termina", False, repr(e))
                 dev.rotate(0)
-            leaks += [ln for ln in dev.adb("logcat", "-d", "-b", "all").splitlines() if any(x in ln for x in (IP1, IP2, SITE))]
+            leaks += [ln for ln in dev.adb("logcat", "-d", "-b", "all").splitlines() if any(x in ln for x in SECRETS)]
         # Con puentes guardados y el túnel en Tor: ni en el registro, ni en
         # claro en las preferencias, ni donde se lee antes de desbloquear (el
         # estado de Tor los nombra).
@@ -284,7 +295,7 @@ def main() -> int:
         c.check("Tor arranca con los puentes y guarda su estado cifrado", bool(state), str(state))
         early = files_with(dev, f"/data/user_de/0/{TUNNEL}")
         c.check("nada en el almacenamiento que se lee sin desbloquear", not early, str(early))
-        leaks += [ln for ln in dev.adb("logcat", "-d", "-b", "all").splitlines() if any(x in ln for x in (IP1, IP2, SITE))]
+        leaks += [ln for ln in dev.adb("logcat", "-d", "-b", "all").splitlines() if any(x in ln for x in SECRETS)]
         c.check("los puentes no aparecen en logcat", not leaks, "; ".join(leaks[:3])[:400])
         plain = files_with(dev, f"/data/data/{TUNNEL}/shared_prefs")
         c.check("ni en claro en las preferencias del túnel", not plain, str(plain))
@@ -306,6 +317,13 @@ def main() -> int:
             scrolled = k in ("section", "section_own", "wizard")
             behaviour, geometry = compare(*(from_button(x[k]) if scrolled else x[k] for x in (A, B)))
             c.check(f"rust = compose: semántica de {k}", not behaviour, "; ".join(behaviour))
+            # Un botón que asoma por el borde: Compose comunica su zona táctil mínima
+            # (48 dp) y unbound-ui lo que se ve (RUST-NATIVO, «Puentes snowflake»).
+            peeking = {t for t in set(A[k]) & set(B[k]) if B[k][t]["actionClick"]
+                       and B[k][t]["box_dp"][3] < 48 <= A[k][t]["box_dp"][3]}
+            if peeking and not scrolled:
+                print(f"   aparte, asoman por el borde: {sorted(peeking)}", flush=True)
+                geometry = [g for g in geometry if g.split(":")[0] not in peeking]
             c.check(f"rust = compose: geometría de {k} (±2 dp)", not geometry, "; ".join(geometry))
         for k in ("save_toasts", "clear_toasts", "checked_after"):
             c.check(f"rust = compose: {k}", A[k] == B[k], f"{A[k]!r} ≠ {B[k]!r}")

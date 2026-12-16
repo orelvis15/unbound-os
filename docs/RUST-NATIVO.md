@@ -645,6 +645,34 @@ Las pruebas encontraron tres fallos:
 - Un motor que terminaba tarde podía parar los transportes del siguiente. Ahora
   cada uno solo para los suyos. Este y el anterior ya estaban con obfs4.
 
+### Puentes snowflake (2026-12-16)
+
+Tercer transporte, para cuando la red bloquea también obfs4 y webtunnel. Cómo
+funciona y por qué nada sale sin `protect()`: `net/engine/README.md`.
+
+| Prueba | Resultado |
+|---|---|
+| `BridgeRulesTest` y `BridgeRulesDifferentialTest` (200.000 textos; 8.801 aceptados, 2.681 con webtunnel y 1.327 con snowflake) | Sin diferencias entre Rust y Java |
+| `net/pt/shim`, con una red snowflake completa dentro del proceso, con `-race` | 36/36; sin `protect()` no sale ni un paquete |
+| Veintiséis cambios a propósito en la regla, en el proxy y en la espera | Los veintiséis hacen fallar pruebas; dos no lo hacían y se añadió un caso |
+| `tests/ui/e2e_bridges.py`, B frente a A, con el túnel real | **71/71** |
+| Red pública de snowflake, desde el Mac y con estado nuevo | 13 de 14 arranques en 19–147 s; el otro seguía al 15 % a los 150 s |
+| `tests/lab/trial-snowflake.sh`, con captura y la red pública | **PASS**: READY_TOR dos veces; solo salen la web, STUN y DTLS, y nada antes de desbloquear |
+
+Las pruebas con la red real encontraron dos fallos que la red de pruebas no
+enseñaba:
+
+- El proxy tiraba las respuestas DNS de su propio proceso: para saber de quién
+  era un socket listaba los descriptores con `os.ReadDir`, que falla si uno se
+  cierra mientras tanto. Ahora lee solo los nombres.
+- Arti abandona un puente a los 10 s y encontrar un voluntario puede costar más,
+  así que cada intento empezaba de cero. La búsqueda sigue entre intentos.
+
+Diferencia conocida con Compose: de un botón que asoma a medias por el borde de
+la zona desplazable, Compose comunica al lector de pantalla su zona táctil
+mínima (48 dp) y unbound-ui solo la parte visible. El dibujo es el mismo.
+Pendiente de igualar; la prueba lo aparta y lo dice.
+
 ### Mediciones (emulador API 35 arm64, Mac cargado)
 
 `tests/perf/measure.py`: arranques en frío intercalados, memoria con
