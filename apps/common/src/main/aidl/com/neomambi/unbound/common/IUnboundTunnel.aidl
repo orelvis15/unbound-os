@@ -16,7 +16,7 @@ interface IUnboundTunnel {
      * 2: puentes de Tor propios.
      * 3: salida por la malla (docs/SALIDA-MALLA.md).
      */
-    const int VERSION = 3;
+    const int VERSION = 4;
 
     const int MODE_BLOCK = 0;
     const int MODE_TOR = 1;
@@ -132,4 +132,13 @@ interface IUnboundTunnel {
 
     /** Si está pedida la salida por la malla. */
     boolean getMeshEgress();
+
+    // Desde VERSION 4.
+
+    /**
+     * El servicio de malla avisa de que sus enlaces cambiaron. Si la salida por
+     * la malla está pedida, el túnel le pregunta cuántos hay (getEgressJson): sin
+     * ninguno, la malla no cuenta como red y el túnel queda «sin red».
+     */
+    oneway void meshEgressChanged();
 }

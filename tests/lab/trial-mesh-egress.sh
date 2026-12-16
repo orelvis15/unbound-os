@@ -13,8 +13,9 @@
 #   malla      B llega a READY_TOR sin red propia; una petición HTTP por Tor
 #              desde B (la sonda contra 1.1.1.1:80: el tráfico de adb shell no
 #              pasa por el túnel) y una ronda de la sonda en B y en A;
-#   corte      se corta el enlace: desde B no sale nada (falla cerrado);
-#   vuelta     vuelve el enlace: B recupera la salida sin intervención.
+#   corte      se corta el enlace: el túnel de B dice «sin red» enseguida
+#              y desde B no sale nada (falla cerrado);
+#   vuelta     vuelve el enlace: B vuelve a READY_TOR y a salir sin intervención.
 #
 # Veredicto de fugas con las dos capturas cerradas: las etiquetas de la sonda
 # de B no pueden aparecer ni en el enlace exterior de B (que no tiene red) ni
@@ -105,6 +106,11 @@ status() {  # <serial>: la línea de estado del túnel
   adb -s "$1" logcat -c || true
   tunlab "$1" ""
   sleep 2
+  adb -s "$1" logcat -d -s UnboundLab | sed -n 's/.*UnboundLab: status //p' | tail -1
+}
+status_now() {  # <serial>: la línea de estado más reciente, sin vaciar el registro
+  tunlab "$1" ""
+  sleep 1
   adb -s "$1" logcat -d -s UnboundLab | sed -n 's/.*UnboundLab: status //p' | tail -1
 }
 ready() {  # <serial> <segundos>: espera READY_TOR en el registro del túnel
@@ -225,18 +231,40 @@ result "A: relés unidos $relays_ok de $relays_all pedidos"
 mark "fin malla"
 
 mark "inicio corte"
+adb -s "$B" logcat -c
 ctl "phase none" >/dev/null
-sleep 10
+t0=$(now)
+# Sin enlaces la malla deja de contar como red: el túnel queda «sin red» en
+# vez de seguir en READY_TOR hasta que Tor note que no sale nada.
+cut=""
+for ((i = 0; i < 15; i++)); do
+  cut="$(status_now "$B")"
+  [[ "$cut" == "0 sin red"* ]] && break
+done
+echo "$cut" > "$trial/estado-B-corte.txt"
+if [[ "$cut" == "0 sin red"* && "$cut" == *"enlaces_malla=0"* ]]; then
+  result "PASS B: sin enlace el túnel dice «sin red» en $(python3 -I -c "import sys; print(f'{float(sys.argv[2])-float(sys.argv[1]):.1f}')" "$t0" "$(now)") s: $cut"
+else
+  result "FAIL B: sin enlace el estado no cambió: $cut"
+fi
+adb -s "$B" logcat -d -s UnboundTunnel > "$trial/tunel-B-corte.log"
+grep -q "salida por la malla: 0 enlaces" "$trial/tunel-B-corte.log" \
+  && result "PASS B: el túnel contó 0 enlaces" || result "FAIL B: el túnel no se enteró del corte"
 r="$(fetch "$B")"
 echo "$r" > "$trial/fetch-corte.txt"
 if fetched "$r"; then result "FAIL B: salió algo sin enlace: $r"; else result "PASS B: sin enlace no sale nada (${r:-sin respuesta})"; fi
-status "$B" > "$trial/estado-B-corte.txt"
-result "B estado sin enlace: $(cat "$trial/estado-B-corte.txt")"
 mark "fin corte"
 
 mark "inicio vuelta"
+adb -s "$B" logcat -c
 ctl "phase ab" >/dev/null
 t0=$(now)
+if ready "$B" 120; then
+  result "PASS B: READY_TOR otra vez en $(python3 -I -c "import sys; print(f'{float(sys.argv[2])-float(sys.argv[1]):.1f}')" "$t0" "$(now)") s"
+else
+  result "FAIL B: sin READY_TOR al volver el enlace"
+fi
+adb -s "$B" logcat -d -s UnboundTunnel > "$trial/tunel-B-vuelta.log"
 r="$(fetch_retry "$B" 12)"
 echo "$r" > "$trial/fetch-vuelta.txt"
 if fetched "$r"; then

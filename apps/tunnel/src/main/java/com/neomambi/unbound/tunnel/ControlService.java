@@ -235,6 +235,15 @@ public final class ControlService extends Service {
             enforceCaller();
             return new PolicyStore(ControlService.this).meshEgress();
         }
+
+        @Override
+        public void meshEgressChanged() {
+            enforceCaller();
+            TunnelService s = TunnelService.instance();
+            if (s != null) {
+                s.refreshMeshLinks();
+            }
+        }
     };
 
     /** Lo que consulta y hace el cambio de modo en Android. */

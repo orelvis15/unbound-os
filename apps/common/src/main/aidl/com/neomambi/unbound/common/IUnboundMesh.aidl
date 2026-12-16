@@ -147,8 +147,10 @@ interface IUnboundMesh {
     void allowEgress(boolean enabled, long quotaBytes, long expiresAtMillis);
 
     /**
-     * {"available":bool (protocolo de malla en Rust), "sharing", "quota_bytes",
-     * "expires_at", "used_bytes", "channels", "streams", "links"}.
+     * {"available":bool (protocolo de malla en Rust), "sharing", "active",
+     * "quota_bytes", "expires_at", "used_bytes", "channels", "streams", "links"}.
+     * links: enlaces que pueden llevar la salida; el túnel, sin ninguno, queda
+     * «sin red» (IUnboundTunnel.meshEgressChanged).
      */
     String getEgressJson();
 }

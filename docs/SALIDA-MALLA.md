@@ -136,9 +136,17 @@ Por fases, cada una con sus pruebas:
    una red. El 2026-12-16, con `tests/lab/trial-mesh-egress.sh`, un emulador sin ninguna red
    llegó a READY_TOR por la malla (13,9 s en frío, 3,2 s con caché), descargó por Tor, no sacó
    nada con el enlace cortado, se recuperó solo en 9 s al volver, y ninguna de las dos
-   capturas tuvo fugas ([ESTADO.md](ESTADO.md)). Pendiente: que la pantalla diga que no hay
-   salida cuando se corta la malla (Tor sigue «listo» hasta notarlo), y probarlo por
-   Bluetooth real.
+   capturas tuvo fugas ([ESTADO.md](ESTADO.md)).
+
+   Tor seguía «listo» un rato después de cortarse la malla, hasta notar que no salía
+   nada. Ahora la malla solo cuenta como red si tiene algún enlace:
+   - el servicio de malla avisa al túnel cuando sus enlaces cambian
+     (`meshEgressChanged`, versión 4);
+   - el túnel le pregunta cuántos hay, y con ninguno queda «sin red», igual que sin red
+     propia.
+
+   En el mismo ensayo, al cortar el enlace, el cliente pasó a «sin red» en 1,2 s; al
+   volver, a READY_TOR en 3,7 s. Pendiente: probarlo por Bluetooth real.
 4. Ajustes: los dos interruptores, con su cuota y su aviso. **Hecha**. En la sección de la
    malla de Ajustes (`rust/apps/settings/src/egress.rs`, y la referencia en Compose):
    - «Sin red, salir a Tor por un contacto» lee y cambia lo que guarda el túnel

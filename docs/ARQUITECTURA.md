@@ -109,8 +109,10 @@ asistente obtiene el consentimiento.
   nodo y las lleva a canales Noise IK con contactos verificados. Cliente: el túnel pide cada
   conexión de Tor con `IUnboundMesh.openEgress` y recibe un socket local. Pasarela: el servicio
   de malla entrega la conexión del contacto al túnel con `IUnboundTunnel.relayEgress`, que solo
-  la une con un relé de Tor. Las dos apps se enlazan con `ServiceLink` (common), nunca desde el
-  hilo principal. La malla sigue sin `INTERNET`: quien sale a la red es el túnel.
+  la une con un relé de Tor. Sin red propia, el túnel cuenta la malla como red solo si tiene
+  enlaces: el servicio de malla le avisa de cada cambio (`IUnboundTunnel.meshEgressChanged`) y
+  el túnel los cuenta con `getEgressJson`. Las dos apps se enlazan con `ServiceLink` (common),
+  nunca desde el hilo principal. La malla sigue sin `INTERNET`: quien sale a la red es el túnel.
 - **Sin `INTERNET`** en la variante de distribución. La variante debug añade el adaptador TCP de
   laboratorio, que solo habla por `adb reverse` con `tests/lab/mesh_linksim.py`.
 - Reenvío para otros: solo con consentimiento explícito, cuota (2 MiB) y vencimiento (24 h); se

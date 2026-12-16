@@ -117,6 +117,7 @@ public final class LabControlActivity extends Activity {
             Log.i(TAG, "status " + st.state + " " + st.cause + " gen=" + st.generation
                     + " modo=" + st.requestedMode
                     + " salida_malla=" + new PolicyStore(this).meshEgress()
+                    + " enlaces_malla=" + s.meshLinks()
                     + " aislamiento_por_app=" + st.perAppIsolation
                     + " bytes_in=" + st.bytesIn + " bytes_out=" + st.bytesOut);
         } else {

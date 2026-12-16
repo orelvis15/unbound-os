@@ -37,6 +37,7 @@ import com.neomambi.unbound.tunnel.core.TunnelController;
 import com.neomambi.unbound.tunnel.engine.EngineCallbacks;
 import com.neomambi.unbound.tunnel.engine.NativeEngine;
 
+import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.File;
@@ -46,6 +47,9 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.security.SecureRandom;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 
 /**
  * VpnService de Unbound (§5.1). Un único servicio integra los dos motores; no
@@ -99,8 +103,15 @@ public final class TunnelService extends VpnService {
     private volatile boolean meshEgress;
     /** El control cree que hay red porque la da la malla. Solo en el hilo de control. */
     private boolean meshAsNetwork;
+    /**
+     * Enlaces de la malla que pueden llevar la salida, según el servicio de malla;
+     * -1 mientras no contesta. Se escribe en el hilo de control.
+     */
+    private volatile int meshLinks = -1;
     /** El servicio de malla, para abrir las conexiones de Tor por ella. */
     private ServiceLink<IUnboundMesh> mesh;
+    /** Preguntas al servicio de malla, en orden y fuera del hilo de control. */
+    private final ExecutorService meshQueries = Executors.newSingleThreadExecutor();
     private boolean lockdown;
     private long stateSince = System.currentTimeMillis();
 
@@ -151,6 +162,7 @@ public final class TunnelService extends VpnService {
             lockdown = Lockdown.apply(this) || systemLockdown();
             meshAsNetwork = underlying == null && meshUsable(policy.mode());
             controller.start(policy.mode(), underlying != null || meshAsNetwork);
+            refreshMeshLinks();
         });
         registerNetworkCallback();
         // Lo cifrado (paquete y puentes) no se lee hasta el primer desbloqueo,
@@ -230,6 +242,7 @@ public final class TunnelService extends VpnService {
         } catch (IllegalArgumentException ignored) {
             // no registrado
         }
+        meshQueries.shutdownNow();
         if (mesh != null) {
             mesh.close();
         }
@@ -262,26 +275,80 @@ public final class TunnelService extends VpnService {
         });
     }
 
-    /** La malla puede hacer de red: pedida y en modo Tor (solo Tor sale por ella). */
+    /**
+     * La malla puede hacer de red: pedida, en modo Tor (solo Tor sale por ella) y
+     * con algún enlace. Sin enlaces el túnel queda «sin red», como sin la propia,
+     * en vez de seguir «listo» hasta que Tor note que no sale nada.
+     */
     private boolean meshUsable(int mode) {
-        return meshEgress && mode == TunnelController.MODE_TOR;
+        return meshEgress && mode == TunnelController.MODE_TOR && meshLinks > 0;
+    }
+
+    /** Si la malla cuenta como red cambió, el control lo sabe. Hilo de control. */
+    private void reconsiderMesh() {
+        boolean usable = underlying == null && meshUsable(controller.requestedMode());
+        if (usable == meshAsNetwork) {
+            return;
+        }
+        meshAsNetwork = usable;
+        if (usable) {
+            controller.onNetworkAvailable();
+        } else {
+            controller.onNetworkLost();
+        }
     }
 
     /** Salida por la malla pedida o retirada (ControlService ya la guardó). */
     void setMeshEgress(boolean enabled) {
         handler.post(() -> {
             meshEgress = enabled;
-            boolean usable = underlying == null && meshUsable(controller.requestedMode());
-            if (usable == meshAsNetwork) {
-                return;
-            }
-            meshAsNetwork = usable;
-            if (usable) {
-                controller.onNetworkAvailable();
-            } else {
-                controller.onNetworkLost();
-            }
+            reconsiderMesh();
+            refreshMeshLinks();
         });
+    }
+
+    /**
+     * Vuelve a contar los enlaces de la malla, si la salida por ella está pedida.
+     * Al arrancar, al pedirla y cuando el servicio de malla avisa de un cambio.
+     */
+    void refreshMeshLinks() {
+        if (!meshEgress) {
+            return;
+        }
+        try {
+            meshQueries.execute(() -> {
+                int n = queryMeshLinks();
+                handler.post(() -> {
+                    if (n != meshLinks) {
+                        Log.i(TAG, "salida por la malla: " + n + " enlaces");
+                    }
+                    meshLinks = n;
+                    reconsiderMesh();
+                });
+            });
+        } catch (RejectedExecutionException ignored) {
+            // el servicio se detiene
+        }
+    }
+
+    /** Enlaces que pueden llevar la salida; 0 si la malla no tiene salida o no contesta. */
+    private int queryMeshLinks() {
+        ServiceLink<IUnboundMesh> m = mesh;
+        try {
+            IUnboundMesh s = m == null ? null : m.get(5000);
+            if (s == null || s.getApiVersion() < 3) {
+                return 0;
+            }
+            JSONObject j = new JSONObject(s.getEgressJson());
+            return j.optBoolean("available") ? Math.max(0, j.optInt("links", 0)) : 0;
+        } catch (android.os.RemoteException | RuntimeException | JSONException e) {
+            return 0;
+        }
+    }
+
+    /** Laboratorio: los enlaces que cuenta el túnel (-1 si no lo sabe). */
+    int meshLinks() {
+        return meshLinks;
     }
 
     /**

@@ -62,6 +62,9 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 
 /**
  * Servicio de malla local (§6). Una instancia por usuario o perfil: identidad,
@@ -102,8 +105,10 @@ public final class MeshService extends Service {
     private volatile NativeEgress egress;
     /** Enlaces vivos, para las tramas de la salida. Solo en el hilo de la malla. */
     private final Map<String, Link> links = new HashMap<>();
-    /** El túnel, para hacer de pasarela. */
+    /** El túnel, para hacer de pasarela y avisarle de los enlaces. */
     private ServiceLink<IUnboundTunnel> tunnel;
+    /** Avisos al túnel, en orden y fuera del hilo de la malla. */
+    private final ExecutorService tunnelCalls = Executors.newSingleThreadExecutor();
 
     /**
      * Arranca el servicio. En primer plano solo si el sistema lo admitirá
@@ -265,6 +270,7 @@ public final class MeshService extends Service {
             if (e != null) {
                 e.close();
             }
+            tunnelCalls.shutdownNow();
             if (tunnel != null) {
                 tunnel.close();
             }
@@ -345,8 +351,8 @@ public final class MeshService extends Service {
             if (!nodeClosed) {
                 links.put(link.id(), link);
                 NativeEgress e = egress;
-                if (e != null) {
-                    e.linkUp(link.id(), link.maxFrameSize());
+                if (e != null && e.linkUp(link.id(), link.maxFrameSize())) {
+                    tellTunnel();
                 }
                 node.onLinkUp(link);
             }
@@ -359,6 +365,7 @@ public final class MeshService extends Service {
                 NativeEgress e = egress;
                 if (e != null) {
                     e.linkDown(linkId);
+                    tellTunnel();
                 }
                 node.onLinkDown(linkId);
             }
@@ -376,6 +383,31 @@ public final class MeshService extends Service {
             }
         }
     };
+
+    /**
+     * Los enlaces de la salida cambiaron: el túnel los vuelve a contar si sale
+     * por la malla (sin ninguno, deja de contarla como red).
+     */
+    private void tellTunnel() {
+        ServiceLink<IUnboundTunnel> link = tunnel;
+        if (link == null) {
+            return;
+        }
+        try {
+            tunnelCalls.execute(() -> {
+                try {
+                    IUnboundTunnel t = link.get(5000);
+                    if (t != null && t.getApiVersion() >= 4) {
+                        t.meshEgressChanged();
+                    }
+                } catch (RemoteException | RuntimeException ignored) {
+                    // sin túnel: los cuenta al arrancar
+                }
+            });
+        } catch (RejectedExecutionException ignored) {
+            // el servicio se detiene
+        }
+    }
 
     /** Lo que pide la salida por la malla, desde sus hilos. */
     private final NativeEgress.Host egressHost = new NativeEgress.Host() {
