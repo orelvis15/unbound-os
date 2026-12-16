@@ -113,6 +113,11 @@ bash tests/lab/trial-generations.sh UnboundLab35_0 5560 20
 # WRITE_SECURE_SETTINGS; tiene que verse tráfico al 853) y arreglo (con él, como en la ROM). En cada
 # una se borran los ajustes y se arranca dos veces; desde el segundo arranque, cero paquetes al 853.
 bash tests/lab/trial-privdns.sh UnboundLab35_0 5560
+
+# Puentes de Tor que no contestan (192.0.2.0/24): Tor nunca sale a otro sitio, ni con el teléfono
+# reiniciado y sin desbloquear, ni con el paquete vencido, ni con puentes propios. Pone y quita el
+# PIN 1234. También comprueba que el modo VPN conecta solo tras el primer desbloqueo.
+bash tests/lab/trial-bridges.sh UnboundLab35_0 5560
 ```
 
 Docker Desktop no monta rutas de `/Volumes`: para el servidor WireGuard de laboratorio,
@@ -229,7 +234,7 @@ inhabilitan con `pm disable-user`.
 avdmanager create avd -n UnboundUi35 -k "system-images;android-35;google_apis;arm64-v8a" -d pixel_7
 emulator -avd UnboundUi35 -port 5570 -no-snapshot -no-boot-anim -no-window &
 bash tests/ui/install.sh emulator-5570      # requisitos de compilación en el script
-python3 tests/ui/e2e_status.py              # también e2e_mode, e2e_import, e2e_setup y e2e_mesh
+python3 tests/ui/e2e_status.py              # también e2e_mode, e2e_import, e2e_setup, e2e_bridges y e2e_mesh
 ```
 
 Las apps Java de Ajustes y las pantallas Java de la malla se retiraron el

@@ -64,6 +64,14 @@ asistente obtiene el consentimiento.
     túnel, estable entre arranques para que Arti reconozca sus puentes) y solo conecta con los
     puentes configurados; cada socket pasa por `protect()` y no se resuelven nombres. snowflake,
     webtunnel y meek todavía no (necesitan DNS protegido): su línea da `BLOCKED pt-unsupported`.
+  - **Puentes de la persona** (`net/policy/src/bridges.rs`, oráculo `core/BridgeRules.java`): se
+    pegan en Ajustes y mandan sobre los del paquete firmado. Quien usó puentes una vez solo vuelve
+    a Tor directo si lo pide: si no se pueden leer (teléfono sin desbloquear), vencieron con su
+    paquete o ya no están, Tor queda bloqueado con `bridges-locked`, `bridges-expired` o
+    `bridges-lost`, porque conectar sin ellos le diría a la red que se usa Tor. Las direcciones se
+    guardan cifradas (`SecretStore`), nunca se registran, y con puentes el estado y la caché de
+    Tor, que las nombran, van al almacenamiento cifrado con el PIN. Fuera de él solo queda si se
+    usan puentes o no (`PolicyStore`).
   - **VPN**: GotaTun (WireGuard de Mullvad). Un par; `endpoint` IP literal (nunca se resuelve un
     nombre fuera del túnel). NAT sin estado entre la TUN interna y las direcciones WireGuard.
     Verificación con una consulta DNS real por el túnel antes de `READY_VPN`.
@@ -108,7 +116,7 @@ asistente obtiene el consentimiento.
 
 | Contrato | Dónde | Versionado |
 |---|---|---|
-| `IUnboundTunnel`, `TunnelStatus` | `apps/common/src/main/aidl` | `getApiVersion()`, `VERSION = 1` |
+| `IUnboundTunnel`, `TunnelStatus` | `apps/common/src/main/aidl` | `getApiVersion()`, `VERSION = 2` (la 2 añade los puentes de Tor) |
 | `IUnboundMesh` | `apps/common/src/main/aidl` | `getApiVersion()`, `VERSION = 1` |
 | JNI `NativeEngine` ↔ `libunboundnet` | `apps/tunnel/.../engine/NativeEngine.java`, `net/engine/README.md` | símbolos `Java_com_neomambi_unbound_tunnel_engine_NativeEngine_*` |
 | Paquete de configuración | `ConfigBundle.java`, `tests/lab/bundle/make_bundle.py` | `format = "unbound-bundle/1"` |

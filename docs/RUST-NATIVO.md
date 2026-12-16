@@ -38,6 +38,7 @@ referencia, en pruebas automáticas y en el emulador:
 | Ruta | Crate o módulo | Sustituye a |
 |---|---|---|
 | `net/policy`, `net/engine` | Control del túnel en Rust (JNI) | `apps/tunnel/.../core/*.java` |
+| `net/policy/src/bridges.rs`, `net/engine/src/jni_service.rs` | Puentes de Tor de la persona | Qué líneas se aceptan y cómo sale Tor según lo que se pueda leer; sin original en Android, el oráculo es `core/BridgeRules.java` |
 | `net/policy/src/service.rs`, `net/engine/src/jni_service.rs` | Reglas de los servicios Android del túnel | Las decisiones de `ControlService`, `GuardService`, `Lockdown`, `DeviceProfile`, `BootReceiver`, `PrivateDnsDefault`, `TransportStore` y las direcciones de `TunnelService` (Java queda como oráculo en `core/ServiceRules.java`) |
 | `rust/mesh` | `unbound-mesh` (GPL-3.0-or-later) | `apps/meshcore` |
 | `rust/mesh/src/history.rs`, `rust/mesh/src/service.rs` | Historial de conversaciones y reglas del servicio Android de la malla | `MessageLog` y las decisiones de `MeshService` (quién llama, argumentos de `sendLocal`, batería); Java queda como oráculo |
@@ -46,7 +47,7 @@ referencia, en pruebas automáticas y en el emulador:
 | `rust/ui/android` | `unbound-ui-android` (JNI) | — |
 | `apps/uihost` | Adaptador Java fijo: actividad, dibujante con vistas, texto, teclado, accesibilidad | — |
 | `rust/apps/counter` | UI-1 | — |
-| `rust/apps/settings` | APP-1 (estado), APP-6 (modo e importación) y APP-8 (asistente de primera ejecución y malla local): toda la app de Ajustes, empaquetada por `apps/ui-settings` como UnboundSettings | `MainActivity`, `SetupActivity` y `MeshSection` de `apps/settings` (retirada el 2026-12-15) |
+| `rust/apps/settings` | APP-1 (estado), APP-6 (modo e importación), APP-8 (asistente de primera ejecución y malla local) y los puentes de Tor: toda la app de Ajustes, empaquetada por `apps/ui-settings` como UnboundSettings | `MainActivity`, `SetupActivity` y `MeshSection` de `apps/settings` (retirada el 2026-12-15) |
 | `rust/apps/launcher` | APP-5 (lanzador opcional): orden y búsqueda portados de Launcher3 (`src/l3`, ver `NOTICE`) | — (el lanzador del sistema sigue siendo Launcher3) |
 | `apps/ui-launcher` | Fuentes y órdenes del lanzador: `LauncherApps` por perfil, iconos y abrir apps (sin lógica) | — |
 | `rust/apps/mesh` | APP-7: pantallas de la malla (contactos, tarjeta y QR, conversación) | `MeshActivity` y `ConversationActivity` de `apps/mesh` (retiradas el 2026-12-15) |
@@ -595,6 +596,29 @@ Sin diferencias claras: las medianas cambian menos que la dispersión de cada
 serie. El tiempo incluye consultar el estado por `adb`. La prueba no mide
 alcance, interferencias ni las pilas Bluetooth de los fabricantes: eso sigue
 pidiendo teléfonos.
+
+### Puentes de Tor en Ajustes (2026-12-15)
+
+Hasta ahora los puentes solo llegaban en un paquete firmado, así que quien
+estaba en una red censurada no podía configurarlos por su cuenta. La pantalla
+«Puentes de Tor» (`rust/apps/settings/src/bridges.rs`) acepta las líneas tal
+como las reparte el Proyecto Tor, también desde el asistente.
+
+Aquí no hay original de Android que portar. La regla se escribió dos veces,
+en Rust (`net/policy/src/bridges.rs`) y en Java (`core/BridgeRules.java`), y
+la pantalla, en Rust y en Compose (`tests/reference/status-compose`).
+
+| Prueba | Resultado |
+|---|---|
+| `BridgeRulesTest` (cada caso en las dos implementaciones) y `BridgeRulesDifferentialTest` (200.000 textos y todas las entradas del plan) | Sin diferencias. Diez cambios a propósito en las reglas, uno por uno: los diez hacen fallar pruebas |
+| Del campo de texto a Arti (`lines_accepted_from_the_person_reach_arti`) | Todo lo que la regla acepta lo entienden el motor y Arti |
+| `tests/ui/e2e_bridges.py`, B frente a A, con el túnel real | **67/67**, con la lógica del túnel en Rust y toda en Java |
+| Los puentes obfs4 públicos de Tor, pegados en la pantalla | READY_TOR en 15 s; todas las conexiones del túnel, a esos puentes |
+| `tests/lab/trial-bridges.sh`, con captura | **PASS**, 0 paquetes fuera de los puentes; la versión anterior, FAIL |
+
+El ensayo con captura encontró dos fallos anteriores a la pantalla, que
+también afectaban a los puentes del paquete firmado. Están en
+`docs/ESTADO.md`.
 
 ### Mediciones (emulador API 35 arm64, Mac cargado)
 
