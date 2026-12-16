@@ -97,7 +97,7 @@ Para repartirlas a teléfonos antiguos conviene un APK por ABI:
 
 ```bash
 cd apps && ./gradlew :tunnel:assembleRelease -Punbound.abiSplits=true
-# tunnel-arm64-v8a-*.apk ≈ 15 MB, tunnel-armeabi-v7a-*.apk ≈ 11 MB, con obfs4 (el universal pesa ≈ 41 MB)
+# tunnel-arm64-v8a-*.apk ≈ 19 MB, tunnel-armeabi-v7a-*.apk ≈ 16 MB, con obfs4 y webtunnel (el universal pesa ≈ 54 MB)
 ```
 
 Instalación: UnboundTunnel, UnboundSettings y, si se quiere la malla, UnboundMesh. El bloqueo se
@@ -112,8 +112,11 @@ Lo que se pierde frente a la ROM:
   puede desactivarlo.
 - Android de fábrica deja salir fuera del túnel sus propias comprobaciones de red
   (`connectivitycheck.gstatic.com`, `www.google.com`) y la hora por NTP, incluso con el bloqueo. Se
-  ve en todas las capturas (ESTADO.md §2). Las apps del fabricante con privilegios de sistema
-  quedan fuera del control de Unbound.
+  ve en todas las capturas (ESTADO.md §2). Las apps con privilegios de sistema quedan fuera
+  del control de Unbound: Google Play Services, entre otras, puede elegir la red física pese al
+  bloqueo (comprobado, ESTADO.md §2). Para quien se juegue algo con que se conozca su IP, un
+  teléfono de fábrica con servicios de Google no basta: hace falta la ROM, que aún no
+  está compilada.
 - Malla: algunos teléfonos antiguos no pueden anunciarse por BLE (sin modo periférico). Entonces
   funcionan solo como central: se conectan a otros, pero dos teléfonos así no se ven entre sí.
 

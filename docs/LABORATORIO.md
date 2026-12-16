@@ -118,7 +118,19 @@ bash tests/lab/trial-privdns.sh UnboundLab35_0 5560
 # reiniciado y sin desbloquear, ni con el paquete vencido, ni con puentes propios. Pone y quita el
 # PIN 1234. También comprueba que el modo VPN conecta solo tras el primer desbloqueo.
 bash tests/lab/trial-bridges.sh UnboundLab35_0 5560
+
+# Puente webtunnel propio en Docker (webtunnel-bridge/, sin publicar): READY_TOR por él, y por DNS
+# solo sale el nombre de su sitio; nada antes de desbloquear, nada con addr= y, si el nombre no
+# existe, Tor no prueba otra cosa.
+bash tests/lab/trial-webtunnel.sh UnboundLab35_0 5560
+
+# Qué apps instaladas pueden elegir la red física pese al bloqueo (Android se lo permite a las que
+# tienen permisos de red del sistema). Falla si puede una app normal.
+bash tests/lab/trial-privileged.sh UnboundLab35_0 5560
 ```
+
+En los ensayos por fases, el reloj de la captura va hasta un segundo por detrás del anfitrión: cada
+fase espera 2 s tras marcar su inicio, y lo que sale entre fases se analiza también.
 
 Docker Desktop no monta rutas de `/Volumes`: para el servidor WireGuard de laboratorio,
 `UNBOUND_WG_CONFIG=$HOME/.unbound-lab/wg` antes de `docker compose up` y de

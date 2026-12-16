@@ -298,34 +298,32 @@ En el anfitrión (macOS, Apple Silicon):
 - Fuzzing del clasificador: unos 10,5 millones de entradas en 60 s, sin
   fallos.
 - Compilación cruzada (NDK 30, API 29) para `aarch64-linux-android`,
-  `armv7-linux-androideabi` y `x86_64-linux-android`: 27 símbolos JNI
-  exportados (8 de `NativeEngine` y 19 de `NativeCore`, ninguno de
+  `armv7-linux-androideabi` y `x86_64-linux-android`: 44 símbolos JNI
+  exportados (8 de `NativeEngine` y 36 de `NativeCore`, ninguno de
   diagnóstico), segmentos LOAD alineados a 16 KB, solo depende de `libc`,
   `libm` y `libdl`. Tamaño sin símbolos con la lógica de control incluida:
-  arm64-v8a 10 732 784 octetos (10,2 MiB), armeabi-v7a 7 150 088 (6,8 MiB),
-  x86_64 11 677 624 (11,1 MiB).
+  arm64-v8a 10 796 656 octetos (10,3 MiB), armeabi-v7a 7 192 072 (6,9 MiB),
+  x86_64 11 749 304 (11,2 MiB).
 
 ## Qué no está verificado
 
-- **Nada se ha ejecutado en Android**: ni `VpnService.protect` real, ni ART
-  (el JNI del motor solo se ha compilado; el de `NativeCore` se ha probado
-  en la JVM del anfitrión), ni SELinux, ni la atribución real de UID
-  (`ConnectivityManager.getConnectionOwnerUid`).
-- La lógica de control en Rust no corre aún en el teléfono
-  (`Core.USE_NATIVE = false`) ni se ha comparado con el `org.json` de
-  Android.
-- `Android.bp` no se ha probado con Soong.
-- WireGuard contra un servidor real (solo contra gotatun en proceso).
-- Puentes Tor directos en una red real.
+Lo probado en emuladores, con captura de red, está en `docs/ESTADO.md`. Falta:
+
+- Teléfonos reales, y con ellos el motor `armeabi-v7a`, que solo se ha
+  compilado.
+- SELinux y `Android.bp` con Soong: hace falta compilar la ROM.
+- Puentes en una red que censure de verdad.
 - Rendimiento, consumo de batería y memoria con tráfico real.
 
 ## Limitaciones conocidas y desviaciones
 
-- **Transportes conectables**: obfs4 sí, en proceso (`net/pt`, lyrebird en
-  Go, ver `engine/README.md`). snowflake, webtunnel y meek no: necesitan
-  resolver nombres (broker, frentes de dominio, URL) fuera del túnel con un
-  resolvedor protegido que aún no existe, y su línea de puente da
+- **Transportes conectables**: obfs4 y webtunnel, en proceso (`net/pt`,
+  lyrebird en Go, ver `engine/README.md`). snowflake y meek no: dependen de
+  intermediarios y frentes de dominio de terceros, y su línea de puente da
   `BLOCKED pt-unsupported`. Nunca se conecta a Tor directo en su lugar.
+- **Único nombre que se resuelve fuera del túnel**: el del sitio de un puente
+  webtunnel, si su línea no trae `addr=`. La red lo ve igualmente en el TLS de
+  la conexión al puente.
 - **WireGuard**: exactamente un par; el `endpoint` debe ser una IP literal
   (resolver un nombre fuera del túnel sería una fuga). NAT sin estado entre
   las direcciones de la TUN y las de WireGuard. ICMP se descarta en ambos

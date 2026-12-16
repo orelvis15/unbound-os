@@ -12,14 +12,12 @@ import java.util.function.DoubleSupplier;
  * Punto único de elección entre la lógica de control en Java (el oráculo) y
  * la misma lógica en Rust por JNI (docs/RUST-NATIVO.md).
  *
- * <p>{@link #USE_NATIVE} está en {@code false} hasta que la prueba de extremo
- * a extremo en el emulador confirme la versión Rust. Si se activa y la
- * biblioteca no carga, se usa Java: el motor (la misma biblioteca) tampoco
- * arrancaría y el túnel seguiría bloqueado.
+ * <p>Por omisión se usa la de Rust. Si la biblioteca no carga se usa Java: el
+ * motor (la misma biblioteca) tampoco arrancaría y el túnel seguiría bloqueado.
  */
 public final class Core {
 
-    /** Interruptor: false = Java, true = Rust (libunboundnet); {@code -Punbound.nativeCore=true}. */
+    /** Interruptor: false = Java, true = Rust (libunboundnet); {@code -Punbound.nativeCore=false}. */
     public static final boolean USE_NATIVE = com.neomambi.unbound.tunnel.BuildConfig.NATIVE_CORE;
 
     private Core() {}

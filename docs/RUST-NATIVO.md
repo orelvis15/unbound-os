@@ -620,6 +620,31 @@ El ensayo con captura encontró dos fallos anteriores a la pantalla, que
 también afectaban a los puentes del paquete firmado. Están en
 `docs/ESTADO.md`.
 
+### Puentes webtunnel (2026-12-15)
+
+obfs4 parece ruido sin forma, y hay redes que bloquean justo eso. webtunnel
+va dentro de HTTPS a un sitio web normal. El transporte es el cliente oficial
+(`net/pt`); lo propio es la regla que acepta la línea, en Rust y en Java, y
+el paso del nombre del sitio de Go a Rust y a Java para resolverlo.
+
+| Prueba | Resultado |
+|---|---|
+| `BridgeRulesTest` y `BridgeRulesDifferentialTest` (200.000 textos; 10.665 aceptados, 2.937 con webtunnel) | Sin diferencias entre Rust y Java |
+| `net/pt/shim`, contra el servidor oficial de webtunnel, con `-race` | Pasa |
+| Dieciocho cambios a propósito en la regla, en Go y en el relevo entre motores | Los dieciocho hacen fallar pruebas; cinco no lo hacían y se añadieron casos |
+| `tests/ui/e2e_bridges.py`, B frente a A, con el túnel real | **69/69**, con la lógica del túnel en Rust y toda en Java |
+| Un puente público del servicio de Tor, pegado en la pantalla | READY_TOR en 8 s, una sola conexión exterior |
+| `tests/lab/trial-webtunnel.sh`, con captura y un puente propio | **PASS**: una conexión por fase, al puente; el DNS solo ve el nombre de su sitio, ninguno con `addr=`, y nada sale antes de desbloquear |
+
+Las pruebas encontraron tres fallos:
+
+- uTLS 1.8.2 aborta una de cada siete conexiones con su huella aleatoria: ofrece
+  una curva sin enviar su clave. Solo ese error se reintenta.
+- Parar Tor esperaba a que vencieran las conexiones a medio abrir. Ya las
+  cancela.
+- Un motor que terminaba tarde podía parar los transportes del siguiente. Ahora
+  cada uno solo para los suyos. Este y el anterior ya estaban con obfs4.
+
 ### Mediciones (emulador API 35 arm64, Mac cargado)
 
 `tests/perf/measure.py`: arranques en frío intercalados, memoria con

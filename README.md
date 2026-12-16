@@ -48,7 +48,9 @@ este mismo repositorio, que el manifiesto [`unbound.xml`](unbound.xml) monta en 
 ## Probar en emuladores (Mac Apple Silicon o Linux)
 
 Las aplicaciones funcionan sobre un Android de fábrica (canal "aplicación complementaria" del §3),
-lo que permite probar la política de red hoy, sin compilar la ROM.
+lo que permite probar la política de red hoy, sin compilar la ROM. En ese canal, las apps del
+sistema con permisos de red, como Google Play Services, pueden salir fuera del túnel
+([ESTADO.md](docs/ESTADO.md) §2).
 
 ```bash
 export ANDROID_HOME="$HOME/Library/Android/sdk"     # Linux: $HOME/Android/Sdk

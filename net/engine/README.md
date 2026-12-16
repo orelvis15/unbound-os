@@ -113,9 +113,9 @@ BLOCK con `stale-generation` y no abre sockets.
 | `bootstrap NN%` → `tor-probe` → `verified` | Progreso Tor. |
 | `bootstrap-timeout`, `bootstrap-failed`, `verify-failed`, `verify-timeout`, `verify-config`, `tor-init`, `tor-config`, `tor-storage`, `tor-runtime` | Fallos Tor. |
 | `tor-clock` | La fecha del teléfono está mal y Tor no puede arrancar así. Dos señales: el reloj marca más de un día antes de la compilación del motor (`tor::clock`, suelo `FLOOR_SECS` o `SOURCE_DATE_EPOCH`: seguro, y es el único aviso posible con el reloj atrasado, porque los certificados de los relés solo caducan y el saludo sale bien), o Arti declara `BlockageKind::ClockSkewed` (reloj adelantado: los certificados de los relés aparecen caducados y su hora en NETINFO lo explica; Arti lo declara tras 60 s y 6 intentos, y el motor corta el arranque en ese momento). Con el reloj por debajo del suelo, el arranque tiene 60 s en vez de `bootstrap_s`. Sustituye a `bootstrap-timeout`/`bootstrap-failed`, porque es algo que la persona puede arreglar. |
-| `pt-unsupported` | Un puente usa un transporte que no se ejecuta en proceso (snowflake, webtunnel, meek…): no se conecta sin él. |
+| `pt-unsupported` | Un puente usa un transporte que no se ejecuta en proceso (snowflake, meek…): no se conecta sin él. |
 | `bridges-locked`, `bridges-expired`, `bridges-lost` | No los emite el motor, sino el controlador (`unbound_policy::bridges`): la persona usaba puentes y ahora no se pueden leer, vencieron con su paquete o no están. No se arranca Tor sin ellos. |
-| `pt-unavailable` | Hay un puente obfs4 pero `libunboundpt.so` no está en la APK (compilada sin Go). |
+| `pt-unavailable` | Hay un puente obfs4 o webtunnel pero `libunboundpt.so` no está en la APK (compilada sin Go). |
 | `pt-start`, `pt-config`, `pt-random` | La biblioteca de transportes no arrancó (configuración rechazada, sin SOCKS en loopback o sin aleatoriedad). |
 | `network-changed` | `networkChanged()`; le sigue un intento nuevo. |
 | `tun-error` | Error de lectura irrecuperable en el descriptor. |
@@ -168,14 +168,15 @@ contador se elige por la clase del paquete, no por el motivo.
 
 - `arti-client 0.49` con tokio, rustls (proveedor `ring`), static-sqlite,
   compression, onion-service-client, bridge-client y pt-client.
-- **Transportes conectables** (`src/tor/pt.rs` + `net/pt`, Go): obfs4 con
-  lyrebird 0.8.1 dentro del proceso, en `libunboundpt.so`, que se carga con
+- **Transportes conectables** (`src/tor/pt.rs` + `net/pt`, Go): obfs4 y
+  webtunnel con lyrebird (versión fijada en `net/pt/go.mod`) dentro del
+  proceso, en `libunboundpt.so`, que se carga con
   `dlopen` solo si hay puentes con transporte. Arti lo usa como transporte
   *no gestionado* (`proxy_addr`): un SOCKS5 en 127.0.0.1 que exige un
   secreto (32 octetos aleatorios) y solo conecta con las direcciones de los
   puentes configurados, así que otra app no puede usarlo para salir sin VPN.
-  Los argumentos reales (`cert`, `iat-mode`) no pasan por Arti: su línea se
-  reescribe a `obfs4 IP:puerto HUELLA unbound=<secreto>.<id>`, con `id`
+  Los argumentos reales (`cert`, `url`…) no pasan por Arti: su línea se
+  reescribe a `<transporte> IP:puerto HUELLA unbound=<secreto>.<id>`, con `id`
   derivado de transporte, dirección y huella (no de la posición) y puentes
   repetidos eliminados.
 - **La línea que ve Arti no cambia entre arranques.** Arti guarda los
@@ -190,9 +191,19 @@ contador se elige por la clase del paquete, no por el motivo.
   durante 300 s (pausa de 2 s) antes de pasar a `BLOCKED`; sin puentes, un
   fallo bloquea como antes. Con puentes nuevos Arti tarda en tener
   descriptores utilizables y rehacer el cliente lo devolvía al principio.
-  Cada socket de Go pasa por `protect(fd)` antes de `connect` y nunca se
-  resuelven nombres (solo puentes por IP). snowflake, webtunnel y meek dan
-  `pt-unsupported`: necesitan DNS fuera del túnel y quedan para otra fase.
+  Cada socket de Go pasa por `protect(fd)` antes de `connect` y solo puede ir
+  al destino de su puente. snowflake y meek dan `pt-unsupported`.
+- **webtunnel** va por HTTPS a un sitio web normal; la dirección de su línea
+  es de relleno. Si no trae `addr=IP:puerto` hay que resolver el nombre del
+  sitio, y Go no lo hace: lo pide a Java (`EngineCallbacks.resolve`), que
+  pregunta al DNS de la red física con `Network.getAllByName`. Solo se pregunta
+  por el nombre de un puente configurado. Se descartan respuestas inservibles
+  (bucle local, multidifusión, enlace local) y se prueban ocho como mucho. El
+  cliente oficial imita el saludo TLS de un navegador al azar; uTLS 1.8.2 a
+  veces ofrece una curva sin su clave y aborta, y solo ese error se reintenta.
+- **Parar no espera a la red**: cancela conexiones a medio abrir y consultas.
+  Los transportes son uno por proceso; un motor que termina tarde no para los
+  del siguiente ni le quita `protect`.
 - Runtime compuesto: todo socket TCP de Arti se crea con `socket2`, pasa
   por `protect(fd)` y luego se conecta; UDP denegado.
 - Pila TCP/IP de usuario (`ipstack`) para los flujos TCP; cada flujo se

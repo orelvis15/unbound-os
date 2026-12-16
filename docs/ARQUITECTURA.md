@@ -57,13 +57,17 @@ asistente obtiene el consentimiento.
 - `unbound-net` (`libunboundnet.so`): lee la TUN y termina TCP/UDP en una pila de usuario.
   - **Tor**: Arti en proceso; cada socket hacia la red pasa por `protect()`. DNS virtual con IP
     falsas (198.18.0.0/15) que se resuelven en el nodo de salida. Circuitos aislados por UID.
-    Verificación con `check.torproject.org:443` antes de `READY_TOR`. Puentes directos y obfs4.
-  - **Transportes conectables** (`libunboundpt.so`, Go, `net/pt`): obfs4 de lyrebird dentro del
+    Verificación con `check.torproject.org:443` antes de `READY_TOR`. Puentes directos, obfs4 y
+    webtunnel.
+  - **Transportes conectables** (`libunboundpt.so`, Go, `net/pt`): obfs4 y webtunnel de lyrebird dentro del
     proceso del túnel, cargado solo si hay puentes con transporte. Arti lo usa como transporte no
     gestionado: un SOCKS5 en loopback que exige un secreto (guardado en el estado privado del
     túnel, estable entre arranques para que Arti reconozca sus puentes) y solo conecta con los
-    puentes configurados; cada socket pasa por `protect()` y no se resuelven nombres. snowflake,
-    webtunnel y meek todavía no (necesitan DNS protegido): su línea da `BLOCKED pt-unsupported`.
+    puentes configurados; cada socket pasa por `protect()`. snowflake y meek no: su línea da
+    `BLOCKED pt-unsupported`.
+  - **Excepción al DNS**: el único nombre que el túnel pregunta al DNS de la red es el del sitio de
+    un puente webtunnel sin `addr=` (`EngineCallbacks.resolve`). No revela más que el SNI de la
+    conexión que sigue, y ocurre solo con el puente que la persona o su paquete eligió.
   - **Puentes de la persona** (`net/policy/src/bridges.rs`, oráculo `core/BridgeRules.java`): se
     pegan en Ajustes y mandan sobre los del paquete firmado. Quien usó puentes una vez solo vuelve
     a Tor directo si lo pide: si no se pueden leer (teléfono sin desbloquear), vencieron con su
