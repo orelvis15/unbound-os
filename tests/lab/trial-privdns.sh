@@ -49,16 +49,11 @@ trial="$here/out/trials/privdns-$(date -u +%Y%m%dT%H%M%SZ)"
 mkdir -p "$trial"
 
 a() { adb -s "$serial" "$@"; }
+# shellcheck source=tests/lab/reboot.sh
+source "$here/reboot.sh"
 now() { python3 -I -c 'import time; print(f"{time.time():.3f}")'; }
 dir="$here/out/sessions/$serial"
 timeline() { echo "$(now) $*" | tee -a "$dir/linea.log"; }
-wait_boot() {
-  a wait-for-device
-  for _ in {1..150}; do
-    [[ "$(a shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]] && break
-    sleep 2
-  done
-}
 setting() { a shell settings get global "$1" | tr -d '\r'; }
 pid_of() { a shell pidof "$1" 2>/dev/null | tr -d '\r' || true; }
 ready_by() { a logcat -d -s UnboundTunnel | awk -v p="$1" '$3 == p && /estado READY_TOR/' | tail -1; }
@@ -85,22 +80,11 @@ root_ok() {
 abort() {  # $1 = motivo; cierra la sesión y para el ensayo
   timeline "ABORTADO: $1"
   bash "$here/session.sh" stop "$serial" >/dev/null 2>&1 || true
-  exit 1
+  exit 2  # no concluyente; 1 es un ensayo fallido
 }
 
 reboot_and_wait() {
-  # adb reboot vuelve antes de que el sistema se apague: se espera a otro
-  # arranque del núcleo y no basta con sys.boot_completed.
-  local before after
-  before="$(a shell cat /proc/sys/kernel/random/boot_id | tr -d '\r')"
-  a reboot
-  for _ in {1..180}; do
-    after="$(a shell cat /proc/sys/kernel/random/boot_id 2>/dev/null | tr -d '\r' || true)"
-    [[ -n "$after" && "$after" != "$before" ]] && break
-    sleep 1
-  done
-  [[ -n "$after" && "$after" != "$before" ]] || abort "el emulador no reinició"
-  wait_boot
+  reboot_device || abort "el emulador no reinició bien"
   root_ok || abort "adb sin root tras reiniciar"
   for _ in {1..30}; do a shell ip addr show tun0 >/dev/null 2>&1 && break; sleep 2; done
 }

@@ -42,16 +42,11 @@ I=com.neomambi.unbound.ref.intruder
 SECONDS_OF_TRAFFIC=300
 
 a() { adb -s "$serial" "$@"; }
+# shellcheck source=tests/lab/reboot.sh
+source "$here/reboot.sh"
 now() { python3 -I -c 'import time; print(f"{time.time():.3f}")'; }
 dir="$here/out/sessions/$serial"
 timeline() { echo "$(now) $*" | tee -a "$dir/linea.log"; }
-wait_boot() {
-  a wait-for-device
-  for _ in {1..150}; do
-    [[ "$(a shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]] && break
-    sleep 2
-  done
-}
 pid_of() { a shell pidof "$1" 2>/dev/null | tr -d '\r' || true; }
 lockdown() { echo "$(a shell settings get secure always_on_vpn_app | tr -d '\r')/$(a shell settings get secure always_on_vpn_lockdown | tr -d '\r')"; }
 # Línea «estado READY_TOR» escrita por el proceso $1.
@@ -81,8 +76,7 @@ bash "$here/session.sh" start "$avd" "$port"
 for apk in "$tunnel_apk" "$probe_apk" "$mesh_apk" "$here/out/r05/intruder-plain.apk"; do
   a install -r -g "$apk" >/dev/null
 done
-a reboot
-wait_boot
+reboot_session
 a root >/dev/null 2>&1 || true
 a wait-for-device
 for _ in {1..30}; do a shell ip addr show tun0 >/dev/null 2>&1 && break; sleep 2; done

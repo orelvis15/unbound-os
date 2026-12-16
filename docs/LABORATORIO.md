@@ -166,8 +166,13 @@ horaria (en UTC-6, 21.600 s por delante). `leakcheck.py` deduce el desfase de la
 (último paquete frente a la fecha del fichero, redondeado a 15 minutos) y lo anota en la evidencia
 (`capture_clock_offset`); para analizar una copia que no conserve la fecha del fichero,
 `--clock-offset`. `adb reboot` vuelve antes de que el sistema se apague, así que esperar a
-`sys.boot_completed` puede ver todavía el arranque anterior: `trial-privdns.sh` espera a que cambie
-`/proc/sys/kernel/random/boot_id`.
+`sys.boot_completed` puede ver todavía el arranque anterior: los ensayos que reinician usan
+`reboot_device` (`reboot.sh`), que espera a que cambie `/proc/sys/kernel/random/boot_id`.
+
+NET-05, NET-06, NET-08, DNS privado y puentes tienen veredicto propio (`result` en su JSON) y su
+código de salida también lo cuenta: pueden fallar con cero fugas. `trial-protected`, `-kill`,
+`-netflap`, `-dns` y `-clock` solo salen mal si hay fugas; si Tor volvió, si la sonda recuperó la
+conexión o qué causa se mostró hay que leerlo en su resumen.
 
 Cambiar de modo y cargar configuración sin interfaz (solo variante debug):
 

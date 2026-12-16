@@ -39,6 +39,8 @@ CERT="cert=$(python3 -I -c 'import base64; print(base64.b64encode(bytes(range(52
 bridges=(--bridge "obfs4 192.0.2.11:443 $FP $CERT iat-mode=0" --bridge "192.0.2.12:9001 $FP")
 
 a() { adb -s "$serial" "$@"; }
+# shellcheck source=tests/lab/reboot.sh
+source "$here/reboot.sh"
 now() { python3 -I -c 'import time; print(f"{time.time():.3f}")'; }
 timeline() { echo "$(now) $*" | tee -a "$dir/linea.log"; }
 # El reloj de la captura va hasta un segundo por detrás del anfitrión: sin la
@@ -67,23 +69,11 @@ abort() {
   timeline "ABORTADO: $1"
   a shell locksettings clear --old $PIN >/dev/null 2>&1 || true
   bash "$here/session.sh" stop "$serial" >/dev/null 2>&1 || true
-  exit 1
+  exit 2  # no concluyente; 1 es un ensayo fallido
 }
 
 reboot_locked() {  # reinicia y comprueba que el usuario sigue sin desbloquear
-  local before after
-  before="$(a shell cat /proc/sys/kernel/random/boot_id | tr -d '\r')"
-  a reboot
-  for _ in {1..180}; do
-    after="$(a shell cat /proc/sys/kernel/random/boot_id 2>/dev/null | tr -d '\r' || true)"
-    [[ -n "$after" && "$after" != "$before" ]] && break
-    sleep 1
-  done
-  [[ -n "$after" && "$after" != "$before" ]] || abort "el emulador no reinició"
-  for _ in {1..150}; do
-    [[ "$(a shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]] && break
-    sleep 2
-  done
+  reboot_device || abort "el emulador no reinició bien"
   [[ "$(user_state)" == RUNNING_LOCKED ]] || abort "el usuario no está bloqueado: $(user_state)"
   mark_boot "$1"
 }

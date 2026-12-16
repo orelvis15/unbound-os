@@ -32,16 +32,11 @@ tunnel_apk="${TUNNEL_APK:-$root/apps/tunnel/build/outputs/apk/debug/tunnel-debug
 T=com.neomambi.unbound.tunnel
 READY_TOR=3
 a() { adb -s "$serial" "$@"; }
+# shellcheck source=tests/lab/reboot.sh
+source "$here/reboot.sh"
 dir="$here/out/sessions/$serial"
 now() { python3 -I -c 'import time; print(f"{time.time():.3f}")'; }
 timeline() { echo "$(now) $*" | tee -a "$dir/linea.log"; }
-wait_boot() {
-  a wait-for-device
-  for _ in {1..150}; do
-    [[ "$(a shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]] && break
-    sleep 2
-  done
-}
 # El registro del túnel se va acumulando en tunel.log: run-probe.sh vacía logcat.
 save_log() { a logcat -d -s UnboundTunnel | grep -v "^-" >> "$dir/tunel.log" || true; a logcat -c || true; }
 states() { { cat "$dir/tunel.log"; a logcat -d -s UnboundTunnel; } | grep -E "UnboundTunnel: (estado|aviso descartado)" || true; }
@@ -69,8 +64,7 @@ bash "$here/session.sh" start "$avd" "$port"
 : > "$dir/linea.log"; : > "$dir/tunel.log"
 a install -r -g "$tunnel_apk" >/dev/null
 a install -r -g "$root/apps/probe/build/outputs/apk/debug/probe-debug.apk" >/dev/null
-a reboot
-wait_boot
+reboot_session
 a root >/dev/null 2>&1 || true
 a wait-for-device
 a logcat -G 16M >/dev/null 2>&1 || true
@@ -135,30 +129,31 @@ import glob, json, re, sys
 d, g1, g2, g3, g4 = sys.argv[1], *map(int, sys.argv[2:])
 lines = [l.split("UnboundTunnel: ", 1)[1].strip() for l in open(f"{d}/tunel.log", errors="replace")
          if "UnboundTunnel: " in l]
-seq = []
+seq, problems = [], []
 for l in lines:
-    m = re.match(r"estado (\w+) gen=(-?\d+)", l)
+    m = re.match(r"estado (\w+) gen=(-?\d+) causa=(.*)", l)
     if m:
         seq.append(("estado", m[1], int(m[2])))
+        # Los avisos inyectados no traen causa; el del motor, «verified». Tor
+        # puede conectar de verdad entre un aviso y el siguiente.
+        if m[1] == "READY_TOR" and m[3].strip() != "verified":
+            problems.append(f"READY_TOR que no es del motor: {l}")
         continue
     m = re.match(r"aviso descartado (\w+) gen=(-?\d+) vigente=(-?\d+)", l)
     if m:
         seq.append(("descartado", m[1], int(m[2]), int(m[3])))
 # Ningún READY con una generación inferior a otra ya vista: una vez que hay
 # generación nueva, la vieja no puede volver a activar nada.
-problems, top = [], -1
+top = -1
 for e in seq:
     if e[0] == "estado":
         if e[1].startswith("READY") and e[2] < top:
             problems.append(f"READY de generación superada: {e}")
         top = max(top, e[2])
-# Tras cada aviso inyectado, el estado siguiente no es READY de otra generación
-# y, en bloqueo, la línea de tiempo sigue en BLOCKED.
+# Tras un aviso inyectado en bloqueo, la línea de tiempo sigue en BLOCKED.
 for t in open(f"{d}/linea.log").read().splitlines():
     if "tras" in t and "READY_TOR tardío" in t and "estado BLOCKED" not in t:
         problems.append(f"no siguió en bloqueo: {t}")
-    if "READY_TOR ajenos" in t and "READY" in t.split("ajenos:", 1)[1]:
-        problems.append(f"READY tras avisos ajenos: {t}")
 # Cada READY_TOR viene después de un VERIFYING de su misma generación.
 verifying = set()
 for e in seq:
@@ -195,3 +190,5 @@ print(json.dumps({k: summary[k] for k in ("result", "problems", "generations", "
 print("descartados:", len(dropped), dropped[:12])
 PY
 bash "$here/session.sh" stop "$serial"
+# El veredicto del ensayo también cuenta, no solo el de fugas.
+grep -q '"result": "PASS"' "$dir/net08.json"

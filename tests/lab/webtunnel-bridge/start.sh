@@ -22,11 +22,13 @@ if [[ "$(docker inspect -f '{{.State.Running}}' "$name" 2>/dev/null)" != true ]]
   docker run -d --name "$name" -p "127.0.0.1:$port:8443" -v "$name:/var/lib/tor" \
     -e SITE_HOST="$host" -e SITE_PATH="$path" "$name" >/dev/null
 fi
+# Solo desde este arranque: el registro guarda también los anteriores.
+booted() { [[ "$(docker logs --since "$(docker inspect -f '{{.State.StartedAt}}' "$name")" "$name" 2>&1)" == *"Bootstrapped 100%"* ]]; }
 for _ in {1..180}; do
-  docker logs "$name" 2>&1 | grep -q "Bootstrapped 100%" && break
+  booted && break
   sleep 1
 done
-docker logs "$name" 2>&1 | grep -q "Bootstrapped 100%" || { docker logs --tail 20 "$name" >&2; exit 1; }
+booted || { docker logs --tail 20 "$name" >&2; exit 1; }
 fp="$(docker exec "$name" cut -d' ' -f2 /var/lib/tor/fingerprint)"
 # cert=: SHA-256 de la cadena, aquí de un solo certificado.
 pin="$(docker exec "$name" sh -c 'openssl x509 -in /var/lib/tor/site.pem -outform DER | openssl dgst -sha256 -binary | openssl base64')"

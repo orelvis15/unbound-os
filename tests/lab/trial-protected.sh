@@ -20,13 +20,8 @@ serial="emulator-$port"
 : "${ANDROID_HOME:?Define ANDROID_HOME}"
 export PATH="$ANDROID_HOME/platform-tools:$PATH"
 a() { adb -s "$serial" "$@"; }
-wait_boot() {
-  a wait-for-device
-  for _ in {1..150}; do
-    [[ "$(a shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]] && break
-    sleep 2
-  done
-}
+# shellcheck source=tests/lab/reboot.sh
+source "$here/reboot.sh"
 wait_state() {  # $1 = estado esperado, $2 = segundos
   for _ in $(seq 1 "$2"); do
     a logcat -d -s UnboundTunnel | grep -q "estado $1" && return 0
@@ -37,8 +32,7 @@ wait_state() {  # $1 = estado esperado, $2 = segundos
 bash "$here/session.sh" start "$avd" "$port"
 if [[ -n "$apk" ]]; then
   a install -r -g "$apk" >/dev/null
-  a reboot
-  wait_boot
+  reboot_session
 fi
 if [[ "${UI:-}" == rust ]]; then
   root="$(cd "$here/../.." && pwd)"

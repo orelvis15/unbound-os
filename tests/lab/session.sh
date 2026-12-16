@@ -13,6 +13,8 @@ here="$(cd "$(dirname "$0")" && pwd)"
 : "${ANDROID_HOME:?Define ANDROID_HOME}"
 export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
 sessions="$here/out/sessions"
+# shellcheck source=tests/lab/reboot.sh
+source "$here/reboot.sh"
 cmd="${1:?start|stop}"
 case "$cmd" in
   start)
@@ -43,14 +45,9 @@ case "$cmd" in
       echo "El Wi-Fi sale por netsim: la captura no sería completa" >&2
       exit 1
     fi
-    # Formato de Android 10+: "ni{WIFI ..."; de Android 8–9: "ni{[type: WIFI[]".
-    # Según la versión, ni{ va justo tras "NetworkAgentInfo{" o tras network{} y handle{}.
     # sys.boot_completed llega antes que las redes: se espera hasta 60 s.
     for _ in {1..30}; do
-      { adb -s "$serial" shell dumpsys connectivity 2>/dev/null \
-          | grep -E "^ *NetworkAgentInfo\{" \
-          | grep -oE "ni\{(\[type: )?[A-Z]+" \
-          | grep -oE "[A-Z]+$" | sort -u | paste -sd, - > "$dir/networks"; } || true
+      active_networks | paste -sd, - | grep . > "$dir/networks" || true
       [[ -s "$dir/networks" ]] && break
       sleep 2
     done

@@ -42,16 +42,11 @@ tunnel_apk="${TUNNEL_APK:-$root/apps/tunnel/build/outputs/apk/debug/tunnel-debug
 T=com.neomambi.unbound.tunnel
 P=com.neomambi.unbound.probe
 a() { adb -s "$serial" "$@"; }
+# shellcheck source=tests/lab/reboot.sh
+source "$here/reboot.sh"
 dir="$here/out/sessions/$serial"
 now() { python3 -I -c 'import time; print(f"{time.time():.3f}")'; }
 timeline() { echo "$(now) $*" | tee -a "$dir/linea.log"; }
-wait_boot() {
-  a wait-for-device
-  for _ in {1..150}; do
-    [[ "$(a shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]] && break
-    sleep 2
-  done
-}
 [[ "$(docker inspect -f '{{.State.Status}}' "$container" 2>/dev/null)" == running ]] \
   || { echo "El contenedor $container no está en marcha" >&2; exit 2; }
 docker exec "$container" tc filter show dev wg0 egress 2>/dev/null | grep -q csum \
@@ -71,8 +66,7 @@ bash "$here/session.sh" start "$avd" "$port"
 : > "$dir/linea.log"
 a install -r -g "$tunnel_apk" >/dev/null
 a install -r -g "$root/apps/probe/build/outputs/apk/debug/probe-debug.apk" >/dev/null
-a reboot
-wait_boot
+reboot_session
 a root >/dev/null 2>&1 || true
 a wait-for-device
 a logcat -G 16M >/dev/null 2>&1 || true
@@ -196,3 +190,5 @@ print(json.dumps({k: summary[k] for k in ("result", "problems", "detect_seconds"
                                           "causes", "requested_modes", "probe_ok")}, ensure_ascii=False))
 PY
 bash "$here/session.sh" stop "$serial" --allow "$endpoint"
+# El veredicto del ensayo también cuenta, no solo el de fugas.
+grep -q '"result": "PASS"' "$dir/net05.json"

@@ -26,16 +26,11 @@ tunnel_apk="${TUNNEL_APK:-$root/apps/tunnel/build/outputs/apk/debug/tunnel-debug
 T=com.neomambi.unbound.tunnel
 P=com.neomambi.unbound.probe
 a() { adb -s "$serial" "$@"; }
+# shellcheck source=tests/lab/reboot.sh
+source "$here/reboot.sh"
 dir="$here/out/sessions/$serial"
 now() { python3 -I -c 'import time; print(f"{time.time():.3f}")'; }
 timeline() { echo "$(now) $*" | tee -a "$dir/linea.log"; }
-wait_boot() {
-  a wait-for-device
-  for _ in {1..150}; do
-    [[ "$(a shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]] && break
-    sleep 2
-  done
-}
 current_user() { a shell am get-current-user | tr -d '\r'; }
 leftover_users() { a shell pm list users | tr -d '\r' | sed -n 's/.*UserInfo{\([1-9][0-9]*\):Unbound-.*/\1/p'; }
 remove_user() {  # $1 id; deja constancia de si se quitó
@@ -48,8 +43,7 @@ bash "$here/session.sh" start "$avd" "$port"
 : > "$dir/linea.log"; : > "$dir/usuarios.tsv"
 a install -r -g "$tunnel_apk" >/dev/null
 a install -r -g "$root/apps/probe/build/outputs/apk/debug/probe-debug.apk" >/dev/null
-a reboot
-wait_boot
+reboot_session
 a root >/dev/null 2>&1 || true
 a wait-for-device
 for _ in {1..30}; do a shell ip addr show tun0 >/dev/null 2>&1 && break; sleep 2; done
@@ -121,3 +115,5 @@ print(json.dumps({k: summary[k] for k in ("result", "problems", "users", "restri
                  ensure_ascii=False))
 PY
 bash "$here/session.sh" stop "$serial"
+# El veredicto del ensayo también cuenta, no solo el de fugas.
+grep -q '"result": "PASS"' "$dir/net06.json"
