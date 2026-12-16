@@ -23,6 +23,7 @@ import java.nio.file.Files;
  * adb shell am start -n com.neomambi.unbound.tunnel/.LabControlActivity --es own_bridges "'obfs4 …'"
  * adb shell am start -n com.neomambi.unbound.tunnel/.LabControlActivity --el late_gen 3 --ei late_state 4
  * adb shell am start -n com.neomambi.unbound.tunnel/.LabControlActivity --ez plain_start true
+ * adb shell am start -n com.neomambi.unbound.tunnel/.LabControlActivity --ez mesh_egress true
  * adb logcat -s UnboundLab
  * </pre>
  * Modos: 0 bloqueo, 1 Tor, 2 VPN, 3 solo malla. {@code late_gen} entrega al
@@ -30,6 +31,8 @@ import java.nio.file.Files;
  * (NET-08: uno de una generación anterior debe descartarse).
  * {@code plain_start} arranca el servicio como lo rearranca Android tras una muerte
  * (tests/ui/e2e_tunnel_consent.py).
+ * {@code mesh_egress}: sin red propia y en modo Tor, salir por un contacto de la
+ * malla (docs/SALIDA-MALLA.md); lo mismo que hará Ajustes.
  */
 public final class LabControlActivity extends Activity {
 
@@ -90,6 +93,15 @@ public final class LabControlActivity extends Activity {
             startService(new Intent(this, TunnelService.class));
             Log.i(TAG, "plain_start");
         }
+        if (getIntent().hasExtra("mesh_egress")) {
+            boolean on = getIntent().getBooleanExtra("mesh_egress", false);
+            new PolicyStore(this).setMeshEgress(on);
+            TunnelService s = TunnelService.instance();
+            if (s != null) {
+                s.setMeshEgress(on);
+            }
+            Log.i(TAG, "mesh_egress " + on);
+        }
         if (getIntent().hasExtra("late_gen")) {
             TunnelService s = TunnelService.instance();
             long gen = getIntent().getLongExtra("late_gen", -1);
@@ -104,6 +116,7 @@ public final class LabControlActivity extends Activity {
             TunnelStatus st = s.status();
             Log.i(TAG, "status " + st.state + " " + st.cause + " gen=" + st.generation
                     + " modo=" + st.requestedMode
+                    + " salida_malla=" + new PolicyStore(this).meshEgress()
                     + " aislamiento_por_app=" + st.perAppIsolation
                     + " bytes_in=" + st.bytesIn + " bytes_out=" + st.bytesOut);
         }

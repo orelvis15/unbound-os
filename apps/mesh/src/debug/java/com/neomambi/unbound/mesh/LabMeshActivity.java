@@ -24,6 +24,8 @@ import org.json.JSONObject;
  * adb shell am start -n com.neomambi.unbound.mesh/.LabMeshActivity --es cmd contacts
  * adb shell am start -n com.neomambi.unbound.mesh/.LabMeshActivity --es cmd send --es contact ID --es text hola --el ttl 3600000
  * adb shell am start -n com.neomambi.unbound.mesh/.LabMeshActivity --es cmd relay --ez on true
+ * adb shell am start -n com.neomambi.unbound.mesh/.LabMeshActivity --es cmd egress --ez on true --el quota 52428800
+ * adb shell am start -n com.neomambi.unbound.mesh/.LabMeshActivity --es cmd egress_stats
  * adb shell am start -n com.neomambi.unbound.mesh/.LabMeshActivity --es cmd state --es id MSG
  * adb shell am start -n com.neomambi.unbound.mesh/.LabMeshActivity --es cmd queue
  * adb shell am start -n com.neomambi.unbound.mesh/.LabMeshActivity --es cmd inbox --es contact ID
@@ -87,6 +89,22 @@ public final class LabMeshActivity extends Activity {
                     Log.i(TAG, "relay " + on);
                     break;
                 }
+                case "egress": {
+                    // Compartir la conexión de Tor con los contactos (docs/SALIDA-MALLA.md).
+                    if (svc.egress() == null) {
+                        Log.i(TAG, "error egress sin protocolo en Rust");
+                        break;
+                    }
+                    boolean on = intent.getBooleanExtra("on", false);
+                    long quota = intent.getLongExtra("quota", 50L * 1024 * 1024);
+                    long until = System.currentTimeMillis() + intent.getLongExtra("for", 86_400_000L);
+                    svc.egress().setShare(on, quota, until);
+                    Log.i(TAG, "egress " + on);
+                    break;
+                }
+                case "egress_stats":
+                    Log.i(TAG, "egress_stats " + (svc.egress() == null ? "{}" : svc.egress().statsJson()));
+                    break;
                 case "discovery": {
                     boolean on = intent.getBooleanExtra("on", true);
                     node.setDiscoveryEnabled(on, System.currentTimeMillis() + 600_000L);

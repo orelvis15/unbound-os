@@ -23,6 +23,9 @@ import android.os.ParcelFileDescriptor;
 import android.system.OsConstants;
 import android.util.Log;
 
+import com.neomambi.unbound.common.IUnboundMesh;
+import com.neomambi.unbound.common.IUnboundTunnel;
+import com.neomambi.unbound.common.ServiceLink;
 import com.neomambi.unbound.common.Unbound;
 import com.neomambi.unbound.common.TunnelStatus;
 import com.neomambi.unbound.tunnel.core.ConfigBundle;
@@ -89,6 +92,15 @@ public final class TunnelService extends VpnService {
 
     private ParcelFileDescriptor tun;
     private volatile Network underlying;
+    /**
+     * Pedida la salida por la malla: sin red propia y en modo Tor, Tor sale por
+     * un contacto que comparte su conexión (docs/SALIDA-MALLA.md).
+     */
+    private volatile boolean meshEgress;
+    /** El control cree que hay red porque la da la malla. Solo en el hilo de control. */
+    private boolean meshAsNetwork;
+    /** El servicio de malla, para abrir las conexiones de Tor por ella. */
+    private ServiceLink<IUnboundMesh> mesh;
     private boolean lockdown;
     private long stateSince = System.currentTimeMillis();
 
@@ -124,6 +136,8 @@ public final class TunnelService extends VpnService {
         }
         instance = this;
         policy = new PolicyStore(this);
+        meshEgress = policy.meshEgress();
+        mesh = new ServiceLink<>(this, Unbound.ACTION_BIND_MESH, Unbound.PKG_MESH, IUnboundMesh.Stub::asInterface);
         transports = new TransportStore(this);
         connectivity = getSystemService(ConnectivityManager.class);
         thread = new HandlerThread("unbound-control");
@@ -135,7 +149,8 @@ public final class TunnelService extends VpnService {
         startForegroundCompat();
         handler.post(() -> {
             lockdown = Lockdown.apply(this) || systemLockdown();
-            controller.start(policy.mode(), underlying != null);
+            meshAsNetwork = underlying == null && meshUsable(policy.mode());
+            controller.start(policy.mode(), underlying != null || meshAsNetwork);
         });
         registerNetworkCallback();
         // Lo cifrado (paquete y puentes) no se lee hasta el primer desbloqueo,
@@ -215,6 +230,9 @@ public final class TunnelService extends VpnService {
         } catch (IllegalArgumentException ignored) {
             // no registrado
         }
+        if (mesh != null) {
+            mesh.close();
+        }
         handler.post(() -> {
             controller.onRevoked();
             closeTun();
@@ -231,8 +249,56 @@ public final class TunnelService extends VpnService {
     void setMode(int mode) {
         handler.post(() -> {
             policy.setMode(mode);
+            if (underlying == null && meshAsNetwork != meshUsable(mode)) {
+                // Sin red propia la malla solo sirve a Tor.
+                meshAsNetwork = !meshAsNetwork;
+                if (meshAsNetwork) {
+                    controller.onNetworkAvailable();
+                } else {
+                    controller.onNetworkLost();
+                }
+            }
             controller.setMode(mode);
         });
+    }
+
+    /** La malla puede hacer de red: pedida y en modo Tor (solo Tor sale por ella). */
+    private boolean meshUsable(int mode) {
+        return meshEgress && mode == TunnelController.MODE_TOR;
+    }
+
+    /** Salida por la malla pedida o retirada (ControlService ya la guardó). */
+    void setMeshEgress(boolean enabled) {
+        handler.post(() -> {
+            meshEgress = enabled;
+            boolean usable = underlying == null && meshUsable(controller.requestedMode());
+            if (usable == meshAsNetwork) {
+                return;
+            }
+            meshAsNetwork = usable;
+            if (usable) {
+                controller.onNetworkAvailable();
+            } else {
+                controller.onNetworkLost();
+            }
+        });
+    }
+
+    /**
+     * Pasarela de la salida por la malla: el servicio de malla trae la conexión de
+     * un contacto y el motor la une con un relé de Tor. {@code fd} pasa al motor.
+     */
+    int relayEgress(ParcelFileDescriptor fd, String ip, int port) {
+        long h = controller.engineHandle();
+        if (h <= 0 || !NativeEngine.isLoaded()) {
+            try {
+                fd.close();
+            } catch (IOException ignored) {
+                // ya cerrado
+            }
+            return IUnboundTunnel.EGRESS_NO_TOR;
+        }
+        return NativeEngine.relayEgress(h, fd.detachFd(), ip, port);
     }
 
     TunnelStatus status() {
@@ -304,7 +370,11 @@ public final class TunnelService extends VpnService {
             Network previous = underlying;
             underlying = network;
             setUnderlyingNetworks(new Network[] {network});
-            if (previous == null) {
+            if (previous == null && meshAsNetwork) {
+                // De la malla a la red propia: el motor vuelve a salir por ella.
+                meshAsNetwork = false;
+                controller.onNetworkChanged();
+            } else if (previous == null) {
                 controller.onNetworkAvailable();
             } else if (!previous.equals(network)) {
                 controller.onNetworkChanged();
@@ -316,7 +386,13 @@ public final class TunnelService extends VpnService {
             if (network.equals(underlying)) {
                 underlying = null;
                 setUnderlyingNetworks(null);
-                controller.onNetworkLost();
+                if (meshUsable(controller.requestedMode())) {
+                    // Sin red propia: Tor sigue por un contacto de la malla.
+                    meshAsNetwork = true;
+                    controller.onNetworkChanged();
+                } else {
+                    controller.onNetworkLost();
+                }
             }
         }
     };
@@ -497,8 +573,11 @@ public final class TunnelService extends VpnService {
             }
             boolean lowMemory = DeviceProfile.lowMemory(this);
             Log.i(TAG, "perfil " + (lowMemory ? "lite" : "normal") + " gen=" + generation);
+            // Sin red propia solo se llega aquí con la salida por la malla.
+            boolean viaMesh = underlying == null && meshEgress;
+            Log.i(TAG, "salida de Tor " + (viaMesh ? "por la malla" : "por la red") + " gen=" + generation);
             return Core.torConfig(generation, torState.getAbsolutePath(), torCache.getAbsolutePath(),
-                    bridges.lines, !direct, lowMemory, addresses);
+                    bridges.lines, !direct, lowMemory, addresses, viaMesh);
         }
         if (mode == TunnelController.MODE_VPN) {
             ConfigBundle bundle = transports.current();
@@ -576,6 +655,22 @@ public final class TunnelService extends VpnService {
                 if (BuildConfig.DEBUG) {
                     Log.i(TAG, "sin atribuir: " + e.getClass().getSimpleName());
                 }
+                return -1;
+            }
+        }
+
+        @Override
+        public int egressDial(String addr, int port) {
+            // Hilo del motor, que puede esperar: la malla tarda lo que tarde la pasarela.
+            ServiceLink<IUnboundMesh> m = mesh;
+            try {
+                IUnboundMesh s = m == null ? null : m.get(5000);
+                if (s == null || s.getApiVersion() < 3) {
+                    return -1;
+                }
+                ParcelFileDescriptor pfd = s.openEgress(addr, port);
+                return pfd == null ? -1 : pfd.detachFd();
+            } catch (android.os.RemoteException | RuntimeException e) {
                 return -1;
             }
         }

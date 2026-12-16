@@ -78,8 +78,9 @@ public class EngineConfigDifferentialTest {
             boolean use = r.nextBoolean();
             boolean low = r.nextBoolean();
             TunAddresses t = tun(r);
-            same("caso " + i, EngineConfig.tor(g, state, cache, bridges, use, low, t),
-                    NativeEngineConfig.tor(g, state, cache, bridges, use, low, t));
+            boolean mesh = r.nextBoolean();
+            same("caso " + i, EngineConfig.tor(g, state, cache, bridges, use, low, t, mesh),
+                    NativeEngineConfig.tor(g, state, cache, bridges, use, low, t, mesh));
         }
     }
 

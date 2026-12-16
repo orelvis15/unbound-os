@@ -104,6 +104,13 @@ asistente obtiene el consentimiento.
   conectarse, pasos, colas, plazos, reintentos y qué hacer al apagarse y encenderse Bluetooth.
   `BleTransport` traduce avisos de Android a eventos y ejecuta órdenes; `BleLinkTable` (Java) es
   el oráculo.
+- Salida a Tor por la malla ([SALIDA-MALLA.md](SALIDA-MALLA.md); `rust/mesh/src/egress`,
+  `NativeEgress`, solo con el protocolo en Rust): `MeshService` desvía las tramas `0xE6` antes del
+  nodo y las lleva a canales Noise IK con contactos verificados. Cliente: el túnel pide cada
+  conexión de Tor con `IUnboundMesh.openEgress` y recibe un socket local. Pasarela: el servicio
+  de malla entrega la conexión del contacto al túnel con `IUnboundTunnel.relayEgress`, que solo
+  la une con un relé de Tor. Las dos apps se enlazan con `ServiceLink` (common), nunca desde el
+  hilo principal. La malla sigue sin `INTERNET`: quien sale a la red es el túnel.
 - **Sin `INTERNET`** en la variante de distribución. La variante debug añade el adaptador TCP de
   laboratorio, que solo habla por `adb reverse` con `tests/lab/mesh_linksim.py`.
 - Reenvío para otros: solo con consentimiento explícito, cuota (2 MiB) y vencimiento (24 h); se

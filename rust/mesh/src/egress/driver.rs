@@ -24,7 +24,7 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
-use super::{Action, Egress, MAX_FRAME, SETUP_TIMEOUT_MS, Share, code, is_egress_frame};
+use super::{Action, Egress, MIN_FRAME, SETUP_TIMEOUT_MS, Share, code, is_egress_frame};
 use crate::util::Clock;
 
 /// Lo que el conductor necesita de fuera.
@@ -332,13 +332,15 @@ impl Driver {
         }
     }
 
-    /// Un enlace de la malla está disponible. Solo sirve si admite tramas de
-    /// [`MAX_FRAME`] bytes.
+    /// Un enlace de la malla está disponible, con su tamaño de trama. No se usa
+    /// si no llega a [`MIN_FRAME`] bytes; los datos se trocean a su medida.
     pub fn link_up(&self, link: &str, max_frame: usize) -> bool {
-        if max_frame < MAX_FRAME {
+        if max_frame < MIN_FRAME {
             return false;
         }
-        self.inner.lock().links.insert(link.to_string());
+        let mut st = self.inner.lock();
+        st.egress.set_link_frame(link, max_frame);
+        st.links.insert(link.to_string());
         true
     }
 
@@ -418,6 +420,7 @@ impl Driver {
         let share = st.egress.share();
         serde_json::json!({
             "sharing": share.enabled,
+            "active": st.egress.sharing(self.inner.now()),
             "quota_bytes": share.quota_bytes,
             "expires_at": share.expires_at,
             "used_bytes": st.egress.used(),

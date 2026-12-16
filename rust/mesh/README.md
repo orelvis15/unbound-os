@@ -153,7 +153,7 @@ copia a `apps/mesh`.
 ## Pruebas
 
 ```sh
-cd rust && cargo test -p unbound-mesh                 # 111 pruebas
+cd rust && cargo test -p unbound-mesh                 # 113 pruebas
 cd apps && ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew :meshcore:test   # 77 (+1 de rendimiento omitida)
 ```
 
@@ -164,8 +164,8 @@ relativa sin copiarlos.
 | Archivo | Pruebas | Equivale a |
 | --- | --- | --- |
 | `noise_vectors.rs` | 7 | `NoiseVectorsTest` (cacophony y snow, XX y X) y, solo en Rust, IK con sus vectores oficiales |
-| `egress.rs` | 20 | Solo Rust: salida por la malla entre teléfonos en memoria (apertura, crédito, cuota, límites, tramas manipuladas, reintento con otra pasarela) |
-| `egress_driver.rs` | 11 | Solo Rust: el conductor con sockets reales y un relé de eco (1 MiB de ida y vuelta, flujos simultáneos, rechazos, cierres, cuota, caída del enlace) |
+| `egress.rs` | 21 | Solo Rust: salida por la malla entre teléfonos en memoria (apertura, crédito, cuota, límites, tramas manipuladas, reintento con otra pasarela, troceo al tamaño de cada enlace) |
+| `egress_driver.rs` | 12 | Solo Rust: el conductor con sockets reales y un relé de eco (1 MiB de ida y vuelta, flujos simultáneos, rechazos, cierres, cuota, plazo vencido, caída del enlace) |
 | `neomambi_vectors.rs` | 9 | `NeoMambiVectorsTest` (`neomambi-v2.json` de freedom-mesh, byte a byte) |
 | `wire_rules.rs` | 9 | `WireRulesTest` |
 | `envelope.rs` | 8 | `EnvelopeTest` |

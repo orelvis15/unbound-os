@@ -1,5 +1,6 @@
 package com.neomambi.unbound.common;
 
+import android.os.ParcelFileDescriptor;
 import com.neomambi.unbound.common.IUnboundTunnelListener;
 import com.neomambi.unbound.common.TunnelStatus;
 
@@ -11,8 +12,11 @@ import com.neomambi.unbound.common.TunnelStatus;
  * instancia del servicio. Protegido por com.neomambi.unbound.permission.CONTROL.
  */
 interface IUnboundTunnel {
-    /** 2: puentes de Tor propios. */
-    const int VERSION = 2;
+    /**
+     * 2: puentes de Tor propios.
+     * 3: salida por la malla (docs/SALIDA-MALLA.md).
+     */
+    const int VERSION = 3;
 
     const int MODE_BLOCK = 0;
     const int MODE_TOR = 1;
@@ -103,4 +107,29 @@ interface IUnboundTunnel {
 
     /** {BRIDGES_*, cuántos puentes}. */
     int[] getTorBridgeState();
+
+    // Desde VERSION 3: salida por la malla.
+
+    // Resultados de relayEgress (los mismos números que el protocolo de la malla).
+    const int EGRESS_OK = 0;
+    const int EGRESS_NOT_RELAY = 2;
+    const int EGRESS_UNREACHABLE = 3;
+    const int EGRESS_NO_TOR = 4;
+
+    /**
+     * Pasarela: conecta fd con el relé de Tor ip:port por la red física y copia
+     * bytes. Solo con Tor listo y saliendo por la red, y si el destino es un relé
+     * de su consenso. Bloquea hasta unos 10 s. Devuelve EGRESS_*. La llama el
+     * servicio de malla por un contacto que pidió salir.
+     */
+    int relayEgress(in ParcelFileDescriptor fd, String ip, int port);
+
+    /**
+     * Sin red propia, en modo Tor, salir por un contacto de la malla que comparte
+     * su conexión. Se guarda; con red, no cambia nada.
+     */
+    void setMeshEgress(boolean enabled);
+
+    /** Si está pedida la salida por la malla. */
+    boolean getMeshEgress();
 }

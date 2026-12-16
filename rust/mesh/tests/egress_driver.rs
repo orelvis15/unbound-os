@@ -215,6 +215,24 @@ fn not_sharing_is_denied() {
 }
 
 #[test]
+fn an_expired_share_is_reported_and_denied() {
+    let p = pair();
+    let flag = |d: &Driver, key: &str| {
+        let v: serde_json::Value = serde_json::from_str(&d.stats_json()).unwrap();
+        v[key].as_bool().unwrap()
+    };
+    assert!(flag(&p.gateway, "sharing") && flag(&p.gateway, "active"));
+    // Activado pero vencido: Ajustes no debe mostrarlo como compartido.
+    p.gateway.set_share(Share {
+        enabled: true,
+        quota_bytes: 1 << 20,
+        expires_at: 1,
+    });
+    assert!(flag(&p.gateway, "sharing") && !flag(&p.gateway, "active"));
+    assert_eq!(Err(code::DENIED), p.client.open(echo_server()).map(|_| ()));
+}
+
+#[test]
 fn without_links_it_fails_at_once() {
     let ck = X25519KeyPair::generate(&OsRandom);
     let host = Arc::new(Wire {
@@ -227,8 +245,8 @@ fn without_links_it_fails_at_once() {
         host,
         Arc::new(SystemClock),
     );
-    // Un enlace que no admite tramas de 512 bytes no cuenta.
-    assert!(!d.link_up("pequeno", 200));
+    // Un enlace en el que no cabe el apretón no cuenta.
+    assert!(!d.link_up("pequeno", 100));
     let t = Instant::now();
     assert_eq!(Err(code::NO_GATEWAY), d.open(echo_server()).map(|_| ()));
     assert!(t.elapsed() < Duration::from_secs(1));

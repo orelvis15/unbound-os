@@ -18,6 +18,7 @@ final class PolicyStore {
     private static final String KEY_MODE = "mode";
     private static final String KEY_SETUP_DONE = "setup_done";
     private static final String KEY_BRIDGES = "bridges_in_use";
+    private static final String KEY_MESH_EGRESS = "mesh_egress";
 
     private final SharedPreferences prefs;
 
@@ -46,5 +47,14 @@ final class PolicyStore {
 
     boolean setupDone() {
         return prefs.getBoolean(KEY_SETUP_DONE, false);
+    }
+
+    /** Sin red propia, salir a Tor por un contacto de la malla (docs/SALIDA-MALLA.md). */
+    boolean meshEgress() {
+        return prefs.getBoolean(KEY_MESH_EGRESS, false);
+    }
+
+    void setMeshEgress(boolean enabled) {
+        prefs.edit().putBoolean(KEY_MESH_EGRESS, enabled).commit();
     }
 }

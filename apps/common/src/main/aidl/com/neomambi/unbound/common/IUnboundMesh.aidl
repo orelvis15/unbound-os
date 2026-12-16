@@ -1,5 +1,6 @@
 package com.neomambi.unbound.common;
 
+import android.os.ParcelFileDescriptor;
 import com.neomambi.unbound.common.IUnboundMeshListener;
 
 /**
@@ -16,8 +17,11 @@ import com.neomambi.unbound.common.IUnboundMeshListener;
  * (UNKNOWN_CONTACT, IDENTITY_CHANGED, QUEUE_FULL, STORAGE).
  */
 interface IUnboundMesh {
-    /** 2: historial, estado para la interfaz y aviso de permisos. */
-    const int VERSION = 2;
+    /**
+     * 2: historial, estado para la interfaz y aviso de permisos.
+     * 3: salida a Internet por la malla (docs/SALIDA-MALLA.md).
+     */
+    const int VERSION = 3;
 
     // Estados de un mensaje propio (getMessageState / onMessageState).
     const int STATE_UNKNOWN = 0;
@@ -124,4 +128,27 @@ interface IUnboundMesh {
      * pasa a primer plano si ya puede, como tras onRequestPermissionsResult.
      */
     void permissionsChanged();
+
+    // ---- Versión 3: salida por la malla. Al final, por el mismo motivo.
+
+    /**
+     * Conexión con el relé de Tor ip:port (IP literal) a través de un contacto
+     * verificado que comparte su conexión: un socket local ya unido con la pasarela,
+     * o null si no hay pasarela o la rechaza. Bloquea hasta un minuto. La usa el
+     * túnel cuando este teléfono no tiene red.
+     */
+    ParcelFileDescriptor openEgress(String ip, int port);
+
+    /**
+     * Compartir la conexión de Tor de este teléfono con los contactos verificados:
+     * solo hacia relés de Tor, con cuota en bytes (los dos sentidos) y vencimiento.
+     * enabled=false (o vencido) cierra los canales en curso.
+     */
+    void allowEgress(boolean enabled, long quotaBytes, long expiresAtMillis);
+
+    /**
+     * {"available":bool (protocolo de malla en Rust), "sharing", "quota_bytes",
+     * "expires_at", "used_bytes", "channels", "streams", "links"}.
+     */
+    String getEgressJson();
 }

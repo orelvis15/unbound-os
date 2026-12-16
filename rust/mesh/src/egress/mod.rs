@@ -19,15 +19,20 @@ use std::sync::Arc;
 
 use crate::crypto::{RandomSource, X25519KeyPair};
 
+use crate::noise::{CipherState, HandshakePattern, HandshakeState};
+
 #[cfg(unix)]
 pub mod driver;
-use crate::noise::{CipherState, HandshakePattern, HandshakeState};
 
 /// Primer byte de toda trama de salida. Los paquetes de Neo Mambí empiezan por
 /// su versión (1 o 2).
 pub const MAGIC: u8 = 0xE6;
 /// Tamaño máximo de una trama: el de una escritura BLE de la malla.
 pub const MAX_FRAME: usize = 512;
+/// Enlaces con tramas más pequeñas no se usan: el apretón (INIT, 102 bytes) no
+/// cabría. Por encima, los datos se trocean al tamaño de cada enlace
+/// ([`Egress::set_link_frame`]); un enlace Bluetooth con MTU 512 admite 509.
+pub const MIN_FRAME: usize = 128;
 /// Prólogo de Noise: separa estos canales de las sesiones de chat, que usan las
 /// mismas claves estáticas.
 pub const PROLOGUE: &[u8] = b"unbound-egress/1";
@@ -186,6 +191,8 @@ pub struct Egress {
     streams: HashMap<u64, Key>,
     openings: HashMap<u64, Opening>,
     next_stream: u64,
+    /// Tamaño de trama de cada enlace; [`MAX_FRAME`] si no se dijo.
+    frame_limits: HashMap<String, usize>,
 }
 
 /// ¿Es una trama de salida? (y no un paquete de Neo Mambí).
@@ -250,7 +257,20 @@ impl Egress {
             streams: HashMap::new(),
             openings: HashMap::new(),
             next_stream: 1,
+            frame_limits: HashMap::new(),
         }
+    }
+
+    /// Tamaño de trama de un enlace (entre [`MIN_FRAME`] y [`MAX_FRAME`]): los
+    /// datos que salen por él se trocean para caber.
+    pub fn set_link_frame(&mut self, link: &str, max_frame: usize) {
+        self.frame_limits
+            .insert(link.to_string(), max_frame.clamp(MIN_FRAME, MAX_FRAME));
+    }
+
+    /// Datos de Tor que caben en una trama del enlace.
+    fn chunk_for(&self, link: &str) -> usize {
+        self.frame_limits.get(link).copied().unwrap_or(MAX_FRAME) - HEADER - TAG - 1
     }
 
     /// Clave Noise propia (la de la tarjeta de contacto).
@@ -292,7 +312,8 @@ impl Egress {
         out
     }
 
-    fn sharing(&self, now: i64) -> bool {
+    /// Comparte ahora: activado y sin vencer (la cuota se comprueba por canal).
+    pub fn sharing(&self, now: i64) -> bool {
         self.share.enabled && now < self.share.expires_at
     }
 
@@ -633,7 +654,8 @@ impl Egress {
         if gateway && !self.charge(&key, n, now, &mut out) {
             return (0, out);
         }
-        for chunk in data[..n].chunks(MAX_CHUNK) {
+        let chunk_size = self.chunk_for(&key.0);
+        for chunk in data[..n].chunks(chunk_size) {
             let mut inner = Vec::with_capacity(1 + chunk.len());
             inner.push(BYTES);
             inner.extend_from_slice(chunk);
@@ -856,6 +878,7 @@ impl Egress {
     /// El enlace cayó: sus canales se cierran.
     pub fn link_down(&mut self, link: &str) -> Vec<Action> {
         let mut out = Vec::new();
+        self.frame_limits.remove(link);
         let keys: Vec<Key> = self
             .channels
             .keys()

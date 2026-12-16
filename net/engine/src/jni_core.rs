@@ -539,6 +539,7 @@ pub extern "system" fn Java_com_neomambi_unbound_tunnel_core_NativeCore_engineCo
     use_bridges: jboolean,
     low_memory: jboolean,
     tun: JObjectArray<'local, JString<'local>>,
+    mesh_egress: jboolean,
 ) -> JString<'local> {
     env.with_env(|env| -> Result<JString<'local>> {
         let state_dir = read_string(env, &state_dir)?;
@@ -554,6 +555,7 @@ pub extern "system" fn Java_com_neomambi_unbound_tunnel_core_NativeCore_engineCo
                 use_bridges,
                 low_memory,
                 &tun,
+                mesh_egress,
             ))
         })?;
         new_opt_string(env, out.as_deref())

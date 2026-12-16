@@ -62,7 +62,9 @@ Riesgos que quedan:
 
 ## Protocolo sobre el enlace
 
-Tramas de hasta 512 bytes, el mismo límite que una escritura BLE de la malla. El primer byte
+Tramas de hasta 512 bytes, el mismo límite que una escritura BLE de la malla; los datos se
+trocean al tamaño de trama de cada enlace (509 bytes en BLE con MTU 512, menos con una MTU
+negociada menor), y un enlace de menos de 128 bytes no se usa porque no cabe el INIT. El primer byte
 `0xE6` las separa de los paquetes de Neo Mambí, que empiezan por la versión (1 o 2): el
 servicio de malla las desvía antes de que lleguen al nodo, y un teléfono Neo Mambí las descarta.
 
@@ -126,11 +128,17 @@ Por fases, cada una con sus pruebas:
    pasarela: 4 conexiones, todas a relés, ninguna por la red
    (`net/engine/tests/mesh_egress_live.rs`).
 3. En Android: servicio de malla, comunicación entre apps y ensayo capturado con dos
-   emuladores, uno sin red móvil. **En curso**. Hecho: `egress::driver` en `rust/mesh` une
-   los canales con sockets locales; el 2026-12-16, en el Mac, Arti arrancó desde cero en
-   8,1 s solo por tramas cifradas entre dos conductores (5826 tramas, unos 2,7 MB, ninguna de
-   más de 512 bytes). Falta la frontera JNI, el servicio de malla, la comunicación entre
-   apps y el ensayo en emuladores.
+   emuladores, uno sin red móvil. **Hecha**. `egress::driver` en `rust/mesh` une los canales
+   con sockets locales (en el Mac, Arti arrancó desde cero en 8,1 s solo por tramas cifradas
+   entre dos conductores). `NativeEgress` es su frontera JNI; `MeshService` desvía las tramas
+   `0xE6`, abre conexiones para el túnel (`openEgress`) y entrega las de los contactos al
+   túnel (`relayEgress`). El túnel trata «sin red, salida por la malla pedida y modo Tor» como
+   una red. El 2026-12-16, con `tests/lab/trial-mesh-egress.sh`, un emulador sin ninguna red
+   llegó a READY_TOR por la malla (13,9 s en frío, 3,2 s con caché), descargó por Tor, no sacó
+   nada con el enlace cortado, se recuperó solo en 9 s al volver, y ninguna de las dos
+   capturas tuvo fugas ([ESTADO.md](ESTADO.md)). Pendiente: que la pantalla diga que no hay
+   salida cuando se corta la malla (Tor sigue «listo» hasta notarlo), y probarlo por
+   Bluetooth real.
 4. Ajustes: los dos interruptores, con su cuota y su aviso.
 
 [ESTADO.md](ESTADO.md) dice hasta dónde se ha llegado.

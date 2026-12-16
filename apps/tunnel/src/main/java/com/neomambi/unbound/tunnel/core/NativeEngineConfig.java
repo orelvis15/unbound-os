@@ -23,8 +23,14 @@ public final class NativeEngineConfig {
     public static String tor(long generation, String stateDir, String cacheDir,
                              List<String> bridges, boolean useBridges, boolean lowMemory,
                              TunAddresses tun) {
+        return tor(generation, stateDir, cacheDir, bridges, useBridges, lowMemory, tun, false);
+    }
+
+    public static String tor(long generation, String stateDir, String cacheDir,
+                             List<String> bridges, boolean useBridges, boolean lowMemory,
+                             TunAddresses tun, boolean meshEgress) {
         return NativeCore.engineConfigTor(generation, stateDir, cacheDir, array(bridges), useBridges, lowMemory,
-                tun(tun));
+                tun(tun), meshEgress);
     }
 
     public static String vpn(long generation, ConfigBundle.WireGuardProvider p, String privateKeyB64,

@@ -416,6 +416,8 @@ enum Fault {
     LogClosed,
     /// Enlaces Bluetooth cerrados (`NativeBleLinks`).
     BleClosed,
+    /// Salida por la malla cerrada (`NativeEgress`).
+    EgressClosed,
     Jni(jni::errors::Error),
     Io(io::Error),
 }
@@ -478,6 +480,11 @@ fn raise_fault(env: &mut Env, class: &JClass, fault: Fault) -> jni::errors::Resu
             env,
             "java/lang/IllegalStateException",
             "NativeBleLinks cerrado",
+        ),
+        Fault::EgressClosed => throw_new(
+            env,
+            "java/lang/IllegalStateException",
+            "NativeEgress cerrado",
         ),
         Fault::Io(e) => throw_new(env, "java/io/IOException", &e.to_string()),
         Fault::Node(NodeError::Mesh(m)) => {
@@ -908,5 +915,7 @@ export!(
 // Enlaces Bluetooth (NativeBleLinks), historial (NativeMessageLog) y reglas del
 // servicio (NativeServiceRules); usan `export!` de arriba.
 mod ble;
+#[cfg(unix)]
+mod egress;
 mod history;
 mod service;

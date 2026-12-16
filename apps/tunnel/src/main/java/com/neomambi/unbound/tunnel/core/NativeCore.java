@@ -81,7 +81,7 @@ final class NativeCore {
     // JSON del motor. {@code tun}: {ipv4, ipv6, dns_v4, dns_v6} de la interfaz.
     static native String engineConfigTor(long generation, String stateDir, String cacheDir,
                                          String[] bridges, boolean useBridges, boolean lowMemory,
-                                         String[] tun);
+                                         String[] tun, boolean meshEgress);
 
     static native String engineConfigVpn(long generation, boolean hasProvider, String publicKey,
                                          String presharedKey, String endpoint, String[] addresses,

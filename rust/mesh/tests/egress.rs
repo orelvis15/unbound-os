@@ -12,8 +12,8 @@ use std::net::SocketAddr;
 use std::sync::{Arc, Mutex};
 use unbound_mesh::crypto::X25519KeyPair;
 use unbound_mesh::egress::{
-    Action, Egress, MAX_CHUNK, MAX_FRAME, MAX_PER_PEER, SETUP_TIMEOUT_MS, Share, WINDOW, code,
-    is_egress_frame,
+    Action, Egress, MAX_CHUNK, MAX_FRAME, MAX_PER_PEER, MIN_FRAME, SETUP_TIMEOUT_MS, Share, WINDOW,
+    code, is_egress_frame,
 };
 
 const RELAY: &str = "192.0.2.10:9001";
@@ -264,6 +264,26 @@ fn every_frame_fits_a_ble_write() {
         net.frames.iter().any(|f| f.len() == MAX_FRAME),
         "trozos de {MAX_CHUNK}"
     );
+}
+
+#[test]
+fn data_is_cut_to_each_links_frame_size() {
+    // Bluetooth con MTU 247: tramas de 244 bytes. Un enlace aún menor queda en el mínimo.
+    let mut net = pair();
+    net.nodes[0].e.set_link_frame("L01", 244);
+    net.nodes[1].e.set_link_frame("L10", 60);
+    let s = net.open(0);
+    let gs = connect(&net.take(1)).unwrap().0;
+    net.frames.clear();
+    let up: Vec<u8> = (0..30_000u32).map(|i| i as u8).collect();
+    let down: Vec<u8> = (0..30_000u32).map(|i| (i * 7) as u8).collect();
+    assert_eq!(up.len(), net.send(0, s, &up));
+    assert_eq!(down.len(), net.send(1, gs, &down));
+    assert_eq!(up, net.received(1, gs));
+    assert_eq!(down, net.received(0, s));
+    assert!(net.frames.iter().all(|f| f.len() <= 244));
+    assert!(net.frames.iter().any(|f| f.len() == 244));
+    assert!(net.frames.iter().any(|f| f.len() == MIN_FRAME));
 }
 
 #[test]

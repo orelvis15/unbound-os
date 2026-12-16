@@ -19,6 +19,7 @@ import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.ParcelFileDescriptor;
 import android.os.Process;
 import android.os.RemoteCallbackList;
 import android.os.RemoteException;
@@ -26,6 +27,9 @@ import android.util.Log;
 
 import com.neomambi.unbound.common.IUnboundMesh;
 import com.neomambi.unbound.common.IUnboundMeshListener;
+import com.neomambi.unbound.common.IUnboundTunnel;
+import com.neomambi.unbound.common.ServiceLink;
+import com.neomambi.unbound.common.Unbound;
 import com.neomambi.unbound.mesh.ui.MeshUiActivity;
 import com.neomambi.unbound.meshcore.BleLinkTable;
 import com.neomambi.unbound.meshcore.BleLinks;
@@ -36,6 +40,7 @@ import com.neomambi.unbound.meshcore.MeshNode;
 import com.neomambi.unbound.meshcore.MeshNodeApi;
 import com.neomambi.unbound.meshcore.MessageHistory;
 import com.neomambi.unbound.meshcore.NativeBleLinks;
+import com.neomambi.unbound.meshcore.NativeEgress;
 import com.neomambi.unbound.meshcore.NativeMeshNode;
 import com.neomambi.unbound.meshcore.NativeMessageLog;
 import com.neomambi.unbound.meshcore.NativeServiceRules;
@@ -54,7 +59,9 @@ import org.json.JSONObject;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Servicio de malla local (§6). Una instancia por usuario o perfil: identidad,
@@ -88,6 +95,15 @@ public final class MeshService extends Service {
     private boolean foreground;
     /** Hasta cuándo se pidió ser visible (0 si nunca): lo muestran las pantallas. */
     private volatile long discoveryUntil;
+    /**
+     * Salida a Internet por la malla (docs/SALIDA-MALLA.md); solo con el protocolo
+     * en Rust, que tiene la identidad y los contactos. null si no hay.
+     */
+    private volatile NativeEgress egress;
+    /** Enlaces vivos, para las tramas de la salida. Solo en el hilo de la malla. */
+    private final Map<String, Link> links = new HashMap<>();
+    /** El túnel, para hacer de pasarela. */
+    private ServiceLink<IUnboundTunnel> tunnel;
 
     /**
      * Arranca el servicio. En primer plano solo si el sistema lo admitirá
@@ -109,6 +125,11 @@ public final class MeshService extends Service {
 
     MeshNodeApi node() {
         return node;
+    }
+
+    /** Salida por la malla, o null sin el protocolo en Rust; la usa LabMeshActivity. */
+    NativeEgress egress() {
+        return egress;
     }
 
     /** Historial (en Rust con el protocolo en Rust); lo usa LabMeshActivity. */
@@ -188,6 +209,15 @@ public final class MeshService extends Service {
             return;
         }
         node.addListener(bridge);
+        if (node instanceof NativeMeshNode) {
+            try {
+                egress = new NativeEgress((NativeMeshNode) node, egressHost);
+                tunnel = new ServiceLink<>(this, Unbound.ACTION_BIND_TUNNEL, Unbound.PKG_TUNNEL,
+                        IUnboundTunnel.Stub::asInterface);
+            } catch (RuntimeException e) {
+                Log.w(TAG, "sin salida por la malla: " + e.getClass().getSimpleName());
+            }
+        }
         List<Transport> lab = LabTransports.create(this, handler);
         // En laboratorio el simulador impone la topología (nunca A–C): BLE
         // (netsim une a todos los emuladores) solo si lab.json lo pide.
@@ -230,6 +260,14 @@ public final class MeshService extends Service {
                 // no registrado
             }
             node.shutdown();
+            NativeEgress e = egress;
+            egress = null;
+            if (e != null) {
+                e.close();
+            }
+            if (tunnel != null) {
+                tunnel.close();
+            }
             for (Transport t : transports) {
                 t.stop();
             }
@@ -305,6 +343,11 @@ public final class MeshService extends Service {
         @Override
         public void onLinkUp(Link link) {
             if (!nodeClosed) {
+                links.put(link.id(), link);
+                NativeEgress e = egress;
+                if (e != null) {
+                    e.linkUp(link.id(), link.maxFrameSize());
+                }
                 node.onLinkUp(link);
             }
         }
@@ -312,6 +355,11 @@ public final class MeshService extends Service {
         @Override
         public void onLinkDown(String linkId) {
             if (!nodeClosed) {
+                links.remove(linkId);
+                NativeEgress e = egress;
+                if (e != null) {
+                    e.linkDown(linkId);
+                }
                 node.onLinkDown(linkId);
             }
         }
@@ -319,7 +367,42 @@ public final class MeshService extends Service {
         @Override
         public void onFrame(String linkId, byte[] frame) {
             if (!nodeClosed) {
+                // Las tramas de la salida (0xE6) no son del protocolo de la malla.
+                NativeEgress e = egress;
+                if (e != null && e.onFrame(linkId, frame)) {
+                    return;
+                }
                 node.onFrame(linkId, frame);
+            }
+        }
+    };
+
+    /** Lo que pide la salida por la malla, desde sus hilos. */
+    private final NativeEgress.Host egressHost = new NativeEgress.Host() {
+        @Override
+        public void send(String linkId, byte[] frame) {
+            // Los enlaces se usan en el hilo de la malla; la cola conserva el orden.
+            handler.post(() -> {
+                Link l = links.get(linkId);
+                if (l != null) {
+                    l.send(frame);
+                }
+            });
+        }
+
+        @Override
+        public int relay(int fd, String ip, int port) {
+            try (ParcelFileDescriptor pfd = ParcelFileDescriptor.adoptFd(fd)) {
+                ServiceLink<IUnboundTunnel> link = tunnel;
+                IUnboundTunnel t = link == null ? null : link.get(5000);
+                if (t == null || t.getApiVersion() < 3) {
+                    return NativeEgress.NO_TOR;
+                }
+                int r = t.relayEgress(pfd, ip, port);
+                Log.i(TAG, "salida por la malla: un contacto pidió un relé, resultado " + r);
+                return r;
+            } catch (RemoteException | RuntimeException | IOException e) {
+                return NativeEgress.UNREACHABLE;
             }
         }
     };
@@ -556,6 +639,47 @@ public final class MeshService extends Service {
             enforceCaller();
             requireNode();
             onPermissionsChanged();
+        }
+
+        @Override
+        public ParcelFileDescriptor openEgress(String ip, int port) {
+            enforceCaller();
+            NativeEgress e = egress;
+            if (e == null) {
+                return null;
+            }
+            int fd = e.connect(ip, port);
+            if (fd < 0) {
+                Log.i(TAG, "salida por la malla: sin pasarela, motivo " + -fd);
+                return null;
+            }
+            return ParcelFileDescriptor.adoptFd(fd);
+        }
+
+        @Override
+        public void allowEgress(boolean enabled, long quotaBytes, long expiresAtMillis) {
+            enforceCaller();
+            NativeEgress e = egress;
+            if (e == null) {
+                throw new IllegalStateException("UNSUPPORTED: salida por la malla solo con el protocolo en Rust");
+            }
+            if (quotaBytes < 0) {
+                throw new IllegalArgumentException("cuota");
+            }
+            e.setShare(enabled, quotaBytes, expiresAtMillis);
+            Log.i(TAG, "salida por la malla: compartir " + enabled + " uid=" + Binder.getCallingUid());
+        }
+
+        @Override
+        public String getEgressJson() {
+            enforceCaller();
+            NativeEgress e = egress;
+            try {
+                JSONObject o = e == null ? new JSONObject() : new JSONObject(e.statsJson());
+                return o.put("available", e != null).toString();
+            } catch (JSONException | IllegalStateException x) {
+                return "{\"available\":false}";
+            }
         }
     };
 }

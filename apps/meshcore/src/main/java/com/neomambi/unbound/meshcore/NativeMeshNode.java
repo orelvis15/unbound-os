@@ -73,6 +73,11 @@ public final class NativeMeshNode implements MeshNodeApi {
         }
     }
 
+    /** Identificador nativo, para {@link NativeEgress}. */
+    long nativeHandle() {
+        return h();
+    }
+
     private long h() {
         long h = handle;
         if (h == 0) throw new IllegalStateException("NativeMeshNode cerrado");

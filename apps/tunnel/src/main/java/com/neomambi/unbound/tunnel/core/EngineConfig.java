@@ -47,6 +47,16 @@ public final class EngineConfig {
     public static String tor(long generation, String stateDir, String cacheDir,
                              List<String> bridges, boolean useBridges, boolean lowMemory,
                              TunAddresses tun) {
+        return tor(generation, stateDir, cacheDir, bridges, useBridges, lowMemory, tun, false);
+    }
+
+    /**
+     * @param meshEgress sin red propia: Tor sale por un contacto de la malla que
+     *                   comparte su conexión ({@code "egress":"mesh"}, docs/SALIDA-MALLA.md).
+     */
+    public static String tor(long generation, String stateDir, String cacheDir,
+                             List<String> bridges, boolean useBridges, boolean lowMemory,
+                             TunAddresses tun, boolean meshEgress) {
         try {
             JSONObject o = base(generation, "TOR", TUN_MTU, tun);
             o.put("low_memory", lowMemory);
@@ -61,6 +71,9 @@ public final class EngineConfig {
             }
             tor.put("bridges", b);
             tor.put("isolate_by_uid", true);
+            if (meshEgress) {
+                tor.put("egress", "mesh");
+            }
             tor.put("verify_target", TOR_VERIFY_TARGET);
             o.put("tor", tor);
             return o.toString();

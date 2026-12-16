@@ -6,6 +6,7 @@ import android.content.pm.PackageManager;
 import android.net.VpnService;
 import android.os.Binder;
 import android.os.IBinder;
+import android.os.ParcelFileDescriptor;
 import android.os.Process;
 import android.os.SystemClock;
 import android.util.Log;
@@ -194,6 +195,45 @@ public final class ControlService extends Service {
             enforceCaller();
             TransportStore.TorBridges b = new TransportStore(ControlService.this).torBridges();
             return new int[] {b.plan, b.lines.size()};
+        }
+
+        // Salida por la malla (docs/SALIDA-MALLA.md): sin direcciones en el registro.
+
+        @Override
+        public int relayEgress(ParcelFileDescriptor fd, String ip, int port) {
+            enforceCaller();
+            if (fd == null) {
+                throw new IllegalArgumentException("fd");
+            }
+            TunnelService s = TunnelService.instance();
+            if (s == null) {
+                try {
+                    fd.close();
+                } catch (java.io.IOException ignored) {
+                    // ya cerrado
+                }
+                return EGRESS_NO_TOR;
+            }
+            int r = s.relayEgress(fd, ip, port);
+            Log.i("UnboundControl", "relayEgress uid=" + Binder.getCallingUid() + " resultado=" + r);
+            return r;
+        }
+
+        @Override
+        public void setMeshEgress(boolean enabled) {
+            enforceCaller();
+            new PolicyStore(ControlService.this).setMeshEgress(enabled);
+            TunnelService s = TunnelService.instance();
+            if (s != null) {
+                s.setMeshEgress(enabled);
+            }
+            Log.i("UnboundControl", "setMeshEgress " + enabled + " uid=" + Binder.getCallingUid());
+        }
+
+        @Override
+        public boolean getMeshEgress() {
+            enforceCaller();
+            return new PolicyStore(ControlService.this).meshEgress();
         }
     };
 

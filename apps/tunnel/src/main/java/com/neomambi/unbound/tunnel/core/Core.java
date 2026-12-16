@@ -48,10 +48,11 @@ public final class Core {
 
     public static String torConfig(long generation, String stateDir, String cacheDir,
                                    List<String> bridges, boolean useBridges, boolean lowMemory,
-                                   TunAddresses tun) {
+                                   TunAddresses tun, boolean meshEgress) {
         return nativeActive()
-                ? NativeEngineConfig.tor(generation, stateDir, cacheDir, bridges, useBridges, lowMemory, tun)
-                : EngineConfig.tor(generation, stateDir, cacheDir, bridges, useBridges, lowMemory, tun);
+                ? NativeEngineConfig.tor(generation, stateDir, cacheDir, bridges, useBridges, lowMemory, tun,
+                        meshEgress)
+                : EngineConfig.tor(generation, stateDir, cacheDir, bridges, useBridges, lowMemory, tun, meshEgress);
     }
 
     public static String vpnConfig(long generation, ConfigBundle.WireGuardProvider p, String privateKeyB64,

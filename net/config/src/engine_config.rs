@@ -110,8 +110,9 @@ fn base(generation: i64, mode: &str, t: &TunAddrs) -> JsonObject {
     o
 }
 
-/// `EngineConfig.tor(generation, stateDir, cacheDir, bridges, useBridges, lowMemory, tun)`.
-/// `None` equivale al `null` de Java (`toString()` que falla).
+/// `EngineConfig.tor(generation, stateDir, cacheDir, bridges, useBridges, lowMemory, tun,
+/// meshEgress)`. `None` equivale al `null` de Java (`toString()` que falla).
+#[allow(clippy::too_many_arguments)]
 pub fn tor(
     generation: i64,
     state_dir: Option<&[u16]>,
@@ -120,6 +121,7 @@ pub fn tor(
     use_bridges: bool,
     low_memory: bool,
     tun: &TunAddrs,
+    mesh_egress: bool,
 ) -> Option<JavaString> {
     let mut o = base(generation, "TOR", tun);
     o.put("low_memory", Some(Value::Bool(low_memory)));
@@ -136,6 +138,10 @@ pub fn tor(
     };
     tor.put("bridges", Some(Value::Array(JsonArray(b))));
     tor.put("isolate_by_uid", Some(Value::Bool(true)));
+    if mesh_egress {
+        // Sin red propia: Tor sale por un contacto de la malla (docs/SALIDA-MALLA.md).
+        tor.put("egress", s("mesh"));
+    }
     tor.put("verify_target", s(TOR_VERIFY_TARGET));
     o.put("tor", Some(Value::Object(tor)));
     o.to_java_string().ok()
@@ -200,6 +206,7 @@ mod tests {
                 use_bridges,
                 low_memory,
                 &TunAddrs::fixed(),
+                false,
             )
             .unwrap(),
         )
@@ -207,6 +214,20 @@ mod tests {
 
     fn parsed(text: &str) -> JsonObject {
         JsonObject::parse(&utf16(text)).unwrap()
+    }
+
+    #[test]
+    fn mesh_egress_is_written_only_when_asked() {
+        let t = TunAddrs::fixed();
+        let plain = lossy(&tor(1, None, None, None, false, false, &t, false).unwrap());
+        let mesh = lossy(&tor(1, None, None, None, false, false, &t, true).unwrap());
+        assert!(!plain.contains("egress"));
+        // El orden de las claves es el del HashMap de Java: solo se mira el contenido.
+        assert_eq!(1, mesh.matches(r#""egress":"mesh""#).count());
+        let without = mesh
+            .replace(r#","egress":"mesh""#, "")
+            .replace(r#""egress":"mesh","#, "");
+        assert_eq!(plain, without);
     }
 
     #[test]
@@ -273,7 +294,7 @@ mod tests {
             dns_v4: Some(utf16("10.200.7.53")),
             dns_v6: None,
         };
-        let text = lossy(&tor(1, None, None, None, false, false, &t).unwrap());
+        let text = lossy(&tor(1, None, None, None, false, false, &t, false).unwrap());
         assert!(text.contains(
             r#""tun":{"ipv4":"10.200.7.2","ipv6":"fd3a:9c:e1f0::2","dns_v4":"10.200.7.53"}"#
         ));
