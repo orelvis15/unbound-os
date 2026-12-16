@@ -141,6 +141,11 @@ impl Protector {
         }
         ok
     }
+
+    /// Direcciones del servidor de un puente (ver [`Callbacks::resolve`]).
+    pub fn resolve(&self, host: &str) -> Vec<std::net::IpAddr> {
+        self.callbacks.resolve(host)
+    }
 }
 
 /// Crea el motor Tor de una instancia.

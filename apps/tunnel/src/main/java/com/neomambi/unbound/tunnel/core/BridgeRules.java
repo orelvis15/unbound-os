@@ -9,6 +9,7 @@ import static com.neomambi.unbound.common.IUnboundTunnel.BRIDGE_FORMAT;
 import static com.neomambi.unbound.common.IUnboundTunnel.BRIDGE_TOO_LONG;
 import static com.neomambi.unbound.common.IUnboundTunnel.BRIDGE_TOO_MANY;
 import static com.neomambi.unbound.common.IUnboundTunnel.BRIDGE_UNSUPPORTED;
+import static com.neomambi.unbound.common.IUnboundTunnel.BRIDGE_URL;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -29,8 +30,14 @@ final class BridgeRules {
     /** 52 octetos en base64 sin relleno. */
     private static final int CERT_CHARS = 70;
 
-    private static final List<String> UNSUPPORTED = Arrays.asList("snowflake", "webtunnel", "meek",
+    private static final List<String> UNSUPPORTED = Arrays.asList("snowflake", "meek",
             "meek_lite", "conjure", "dnstt", "obfs2", "obfs3", "scramblesuit", "fte");
+
+    /** Argumentos de webtunnel, en el orden en que se guardan. */
+    private static final List<String> WEB_KEYS = Arrays.asList("url", "addr", "cert", "cert-domain",
+            "servername", "sni-imitation", "ver");
+
+    private static final String BASE64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
     private BridgeRules() {}
 
@@ -131,13 +138,17 @@ final class BridgeRules {
         if (UNSUPPORTED.contains(first.toLowerCase(Locale.ROOT))) {
             throw new Bad(BRIDGE_UNSUPPORTED);
         }
-        if (!asciiEquals(first, "obfs4")) {
+        boolean web = asciiEquals(first, "webtunnel");
+        if (!web && !asciiEquals(first, "obfs4")) {
             throw new Bad(BRIDGE_FORMAT);
         }
         if (w.size() < 2 || !endpoint(w.get(1))) {
             throw new Bad(BRIDGE_ADDRESS);
         }
         String fp = fingerprint(w, 2);
+        if (web) {
+            return "webtunnel " + w.get(1) + " " + fp + webtunnelArgs(w.subList(3, w.size()));
+        }
         String cert = null;
         String iat = null;
         for (String arg : w.subList(3, w.size())) {
@@ -160,6 +171,104 @@ final class BridgeRules {
             throw new Bad(BRIDGE_CERT);
         }
         return "obfs4 " + w.get(1) + " " + fp + " cert=" + cert + " iat-mode=" + (iat == null ? "0" : iat);
+    }
+
+    private static String webtunnelArgs(List<String> args) throws Bad {
+        String[] values = new String[WEB_KEYS.size()];
+        for (String arg : args) {
+            int eq = arg.indexOf('=');
+            int i = eq < 0 || !ascii(arg) ? -1 : WEB_KEYS.indexOf(arg.substring(0, eq));
+            if (i < 0 || values[i] != null) {
+                throw new Bad(BRIDGE_ARGUMENT);
+            }
+            values[i] = webtunnelValue(WEB_KEYS.get(i), arg.substring(eq + 1));
+        }
+        if (values[0] == null) {
+            throw new Bad(BRIDGE_URL);
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < values.length; i++) {
+            if (values[i] != null) {
+                sb.append(' ').append(WEB_KEYS.get(i)).append('=').append(values[i]);
+            }
+        }
+        return sb.toString();
+    }
+
+    private static String webtunnelValue(String key, String v) throws Bad {
+        switch (key) {
+            case "url":
+                return url(v);
+            case "addr":
+                if (!endpoint(v)) {
+                    throw new Bad(BRIDGE_ADDRESS);
+                }
+                return v;
+            case "cert":
+                if (v.length() != 44 || v.charAt(43) != '=' || !only(v.substring(0, 43), BASE64)) {
+                    throw new Bad(BRIDGE_CERT);
+                }
+                return v;
+            case "ver":
+                if (v.isEmpty() || v.length() > 32 || !only(v, BASE64.substring(0, 62) + ".-+")) {
+                    throw new Bad(BRIDGE_ARGUMENT);
+                }
+                return v;
+            default:
+                // cert-domain lleva un nombre; los otros dos, una lista.
+                for (String name : key.equals("cert-domain") ? new String[] {v} : v.split(",", -1)) {
+                    if (!host(name)) {
+                        throw new Bad(BRIDGE_ARGUMENT);
+                    }
+                }
+                return v;
+        }
+    }
+
+    private static String url(String v) throws Bad {
+        String scheme = "https://";
+        if (v.length() < scheme.length() || !asciiEquals(v.substring(0, scheme.length()), scheme)) {
+            throw new Bad(BRIDGE_URL);
+        }
+        int slash = v.indexOf('/', scheme.length());
+        String authority = slash < 0 ? v.substring(scheme.length()) : v.substring(scheme.length(), slash);
+        String path = slash < 0 ? "" : v.substring(slash);
+        int colon = authority.indexOf(':');
+        String host = colon < 0 ? authority : authority.substring(0, colon);
+        boolean ok = (colon < 0 || port(authority.substring(colon + 1))) && (host(host) || ipv4(host));
+        for (int i = 0; ok && i < path.length(); i++) {
+            char c = path.charAt(i);
+            ok = c == '%' ? i + 2 < path.length() && hex(path.charAt(i + 1)) && hex(path.charAt(i + 2))
+                    : (BASE64 + "-._~!$&'()*,;=:@").indexOf(c) >= 0;
+        }
+        if (!ok) {
+            throw new Bad(BRIDGE_URL);
+        }
+        return scheme + authority.toLowerCase(Locale.ROOT) + path;
+    }
+
+    /** Nombre de DNS con punto y cuya última etiqueta empieza por letra. */
+    private static boolean host(String name) {
+        String[] labels = name.split("\\.", -1);
+        if (name.length() > 253 || labels.length < 2) {
+            return false;
+        }
+        for (String l : labels) {
+            if (l.isEmpty() || l.length() > 63 || l.startsWith("-") || l.endsWith("-")
+                    || !only(l, BASE64.substring(0, 62) + "-")) {
+                return false;
+            }
+        }
+        return !digit(labels[labels.length - 1].charAt(0));
+    }
+
+    private static boolean only(String s, String allowed) {
+        for (int i = 0; i < s.length(); i++) {
+            if (allowed.indexOf(s.charAt(i)) < 0) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static String fingerprint(List<String> words, int i) throws Bad {
@@ -193,7 +302,8 @@ final class BridgeRules {
 
     private static String identity(String line) {
         String[] w = line.split(" ");
-        return (w[0].equals("obfs4") ? w[0] + " " + w[1] + " " + w[2] : w[0] + " " + w[1]).toLowerCase(Locale.ROOT);
+        boolean transport = w[0].equals("obfs4") || w[0].equals("webtunnel");
+        return (transport ? w[0] + " " + w[1] + " " + w[2] : w[0] + " " + w[1]).toLowerCase(Locale.ROOT);
     }
 
     /** {@code IPv4:puerto} o {@code [IPv6]:puerto}, como lo lee la biblioteca estándar de Rust. */

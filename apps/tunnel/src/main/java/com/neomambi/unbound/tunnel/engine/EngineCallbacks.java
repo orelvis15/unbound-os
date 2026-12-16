@@ -4,7 +4,8 @@ package com.neomambi.unbound.tunnel.engine;
  * Llamadas del motor nativo (libunboundnet) hacia el servicio VPN.
  *
  * <p>Se invocan desde hilos nativos. Las implementaciones deben ser rápidas,
- * no bloquear más de unos milisegundos y no lanzar excepciones.
+ * no bloquear más de unos milisegundos (salvo {@link #resolve}) y no lanzar
+ * excepciones.
  */
 public interface EngineCallbacks {
 
@@ -16,6 +17,14 @@ public interface EngineCallbacks {
      * entonces cerrar el socket sin usarlo.
      */
     boolean protect(int fd);
+
+    /**
+     * Direcciones IP del servidor de un puente webtunnel, separadas por
+     * espacios, o null. Se resuelve por la red física: es la única consulta DNS
+     * que sale fuera del túnel, y la red ya ve ese nombre en el saludo TLS.
+     * Puede tardar lo que tarde el DNS del sistema. El nombre no se registra.
+     */
+    String resolve(String host);
 
     /**
      * UID propietario de una conexión vista en la interfaz TUN, o -1 si no se

@@ -78,7 +78,7 @@ private const val SETUP_ADD = "¿Tu red bloquea Tor? Añade puentes"
 private const val INTRO =
     "Si tu red bloquea Tor, o no quieres que vea que lo usas, un puente te conecta por una " +
         "dirección que no está en la lista pública. Pega los que te dieron, uno por línea: " +
-        "sirven los obfs4 y los directos."
+        "sirven los webtunnel, los obfs4 y los directos."
 private const val WHERE =
     "Para conseguirlos desde otro dispositivo: la web bridges.torproject.org, el bot " +
         "@GetBridgesBot de Telegram o un correo a bridges@torproject.org desde Gmail o Riseup."
@@ -98,12 +98,13 @@ private fun errorText(reason: Int, line: Int): String {
         2 -> "Es demasiado largo para ser un puente."
         3 -> "Hay más de 64 puentes."
         4 -> "No es la línea de un puente."
-        5 -> "Este tipo de puente aún no funciona aquí. Pide puentes obfs4."
+        5 -> "Este tipo de puente aún no funciona aquí. Pide puentes webtunnel u obfs4."
         6 -> "Falta la dirección IP con su puerto, o no es válida."
         7 -> "Falta la huella de 40 caracteres, o está cortada."
         8 -> "Falta «cert=», o está cortado. Copia la línea entera."
         9 -> "Sobra algo en la línea, o está repetido."
         10 -> "No se pudieron guardar. Desbloquea el teléfono y prueba otra vez."
+        11 -> "Falta la dirección web («url=https://…»), o no es válida."
         else -> "No se aceptan estos puentes."
     }
     return if (line > 0) "Línea $line: $why" else why

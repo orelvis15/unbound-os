@@ -3,7 +3,7 @@
 //! El motor solo conoce este trait; la implementación JNI está en
 //! [`crate::jni_api`] y las pruebas usan implementaciones en memoria.
 
-use std::net::SocketAddr;
+use std::net::{IpAddr, SocketAddr};
 use std::os::fd::RawFd;
 
 use unbound_policy::State;
@@ -15,6 +15,13 @@ pub trait Callbacks: Send + Sync + 'static {
     ///
     /// Si devuelve `false` el motor cierra el socket sin enviar nada.
     fn protect(&self, fd: RawFd) -> bool;
+
+    /// Direcciones del servidor de un puente webtunnel, con el DNS de la red
+    /// física. Es la única consulta que sale fuera del túnel. Puede bloquear
+    /// lo que tarde el DNS del sistema; vacío si no hay respuesta.
+    fn resolve(&self, _host: &str) -> Vec<IpAddr> {
+        Vec::new()
+    }
 
     /// UID propietario de un flujo visto en la TUN, o -1 si no se puede
     /// atribuir de forma fiable. `ip_protocol` es 6 (TCP) o 17 (UDP).

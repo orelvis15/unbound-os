@@ -2,6 +2,7 @@ package shim
 
 import (
 	"bytes"
+	"context"
 	"encoding/binary"
 	"io"
 	"net"
@@ -62,7 +63,7 @@ func obfs4Echo(t *testing.T) (string, map[string]string) {
 	return ln.Addr().String(), args
 }
 
-func countingDialer(n *atomic.Int32) func(network, addr string) (net.Conn, error) {
+func countingDialer(n *atomic.Int32) Dialer {
 	return ProtectedDialer(func(fd int) bool {
 		n.Add(1)
 		return fd >= 0
@@ -132,7 +133,7 @@ func socksConnect(t *testing.T, proxy, settings, target string) (net.Conn, byte)
 
 func newServer(t *testing.T, addr string, args map[string]string, n *atomic.Int32) *Server {
 	t.Helper()
-	s, err := New(Config{Token: testToken, Bridges: []Bridge{{ID: testID, Transport: "obfs4", Addr: addr, Args: args}}}, countingDialer(n))
+	s, err := New(Config{Token: testToken, Bridges: []Bridge{{ID: testID, Transport: "obfs4", Addr: addr, Args: args}}}, countingDialer(n), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -248,7 +249,7 @@ func TestStalledClientDoesNotBlockOthers(t *testing.T) {
 func TestProtectFailureAbortsDial(t *testing.T) {
 	addr, args := obfs4Echo(t)
 	s, err := New(Config{Token: testToken, Bridges: []Bridge{{ID: testID, Transport: "obfs4", Addr: addr, Args: args}}},
-		ProtectedDialer(func(int) bool { return false }))
+		ProtectedDialer(func(int) bool { return false }), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -261,7 +262,7 @@ func TestProtectFailureAbortsDial(t *testing.T) {
 
 func TestDialerRefusesHostnames(t *testing.T) {
 	var n atomic.Int32
-	if _, err := countingDialer(&n)("tcp", "example.com:443"); err != ErrHostname {
+	if _, err := countingDialer(&n)(context.Background(), "tcp", "example.com:443"); err != ErrHostname {
 		t.Fatalf("esperaba ErrHostname, fue %v", err)
 	}
 	if n.Load() != 0 {
@@ -285,7 +286,7 @@ func TestConfigValidation(t *testing.T) {
 		"sin cert":         {Token: testToken, Bridges: []Bridge{{ID: testID, Transport: "obfs4", Addr: ok.Addr, Args: map[string]string{"iat-mode": "0"}}}},
 	}
 	for name, cfg := range cases {
-		if s, err := New(cfg, ProtectedDialer(func(int) bool { return true })); err == nil {
+		if s, err := New(cfg, ProtectedDialer(func(int) bool { return true }), nil); err == nil {
 			s.Close()
 			t.Errorf("%s: aceptado", name)
 		}
@@ -311,7 +312,7 @@ func TestCloseCutsAPendingHandshake(t *testing.T) {
 	}()
 	args := map[string]string{"cert": strings.Repeat("A", 70), "iat-mode": "0"}
 	var protects atomic.Int32
-	s, err := New(Config{Token: testToken, Bridges: []Bridge{{ID: testID, Transport: "obfs4", Addr: ln.Addr().String(), Args: args}}}, countingDialer(&protects))
+	s, err := New(Config{Token: testToken, Bridges: []Bridge{{ID: testID, Transport: "obfs4", Addr: ln.Addr().String(), Args: args}}}, countingDialer(&protects), nil)
 	if err != nil {
 		t.Fatal(err)
 	}

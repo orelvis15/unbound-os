@@ -533,6 +533,23 @@ public final class TunnelService extends VpnService {
         }
 
         @Override
+        public String resolve(String host) {
+            Network net = underlying;
+            if (net == null) {
+                return null;
+            }
+            try {
+                StringBuilder out = new StringBuilder();
+                for (InetAddress a : net.getAllByName(host)) {
+                    out.append(out.length() == 0 ? "" : " ").append(a.getHostAddress());
+                }
+                return out.toString();
+            } catch (IOException | RuntimeException e) {
+                return null;
+            }
+        }
+
+        @Override
         public int ownerUid(int ipProtocol, String srcAddr, int srcPort, String dstAddr, int dstPort) {
             try {
                 // Literales IP: no hay resolución de nombres.

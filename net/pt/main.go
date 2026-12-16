@@ -3,25 +3,31 @@
 // El motor (libunboundnet.so) la carga con dlopen solo cuando hay puentes
 // con transporte, para no arrancar el runtime de Go en los demás modos.
 //
-//	char *UnboundPtStart(const char *config_json, unbound_protect_fn protect);
+//	char *UnboundPtStart(const char *config_json, unbound_protect_fn protect,
+//	                     unbound_resolve_fn resolve);
 //	void  UnboundPtStop(void);
 //	void  UnboundPtFree(char *result);
 //
 // UnboundPtStart devuelve JSON: {"addr":"127.0.0.1:puerto"} o {"error":"..."};
 // el resultado se libera con UnboundPtFree. protect(fd) devuelve distinto de
-// cero si el socket quedó fuera de la VPN.
+// cero si el socket quedó fuera de la VPN. resolve(nombre, buf, cap) escribe en
+// buf las IP del nombre separadas por espacios y devuelve cuántos octetos, o -1.
 package main
 
 /*
 #include <stdlib.h>
 typedef int (*unbound_protect_fn)(int fd);
 static int unbound_call_protect(unbound_protect_fn f, int fd) { return f(fd); }
+typedef int (*unbound_resolve_fn)(const char *host, char *buf, int cap);
+static int unbound_call_resolve(unbound_resolve_fn f, const char *host, char *buf, int cap) { return f(host, buf, cap); }
 */
 import "C"
 
 import (
 	"encoding/json"
+	"net/netip"
 	"runtime/debug"
+	"strings"
 	"sync"
 	"unsafe"
 
@@ -37,14 +43,14 @@ var (
 )
 
 //export UnboundPtStart
-func UnboundPtStart(config *C.char, protect C.unbound_protect_fn) *C.char {
+func UnboundPtStart(config *C.char, protect C.unbound_protect_fn, resolve C.unbound_resolve_fn) *C.char {
 	mu.Lock()
 	defer mu.Unlock()
 	if srv != nil {
 		srv.Close()
 		srv = nil
 	}
-	if config == nil || protect == nil {
+	if config == nil || protect == nil || resolve == nil {
 		return result("", "args")
 	}
 	var cfg shim.Config
@@ -57,12 +63,33 @@ func UnboundPtStart(config *C.char, protect C.unbound_protect_fn) *C.char {
 	pf := protect
 	s, err := shim.New(cfg, shim.ProtectedDialer(func(fd int) bool {
 		return C.unbound_call_protect(pf, C.int(fd)) != 0
-	}))
+	}), func(host string) []netip.Addr { return callResolve(resolve, host) })
 	if err != nil {
 		return result("", err.Error())
 	}
 	srv = s
 	return result(s.Addr(), "")
+}
+
+// resolveCap da para más direcciones de las que se prueban.
+const resolveCap = 1024
+
+func callResolve(f C.unbound_resolve_fn, host string) []netip.Addr {
+	h := C.CString(host)
+	defer C.free(unsafe.Pointer(h))
+	buf := (*C.char)(C.malloc(resolveCap))
+	defer C.free(unsafe.Pointer(buf))
+	n := C.unbound_call_resolve(f, h, buf, resolveCap)
+	if n <= 0 || n > resolveCap {
+		return nil
+	}
+	var out []netip.Addr
+	for _, t := range strings.Fields(C.GoStringN(buf, n)) {
+		if a, err := netip.ParseAddr(t); err == nil {
+			out = append(out, a)
+		}
+	}
+	return out
 }
 
 //export UnboundPtStop

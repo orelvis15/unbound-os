@@ -13,7 +13,10 @@
 //! que no sean los puentes configurados.
 //!
 //! Los sockets que abre la biblioteca pasan por [`Protector`] antes de
-//! conectar, igual que los de Arti (ver `runtime.rs`). La biblioteca se carga
+//! conectar, igual que los de Arti (ver `runtime.rs`). Un puente webtunnel es
+//! una web: su nombre se resuelve con el DNS de la red física
+//! ([`Protector::resolve`]), la única consulta que sale fuera del túnel, salvo
+//! que la línea traiga `addr=IP:puerto`. La biblioteca se carga
 //! con `dlopen` solo cuando hay puentes con transporte: en los demás modos no
 //! arranca el runtime de Go.
 
@@ -27,7 +30,7 @@ use super::Protector;
 use crate::config::{BridgeLine, TorConfig};
 
 /// Transportes que la biblioteca ejecuta en proceso.
-pub const SUPPORTED: &[&str] = &["obfs4"];
+pub const SUPPORTED: &[&str] = &["obfs4", "webtunnel"];
 
 /// Argumento PT con el secreto (igual que `shim.TokenArg` en Go).
 const TOKEN_ARG: &str = "unbound";
@@ -212,9 +215,11 @@ fn persistent_token(state_dir: &std::path::Path) -> Result<String, &'static str>
 }
 
 type ProtectFn = extern "C" fn(c_int) -> c_int;
+type ResolveFn = extern "C" fn(*const c_char, *mut c_char, c_int) -> c_int;
+type StartFn = unsafe extern "C" fn(*const c_char, ProtectFn, ResolveFn) -> *mut c_char;
 
 struct Api {
-    start: unsafe extern "C" fn(*const c_char, ProtectFn) -> *mut c_char,
+    start: StartFn,
     stop: unsafe extern "C" fn(),
     free: unsafe extern "C" fn(*mut c_char),
 }
@@ -246,10 +251,7 @@ fn api() -> Option<&'static Api> {
                 (!p.is_null()).then_some(p)
             };
             Some(Api {
-                start: std::mem::transmute::<
-                    *mut libc::c_void,
-                    unsafe extern "C" fn(*const c_char, ProtectFn) -> *mut c_char,
-                >(sym(c"UnboundPtStart")?),
+                start: std::mem::transmute::<*mut libc::c_void, StartFn>(sym(c"UnboundPtStart")?),
                 stop: std::mem::transmute::<*mut libc::c_void, unsafe extern "C" fn()>(sym(
                     c"UnboundPtStop",
                 )?),
@@ -273,17 +275,60 @@ extern "C" fn pt_protect(fd: c_int) -> c_int {
     }
 }
 
+/// Contrato en `net/pt/main.go`: escribe en `buf` las direcciones separadas
+/// por espacios y devuelve cuántos octetos, o -1.
+extern "C" fn pt_resolve(host: *const c_char, buf: *mut c_char, cap: c_int) -> c_int {
+    let p = PROTECTOR.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    let Some(p) = p else { return -1 };
+    if host.is_null() || buf.is_null() {
+        return -1;
+    }
+    // SAFETY: Go pasa una cadena terminada en NUL que vive durante la llamada.
+    let Ok(host) = unsafe { CStr::from_ptr(host) }.to_str() else {
+        return -1;
+    };
+    let mut text = String::new();
+    for a in p.resolve(host) {
+        let a = a.to_string();
+        if text.len() + 1 + a.len() > usize::try_from(cap).unwrap_or(0) {
+            break;
+        }
+        if !text.is_empty() {
+            text.push(' ');
+        }
+        text.push_str(&a);
+    }
+    // SAFETY: `buf` tiene `cap` octetos y el texto cabe (comprobado arriba).
+    unsafe { std::ptr::copy_nonoverlapping(text.as_ptr().cast::<c_char>(), buf, text.len()) };
+    c_int::try_from(text.len()).unwrap_or(-1)
+}
+
 fn set_protector(p: Option<Protector>) {
     *PROTECTOR.lock().unwrap_or_else(|e| e.into_inner()) = p;
+}
+
+/// Número de la última ejecución. La biblioteca solo tiene una a la vez: quien
+/// arranca o para lo hace con este candado.
+static LATEST: Mutex<u64> = Mutex::new(0);
+
+fn latest() -> std::sync::MutexGuard<'static, u64> {
+    LATEST.lock().unwrap_or_else(|e| e.into_inner())
 }
 
 /// Ejecución activa; al soltarla se cierran el SOCKS local y sus conexiones.
 pub(crate) struct Running {
     api: &'static Api,
+    id: u64,
 }
 
 impl Drop for Running {
     fn drop(&mut self) {
+        let last = latest();
+        if *last != self.id {
+            // Un motor que tardó en parar: el siguiente ya cerró esta ejecución
+            // al arrancar la suya, y no se la puede quitar.
+            return;
+        }
         // SAFETY: función exportada por la biblioteca cargada; idempotente.
         unsafe { (self.api.stop)() };
         set_protector(None);
@@ -299,19 +344,25 @@ pub(crate) fn launch(
     let plan = plan(&cfg.bridges, &token, cfg.low_memory)?;
     let api = api().ok_or("pt-unavailable")?;
     let config = CString::new(plan.config_json).map_err(|_| "pt-config")?;
+    let mut last = latest();
+    *last += 1;
+    let id = *last;
     set_protector(Some(protector));
-    let running = Running { api };
     // SAFETY: `config` vive durante la llamada; el resultado lo reserva Go con
     // C.CString y se libera con su propia función.
     let text = unsafe {
-        let raw = (api.start)(config.as_ptr(), pt_protect);
+        let raw = (api.start)(config.as_ptr(), pt_protect, pt_resolve);
         if raw.is_null() {
-            return Err("pt-start");
+            String::new()
+        } else {
+            let text = CStr::from_ptr(raw).to_string_lossy().into_owned();
+            (api.free)(raw);
+            text
         }
-        let text = CStr::from_ptr(raw).to_string_lossy().into_owned();
-        (api.free)(raw);
-        text
     };
+    drop(last);
+    // Desde aquí, cualquier error para lo que haya arrancado.
+    let running = Running { api, id };
     let v: Value = serde_json::from_str(&text).map_err(|_| "pt-start")?;
     let addr: SocketAddr = v
         .get("addr")
@@ -362,12 +413,28 @@ mod tests {
             text += &format!("Bridge {addr} {fp}\nOBFS4\u{a0}{addr}  {fp} cert={cert}==\n");
             text += &format!("obfs4 {addr} {FP} iat-mode=2 cert={cert}\n");
         }
+        let hash = format!("{}=", &cert[..43]);
+        for (i, args) in [
+            "url=https://sitio.example/Ruta%20x/a=b ver=0.0.3".to_string(),
+            "url=https://192.0.2.1:8443".to_string(),
+            format!("sni-imitation=c.example servername=a.example,b.example cert-domain=d.example cert={hash} addr=[2001:db8::9]:443 url=https://sitio.example"),
+        ]
+        .iter()
+        .enumerate()
+        {
+            text += &format!("WebTunnel [2001:db8::{i}]:443 {fp} {args}\n");
+        }
         let utf16: Vec<u16> = text.encode_utf16().collect();
         let own = unbound_policy::bridges::parse(&utf16).expect("aceptados");
-        assert_eq!(own.len(), 10);
+        assert_eq!(own.len(), 13);
         let parsed = lines(&own.iter().map(String::as_str).collect::<Vec<_>>());
         let p = plan(&parsed, TOKEN, false).expect("el motor los separa");
-        assert_eq!(p.arti_bridges.len(), 10);
+        assert_eq!(p.arti_bridges.len(), 13);
+        assert_eq!(p.protocols, ["obfs4", "webtunnel"]);
+        // Arti no ve la web del puente: solo su dirección de relleno.
+        assert!(p.arti_bridges.iter().all(|b| !b.line.contains("example")));
+        let cfg: Value = serde_json::from_str(&p.config_json).unwrap();
+        assert_eq!(cfg["bridges"][7]["args"]["url"], "https://sitio.example");
         for b in &p.arti_bridges {
             let bb: arti_client::config::BridgeConfigBuilder =
                 b.line.parse().unwrap_or_else(|e| panic!("{}: {e}", b.line));
@@ -504,18 +571,26 @@ mod tests {
             eprintln!("UNBOUND_PT_LIB sin definir: se omite");
             return;
         }
-        struct Count(AtomicUsize);
+        struct Count(AtomicUsize, Mutex<Vec<String>>);
         impl crate::callbacks::Callbacks for Count {
             fn protect(&self, _fd: std::os::fd::RawFd) -> bool {
                 self.0.fetch_add(1, Ordering::SeqCst);
-                true
+                // Tras preguntar por un nombre nada debe salir de verdad.
+                self.1.lock().unwrap().is_empty()
+            }
+            fn resolve(&self, host: &str) -> Vec<std::net::IpAddr> {
+                self.1.lock().unwrap().push(host.to_string());
+                ["127.0.0.1", "192.0.2.1", "2001:db8::5"]
+                    .iter()
+                    .map(|a| a.parse().unwrap())
+                    .collect()
             }
             fn owner_uid(&self, _: u8, _: SocketAddr, _: SocketAddr) -> i32 {
                 -1
             }
             fn on_state(&self, _: u64, _: unbound_policy::State, _: &str) {}
         }
-        let count = Arc::new(Count(AtomicUsize::new(0)));
+        let count = Arc::new(Count(AtomicUsize::new(0), Mutex::new(Vec::new())));
         // Un "puente" local que acepta TCP: el apretón obfs4 fallará, pero la
         // conexión tiene que llegar y pasar antes por protect.
         let bridge = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
@@ -538,7 +613,71 @@ mod tests {
         let line = &tcfg.bridges[0].line;
         let settings = line.split_whitespace().last().unwrap().to_string();
 
-        let mut s = std::net::TcpStream::connect(proxy.addr).unwrap();
+        let mut s = socks(proxy.addr, &settings);
+        let std::net::SocketAddr::V4(v4) = baddr else {
+            panic!()
+        };
+        let mut req = vec![5, 1, 0, 1];
+        req.extend_from_slice(&v4.ip().octets());
+        req.extend_from_slice(&v4.port().to_be_bytes());
+        s.write_all(&req).unwrap();
+        let (_conn, _) = bridge.accept().expect("la conexión llega al puente");
+        assert!(count.0.load(Ordering::SeqCst) >= 1, "protect desde Go");
+        // Un motor anterior que termina tarde no para el nuevo ni le quita
+        // `protect`.
+        let (newer, newer_cfg) =
+            launch(&cfg, Protector::new(count.clone())).expect("segundo arranque");
+        let newer_proxy = newer_cfg.pt_proxy.unwrap().addr;
+        assert!(
+            std::net::TcpStream::connect(proxy.addr).is_err(),
+            "arrancar cierra la anterior"
+        );
+        drop(running);
+        socks(newer_proxy, &settings);
+        assert!(PROTECTOR.lock().unwrap().is_some());
+        drop(newer);
+        assert!(
+            std::net::TcpStream::connect(newer_proxy).is_err(),
+            "el SOCKS se cierra al parar"
+        );
+        assert!(PROTECTOR.lock().unwrap().is_none());
+        assert!(count.1.lock().unwrap().is_empty(), "obfs4 no resuelve nada");
+
+        // webtunnel: pregunta por el nombre de la URL y marca sus direcciones.
+        let mut web = cfg.clone();
+        web.bridges = lines(&[&format!(
+            "webtunnel [2001:db8::7]:443 {FP} url=https://sitio.example/x ver=0.0.3"
+        )]);
+        count.0.store(0, Ordering::SeqCst);
+        let (running, tcfg) = launch(&web, Protector::new(count.clone())).expect("arranque");
+        let line = &tcfg.bridges[0].line;
+        let settings = line.split_whitespace().last().unwrap().to_string();
+        let mut s = socks(tcfg.pt_proxy.clone().unwrap().addr, &settings);
+        let mut req = vec![5, 1, 0, 4];
+        req.extend_from_slice(
+            &"2001:db8::7"
+                .parse::<std::net::Ipv6Addr>()
+                .unwrap()
+                .octets(),
+        );
+        req.extend_from_slice(&443u16.to_be_bytes());
+        s.write_all(&req).unwrap();
+        let mut rep = [0u8; 10];
+        s.read_exact(&mut rep).unwrap();
+        assert_eq!(rep[1], 4, "sin protect no hay conexión");
+        assert_eq!(*count.1.lock().unwrap(), ["sitio.example"]);
+        assert_eq!(
+            count.0.load(Ordering::SeqCst),
+            2,
+            "marca las dos direcciones útiles y no la de loopback"
+        );
+        drop(running);
+    }
+
+    /// Saludo SOCKS5 con los argumentos que envía Arti.
+    fn socks(proxy: SocketAddr, settings: &str) -> std::net::TcpStream {
+        use std::io::{Read, Write};
+        let mut s = std::net::TcpStream::connect(proxy).unwrap();
         s.set_read_timeout(Some(std::time::Duration::from_secs(10)))
             .unwrap();
         s.write_all(&[5, 1, 2]).unwrap();
@@ -552,19 +691,6 @@ mod tests {
         let mut st = [0u8; 2];
         s.read_exact(&mut st).unwrap();
         assert_eq!(st, [1, 0]);
-        let std::net::SocketAddr::V4(v4) = baddr else {
-            panic!()
-        };
-        let mut req = vec![5, 1, 0, 1];
-        req.extend_from_slice(&v4.ip().octets());
-        req.extend_from_slice(&v4.port().to_be_bytes());
-        s.write_all(&req).unwrap();
-        let (_conn, _) = bridge.accept().expect("la conexión llega al puente");
-        assert!(count.0.load(Ordering::SeqCst) >= 1, "protect desde Go");
-        drop(running);
-        assert!(
-            std::net::TcpStream::connect(proxy.addr).is_err(),
-            "el SOCKS se cierra al parar"
-        );
+        s
     }
 }

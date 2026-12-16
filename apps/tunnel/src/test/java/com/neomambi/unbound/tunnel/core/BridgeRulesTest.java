@@ -10,6 +10,7 @@ import static com.neomambi.unbound.common.IUnboundTunnel.BRIDGE_FORMAT;
 import static com.neomambi.unbound.common.IUnboundTunnel.BRIDGE_TOO_LONG;
 import static com.neomambi.unbound.common.IUnboundTunnel.BRIDGE_TOO_MANY;
 import static com.neomambi.unbound.common.IUnboundTunnel.BRIDGE_UNSUPPORTED;
+import static com.neomambi.unbound.common.IUnboundTunnel.BRIDGE_URL;
 import static com.neomambi.unbound.tunnel.core.ServiceRuleSet.*;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
@@ -33,6 +34,8 @@ public class BridgeRulesTest {
     static final String FP = "4352E58420E68F5E40BF7C74FADDCCD9D1349413";
     static final String CERT = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMw";
     private static final String DIRECT = "192.0.2.1:443 " + FP;
+    static final String WEB = "webtunnel [2001:db8::7]:443 " + FP;
+    static final String HASH = CERT.substring(0, 43) + "=";
     private static final String OBFS4 = "obfs4 192.0.2.11:443 " + FP + " cert=" + CERT + " iat-mode=0";
 
     @Parameterized.Parameters(name = "{0}")
@@ -84,7 +87,8 @@ public class BridgeRulesTest {
             {"hola", BRIDGE_FORMAT}, {"Bridge", BRIDGE_FORMAT}, {"obfs4x 192.0.2.1:1 " + FP, BRIDGE_FORMAT},
             {"brİdge " + DIRECT, BRIDGE_FORMAT}, {"obſs4 " + DIRECT, BRIDGE_FORMAT},
             {"snowflake 192.0.2.3:80 " + FP, BRIDGE_UNSUPPORTED},
-            {"WebTunnel [2001:db8::2]:443 " + FP + " url=https://e.example", BRIDGE_UNSUPPORTED},
+            {"webtunnel sitio.example:443", BRIDGE_ADDRESS}, {"webtunnel [2001:db8::2]:443 x", BRIDGE_FINGERPRINT},
+            {WEB, BRIDGE_URL}, {WEB + " url=http://sitio.example/x", BRIDGE_URL},
             {"obfs4", BRIDGE_ADDRESS}, {"obfs4 puente.example:443 " + FP, BRIDGE_ADDRESS},
             {"obfs4 192.0.2.1:0 " + FP, BRIDGE_ADDRESS}, {"obfs4 192.0.2.1:65536 " + FP, BRIDGE_ADDRESS},
             {"obfs4 192.0.2.256:1 " + FP, BRIDGE_ADDRESS}, {"obfs4 2001:db8::1:443 " + FP, BRIDGE_ADDRESS},
@@ -100,6 +104,41 @@ public class BridgeRulesTest {
         for (Object[] c : cases) {
             rejects((int) c[1], 1, (String) c[0]);
             rejects((int) c[1], 3, DIRECT + "\r\n\r" + c[0] + "\n" + OBFS4);
+        }
+    }
+
+    @Test
+    public void acceptsWebtunnel() {
+        String line = WEB + " url=https://sitio.example/Ruta%20x/a=b ver=0.0.3";
+        accepts(line, line);
+        accepts("Bridge WebTunnel [2001:db8::7]:443 " + FP.toLowerCase(Locale.ROOT)
+                + " ver=0.0.3 url=HTTPS://Sitio.Example/Ruta%20x/a=b\n" + WEB + " url=https://otro.example", line);
+        String all = WEB + " url=https://sitio.example:8443 addr=192.0.2.9:8443 cert=" + HASH
+                + " cert-domain=a.example servername=b.example,c.example sni-imitation=d.example ver=0.0.3";
+        accepts(all, all);
+        accepts(WEB + " url=https://192.0.2.1/x", WEB + " url=https://192.0.2.1/x");
+    }
+
+    @Test
+    public void webtunnelAddressIsAWebPage() {
+        for (String url : new String[] {"", "https://", "https:///x", "http://sitio.example/x", "https:/sitio.example",
+            "https://sitio", "https://sitio.example.", "https://-a.example", "https://a_b.example", "https://1.2.3",
+            "https://1.2.3.0x4", "https://192.0.2.01", "https://[2001:db8::1]/x", "https://a:b@sitio.example/",
+            "https://sitio.example:0/", "https://sitio.example:/", "https://sitio.example/?a=1",
+            "https://sitio.example?a=1", "https://sitio.example/#x", "https://sitio.example/%2",
+            "https://sitio.example/%zz", "https://sitio.example/\\x", "https://sitio.example/\"x"}) {
+            rejects(BRIDGE_URL, 1, WEB + " url=" + url);
+        }
+        Object[][] extras = {
+            {"addr=sitio.example:443", BRIDGE_ADDRESS}, {"addr=192.0.2.1", BRIDGE_ADDRESS},
+            {"cert=abc", BRIDGE_CERT}, {"cert=" + CERT.substring(0, 44), BRIDGE_CERT},
+            {"cert=" + CERT.substring(0, 42) + "=", BRIDGE_CERT}, {"cert=" + CERT.substring(0, 44) + "=", BRIDGE_CERT},
+            {"cert-domain=sitio", BRIDGE_ARGUMENT}, {"servername=a.example,", BRIDGE_ARGUMENT},
+            {"ver=", BRIDGE_ARGUMENT}, {"ver=a;b", BRIDGE_ARGUMENT}, {"URL=https://sitio.example/x", BRIDGE_ARGUMENT},
+            {"url=https://sitio.example/x", BRIDGE_ARGUMENT}, {"utls=none", BRIDGE_ARGUMENT}, {"sobra", BRIDGE_ARGUMENT},
+        };
+        for (Object[] e : extras) {
+            rejects((int) e[1], 1, WEB + " url=https://sitio.example/x " + e[0]);
         }
     }
 

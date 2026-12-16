@@ -8,7 +8,7 @@
 //! - El descriptor TUN no se cierra nunca (ver [`crate::io::TunFd`]).
 
 use std::collections::BTreeMap;
-use std::net::SocketAddr;
+use std::net::{IpAddr, SocketAddr};
 use std::os::fd::RawFd;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::atomic::{AtomicI64, Ordering};
@@ -75,6 +75,34 @@ impl Callbacks for JniCallbacks {
                 })
         }));
         matches!(r, Ok(Ok(true)))
+    }
+
+    fn resolve(&self, host: &str) -> Vec<IpAddr> {
+        let r = catch_unwind(AssertUnwindSafe(|| {
+            self.vm
+                .attach_current_thread(|env| -> jni::errors::Result<String> {
+                    let h = env.new_string(host)?;
+                    let out = env
+                        .call_method(
+                            self.obj.as_obj(),
+                            jni_str!("resolve"),
+                            jni_sig!("(Ljava/lang/String;)Ljava/lang/String;"),
+                            &[JValue::Object(&h)],
+                        )?
+                        .l()?;
+                    if out.is_null() {
+                        return Ok(String::new());
+                    }
+                    env.cast_local::<JString>(out)?.try_to_string(env)
+                })
+        }));
+        match r {
+            Ok(Ok(text)) => text
+                .split_whitespace()
+                .filter_map(|a| a.parse().ok())
+                .collect(),
+            _ => Vec::new(),
+        }
     }
 
     fn owner_uid(&self, ip_protocol: u8, src: SocketAddr, dst: SocketAddr) -> i32 {

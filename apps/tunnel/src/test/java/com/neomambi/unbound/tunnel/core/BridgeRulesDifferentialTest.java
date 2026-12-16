@@ -31,6 +31,20 @@ public class BridgeRulesDifferentialTest {
         "cert=" + BridgeRulesTest.CERT + "===", "cert=", "cert", "Cert=" + BridgeRulesTest.CERT,
     };
     private static final String[] MODES = {"iat-mode=0", "iat-mode=2", "", "iat-mode=9", "iat-mode", "iat-mode=00"};
+    /** Trozos de una URL: los dos primeros de cada grupo son válidos. */
+    private static final String[][] URL = {
+        {"https://", "HTTPS://", "http://", "https:/", "https//", "https:///", ""},
+        {"sitio.example", "a-1.B2.example", "192.0.2.1", "sitio", "-a.example", "a-.example", "a..example", "1.2.3",
+            "a.1b", "192.0.2.256", "u@a.example", "[::1]", "a_b.example", ".example", "a.example.", ""},
+        {"", ":8443", ":0", ":", ":65536", ":44x", ":1:2"},
+        {"", "/Ruta/%2Fx;a=b,c@d:e", "/", "/%2", "/%", "/%g0", "/?a", "?a", "/#", "/\"", "/\u00f1", "//"},
+    };
+    private static final String[] WEB_ARGS = {
+        "ver=0.0.3", "addr=192.0.2.9:8443", "cert=" + BridgeRulesTest.HASH, "cert-domain=a.example",
+        "servername=a.example,b.example", "sni-imitation=a.example", "addr=[::1]:443", "ver=1+b-2.C",
+        "ver=", "ver=a_b", "addr=a.example:443", "cert=", "cert=" + BridgeRulesTest.CERT, "cert-domain=a.example,b.example",
+        "servername=", "servername=,a.example", "sni-imitation=a", "utls=none", "Ver=1", "x", "=", "url=https://b.example",
+    };
     private static final String[] GAPS = {
         " ", " ", " ", " ", "  ", "\t", " ", "﻿", "​", "　", "\n", "\n", "\r\n", "\r", "\n\n", "",
     };
@@ -47,7 +61,26 @@ public class BridgeRulesDifferentialTest {
 
     private static String line(Random r) {
         String bridge = pick(r, ADDRESSES, 9) + " " + pick(r, FINGERPRINTS, 2);
+        if (r.nextInt(3) == 0) {
+            return web(r, "webtunnel " + bridge);
+        }
         return r.nextBoolean() ? bridge : "obfs4 " + bridge + " " + pick(r, CERTS, 3) + " " + pick(r, MODES, 3);
+    }
+
+    private static String web(Random r, String head) {
+        StringBuilder url = new StringBuilder(r.nextInt(30) == 0 ? "URL=" : "url=");
+        for (String[] part : URL) {
+            url.append(part[r.nextInt(r.nextInt(12) == 0 ? part.length : 2)]);
+        }
+        java.util.List<String> args = new java.util.ArrayList<>();
+        if (r.nextInt(30) != 0) {
+            args.add(url.toString());
+        }
+        for (int i = r.nextInt(4); i > 0; i--) {
+            args.add(WEB_ARGS[r.nextInt(r.nextInt(10) == 0 ? WEB_ARGS.length : 8)]);
+        }
+        java.util.Collections.shuffle(args, r);
+        return head + " " + String.join(" ", args);
     }
 
     private static String text(Random r) {
@@ -70,7 +103,8 @@ public class BridgeRulesDifferentialTest {
     public void sameAnswerForAnyText() {
         Random r = new Random(0xB81D6E);
         int accepted = 0;
-        int[] reasons = new int[10];
+        int[] reasons = new int[12];
+        int webs = 0;
         for (int i = 0; i < 200_000; i++) {
             String t = text(r);
             BridgeList j = ServiceRules.JAVA.parseBridges(t);
@@ -78,13 +112,15 @@ public class BridgeRulesDifferentialTest {
             assertEquals(t, j.reason + ":" + j.line, n.reason + ":" + n.line);
             assertEquals(t, j.lines, n.lines);
             accepted += j.ok() ? 1 : 0;
+            webs += j.ok() && j.lines.toString().contains("webtunnel") ? 1 : 0;
             reasons[j.reason]++;
         }
-        System.out.println("BridgeRulesDifferentialTest: " + accepted + " textos aceptados, motivos "
+        System.out.println("BridgeRulesDifferentialTest: " + accepted + " textos aceptados (" + webs + " con webtunnel), motivos "
                 + java.util.Arrays.toString(reasons));
         // La batería llega a las dos ramas y a casi todos los motivos.
         assertTrue("aceptados " + accepted, accepted > 10_000);
-        for (int reason : new int[] {1, 4, 5, 6, 7, 8, 9}) {
+        assertTrue("con webtunnel " + webs, webs > 2_000);
+        for (int reason : new int[] {1, 4, 5, 6, 7, 8, 9, 11}) {
             assertTrue("motivo " + reason + ": " + reasons[reason], reasons[reason] > 20);
         }
     }
