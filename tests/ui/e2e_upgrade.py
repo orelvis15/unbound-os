@@ -106,8 +106,10 @@ def inbox(dev: Device, contact: str | None) -> list[list[str]]:
 
 
 def records_of(dev: Device, package: str) -> set[str]:
+    """Pantallas de `package` en la pila. El volcado nombra también actividades
+    ya destruidas (historial de orientación): esas no cuentan."""
     out = dev.sh("dumpsys activity activities")
-    return set(re.findall(rf"ActivityRecord\{{(\w+) u0 {re.escape(package)}/", out))
+    return set(re.findall(rf"Hist +#\d+: ActivityRecord\{{(\w+) u0 {re.escape(package)}/", out))
 
 
 def main() -> int:

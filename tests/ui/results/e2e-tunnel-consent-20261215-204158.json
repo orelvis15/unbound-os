@@ -1,0 +1,65 @@
+{
+  "checks": [
+    {
+      "check": "sin consentimiento: el túnel arranca (solo malla)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "sin consentimiento: ningún cierre",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "sin consentimiento: el túnel no queda en marcha",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "sin consentimiento: el vigía no lo rearranca",
+      "ok": true,
+      "detail": "12-15 20:40:38.620 16762 16762 W UnboundGuard: el proceso del túnel murió sin pararse; rearranque en 0 ms"
+    },
+    {
+      "check": "arranque sin consentimiento: el servicio se para",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "arranque sin consentimiento: ningún cierre",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "arranque sin consentimiento: el túnel no queda en marcha",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "con consentimiento: el túnel arranca (solo malla)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "con consentimiento: tras kill -9 el túnel vuelve",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "con consentimiento: lo rearranca el vigía",
+      "ok": true,
+      "detail": "12-15 20:41:56.844 17358 17358 W UnboundGuard: el proceso del túnel murió sin pararse; rearranque en 0 ms"
+    },
+    {
+      "check": "con consentimiento: ningún cierre",
+      "ok": true,
+      "detail": "[]"
+    }
+  ],
+  "pid_1": "16723",
+  "restart_after_s": 60.6,
+  "crashes": [],
+  "system_restart_stopped_cleanly": false,
+  "crashes_plain": [],
+  "pid_2": "17326"
+}
