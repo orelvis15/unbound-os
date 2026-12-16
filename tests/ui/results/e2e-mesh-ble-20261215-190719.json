@@ -1,0 +1,201 @@
+{
+  "checks": [
+    {
+      "check": "A: transporte Bluetooth en Rust",
+      "ok": false,
+      "detail": "malla rust\n12-15 19:02:54.746 11164 11164 I UnboundMesh: reglas del servicio rust\n12-15 19:02:54.746 11164 11164 I UnboundMesh: historial rust\n12-15 19:02:54.779 11164 11183 I UnboundMesh: BLE activo\n"
+    },
+    {
+      "check": "A: Bluetooth en marcha",
+      "ok": true,
+      "detail": "malla rust\n12-15 19:02:54.746 11164 11164 I UnboundMesh: reglas del servicio rust\n12-15 19:02:54.746 11164 11164 I UnboundMesh: historial rust\n12-15 19:02:54.779 11164 11183 I UnboundMesh: BLE activo\n"
+    },
+    {
+      "check": "B: transporte Bluetooth en Rust",
+      "ok": false,
+      "detail": "malla rust\n12-15 19:02:58.023  7729  7729 I UnboundMesh: reglas del servicio rust\n12-15 19:02:58.024  7729  7729 I UnboundMesh: historial rust\n12-15 19:02:58.043  7729  7756 I UnboundMesh: BLE activo\n"
+    },
+    {
+      "check": "B: Bluetooth en marcha",
+      "ok": true,
+      "detail": "malla rust\n12-15 19:02:58.023  7729  7729 I UnboundMesh: reglas del servicio rust\n12-15 19:02:58.024  7729  7729 I UnboundMesh: historial rust\n12-15 19:02:58.043  7729  7756 I UnboundMesh: BLE activo\n"
+    },
+    {
+      "check": "A añade a B",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "B añade a A",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "A→B: entregado (0.7 s)",
+      "ok": true,
+      "detail": "estado 3"
+    },
+    {
+      "check": "A→B: el texto es el mismo",
+      "ok": true,
+      "detail": "18 caracteres"
+    },
+    {
+      "check": "B→A: entregado (0.7 s)",
+      "ok": true,
+      "detail": "estado 3"
+    },
+    {
+      "check": "B→A: el texto es el mismo",
+      "ok": true,
+      "detail": "22 caracteres"
+    },
+    {
+      "check": "A→B 3.000 octetos: entregado (0.7 s)",
+      "ok": true,
+      "detail": "estado 3"
+    },
+    {
+      "check": "A→B 3.000 octetos: el texto es el mismo",
+      "ok": true,
+      "detail": "3000 caracteres"
+    },
+    {
+      "check": "B→A 16.000 octetos: entregado (1.5 s)",
+      "ok": true,
+      "detail": "estado 3"
+    },
+    {
+      "check": "B→A 16.000 octetos: el texto es el mismo",
+      "ok": true,
+      "detail": "4009 caracteres"
+    },
+    {
+      "check": "A→B 16.000 octetos: entregado (1.5 s)",
+      "ok": true,
+      "detail": "estado 3"
+    },
+    {
+      "check": "A→B 16.000 octetos: el texto es el mismo",
+      "ok": true,
+      "detail": "4009 caracteres"
+    },
+    {
+      "check": "ráfaga de 20: completa y en orden (6.9 s)",
+      "ok": true,
+      "detail": "['rafaga-00', 'rafaga-01', 'rafaga-02', 'rafaga-03', 'rafaga-04', 'rafaga-05', 'rafaga-06', 'rafaga-07', 'rafaga-08', 'rafaga-09', 'rafaga-10', 'rafaga-11', 'rafaga-12', 'rafaga-13', 'rafaga-14', 'rafaga-15', 'rafaga-16', 'rafaga-17', 'rafaga-18', 'rafaga-19']"
+    },
+    {
+      "check": "B sin Bluetooth: el mensaje de A espera",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "check": "B enciende Bluetooth: el mensaje llega solo (60.4 s)",
+      "ok": false,
+      "detail": "1"
+    },
+    {
+      "check": "A sin Bluetooth: el mensaje de B espera",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "check": "A enciende Bluetooth: el mensaje llega solo (15.0 s)",
+      "ok": true,
+      "detail": "3"
+    },
+    {
+      "check": "B arranca sin Bluetooth y no se cierra",
+      "ok": true,
+      "detail": "19:04:58.363  8778  8778 I UnboundMesh: reglas del servicio rust\n12-15 19:04:58.364  8778  8778 I UnboundMesh: historial rust\n12-15 19:04:58.368  8778  8798 I UnboundMesh: BLE no disponible o apagado\n"
+    },
+    {
+      "check": "B lo enciende con el servicio en marcha: el mensaje llega (60.7 s)",
+      "ok": false,
+      "detail": "1"
+    },
+    {
+      "check": "B muerto: el mensaje de A espera",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "check": "B arranca de nuevo: el mensaje llega (2.9 s)",
+      "ok": true,
+      "detail": "3"
+    },
+    {
+      "check": "A: ningún cierre de la malla",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "B: ningún cierre de la malla",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "A no se anuncia",
+      "ok": true,
+      "detail": "-15 19:06:12.420 15381 15381 I UnboundMesh: historial rust\n12-15 19:06:12.430 15381 15402 I UnboundMesh: sin anunciante BLE: solo modo central\n12-15 19:06:12.435 15381 15402 I UnboundMesh: BLE activo\n"
+    },
+    {
+      "check": "A→B, un enlace: entregado (0.6 s)",
+      "ok": true,
+      "detail": "estado 3"
+    },
+    {
+      "check": "A→B, un enlace: el texto es el mismo",
+      "ok": true,
+      "detail": "14 caracteres"
+    },
+    {
+      "check": "B→A, un enlace: entregado (0.5 s)",
+      "ok": true,
+      "detail": "estado 3"
+    },
+    {
+      "check": "B→A, un enlace: el texto es el mismo",
+      "ok": true,
+      "detail": "23 caracteres"
+    },
+    {
+      "check": "A→B 16.000 octetos, un enlace: entregado (60.4 s)",
+      "ok": false,
+      "detail": "estado 1"
+    },
+    {
+      "check": "A→B 16.000 octetos, un enlace: el texto es el mismo",
+      "ok": false,
+      "detail": "None caracteres"
+    },
+    {
+      "check": "B→A 16.000 octetos, un enlace: entregado (0.9 s)",
+      "ok": true,
+      "detail": "estado 3"
+    },
+    {
+      "check": "B→A 16.000 octetos, un enlace: el texto es el mismo",
+      "ok": true,
+      "detail": "4009 caracteres"
+    }
+  ],
+  "label": "java",
+  "seconds": {
+    "A→B": 0.7,
+    "B→A": 0.7,
+    "A→B 3.000 octetos": 0.7,
+    "B→A 16.000 octetos": 1.5,
+    "A→B 16.000 octetos": 1.5,
+    "ráfaga de 20": 6.9,
+    "B vuelve a encender": null,
+    "A vuelve a encender": 15.0,
+    "B arrancó sin Bluetooth": null,
+    "B arranca de nuevo": 2.9,
+    "A→B, un enlace": 0.6,
+    "B→A, un enlace": 0.5,
+    "A→B 16.000 octetos, un enlace": null,
+    "B→A 16.000 octetos, un enlace": 0.9
+  }
+}
