@@ -301,4 +301,6 @@ cargo test -p unbound-net -- --ignored    # arranque real de Tor (red pública)
   corte al parar).
 - `tests/tor_live.rs` (`#[ignore]`): arranque contra la red Tor real.
 - `tests/mesh_egress_live.rs` (`#[ignore]`): un motor sin red propia arranca
-  Tor desde cero solo a través de otro que hace de pasarela.
+  Tor desde cero solo a través de otro que hace de pasarela, primero por un
+  socket directo y después por las tramas cifradas de `unbound-mesh`
+  (dependencia solo de pruebas).

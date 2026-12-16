@@ -18,6 +18,9 @@ use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::sync::Arc;
 
 use crate::crypto::{RandomSource, X25519KeyPair};
+
+#[cfg(unix)]
+pub mod driver;
 use crate::noise::{CipherState, HandshakePattern, HandshakeState};
 
 /// Primer byte de toda trama de salida. Los paquetes de Neo Mambí empiezan por
@@ -712,6 +715,13 @@ impl Egress {
             if notify_peer && c.send.is_some() {
                 self.send_inner(key, &[CLOSE, why], out);
             }
+            // Un cierre «normal» antes de OPENED no es una apertura: la pasarela
+            // soltó el flujo sin llegar a conectar.
+            let why = if why == code::OK {
+                code::UNREACHABLE
+            } else {
+                why
+            };
             self.drop_candidate(key, Some(why), out);
             return;
         }

@@ -451,6 +451,21 @@ fn gateway_that_never_connects_times_out() {
 }
 
 #[test]
+fn gateway_closing_before_it_answers_is_a_failure() {
+    // La pasarela suelta el flujo mientras conecta (su socket local se cerró):
+    // el cliente no puede tomarlo por una apertura.
+    let mut net = pair();
+    net.nodes[1].connect = None;
+    let s = net.open(0);
+    let gs = connect(&net.take(1)).unwrap().0;
+    let a = net.nodes[1].e.close(gs);
+    net.run(1, a);
+    let ev = net.take(0);
+    assert!(!ev.iter().any(|a| matches!(a, Action::Opened { .. })));
+    assert_eq!(Some(code::UNREACHABLE), closed(&ev, s));
+}
+
+#[test]
 fn link_down_closes_both_ends() {
     let mut net = pair();
     let s = net.open(0);

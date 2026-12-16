@@ -126,7 +126,11 @@ Por fases, cada una con sus pruebas:
    pasarela: 4 conexiones, todas a relés, ninguna por la red
    (`net/engine/tests/mesh_egress_live.rs`).
 3. En Android: servicio de malla, comunicación entre apps y ensayo capturado con dos
-   emuladores, uno sin red móvil.
+   emuladores, uno sin red móvil. **En curso**. Hecho: `egress::driver` en `rust/mesh` une
+   los canales con sockets locales; el 2026-12-16, en el Mac, Arti arrancó desde cero en
+   8,1 s solo por tramas cifradas entre dos conductores (5826 tramas, unos 2,7 MB, ninguna de
+   más de 512 bytes). Falta la frontera JNI, el servicio de malla, la comunicación entre
+   apps y el ensayo en emuladores.
 4. Ajustes: los dos interruptores, con su cuota y su aviso.
 
 [ESTADO.md](ESTADO.md) dice hasta dónde se ha llegado.

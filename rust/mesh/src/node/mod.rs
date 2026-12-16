@@ -475,6 +475,25 @@ impl MeshNode {
         self.locked(|st| Ok(st.contacts.values().cloned().collect()))
     }
 
+    /// Par Noise propio, para los canales de salida por la malla
+    /// ([`crate::egress`]): la misma clave que ya conocen los contactos.
+    pub fn noise_key_pair(&self) -> Result<crate::crypto::X25519KeyPair, NodeError> {
+        self.locked(|st| Ok(st.me.noise_key_pair().clone()))
+    }
+
+    /// Claves Noise de los contactos verificados (los únicos que pueden usar
+    /// este teléfono como pasarela, o servirle de pasarela).
+    pub fn verified_noise_keys(&self) -> Result<Vec<[u8; 32]>, NodeError> {
+        self.locked(|st| {
+            Ok(st
+                .contacts
+                .values()
+                .filter(|c| c.status == Contact::VERIFIED)
+                .map(Contact::noise_key)
+                .collect())
+        })
+    }
+
     /// Contactos en JSON para la interfaz (sin claves privadas).
     pub fn list_contacts_json(&self) -> Result<String, NodeError> {
         self.locked(|st| {

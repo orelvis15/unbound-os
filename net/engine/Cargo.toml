@@ -74,3 +74,6 @@ ipstack = "1.1.1"
 # Registros de Arti en las pruebas en vivo (UNBOUND_TRACE=<filtro>).
 tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "env-filter", "std"] }
 tokio = { version = "1.54", features = ["rt-multi-thread", "net", "time", "sync", "macros", "io-util", "test-util"] }
+# Protocolo de canales de la salida por la malla, para la prueba en vivo de
+# extremo a extremo (tests/mesh_egress_live.rs). Solo en pruebas.
+unbound-mesh = { path = "../../rust/mesh" }
