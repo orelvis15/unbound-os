@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Neo Mambi, LLC
 //! Frontera JNI: `com.neomambi.unbound.meshcore.NativeMeshNode`, `NativeMessageLog`
-//! (en [`history`]), `NativeServiceRules` (en [`service`]) y `NativeBench`.
+//! (en [`history`]), `NativeServiceRules` (en [`service`]), `NativeBleLinks` (en
+//! [`ble`]) y `NativeBench`.
 //!
 //! Solo se compila con la característica `jni`; el núcleo no depende de ella.
 //!
@@ -413,6 +414,8 @@ enum Fault {
     Closed,
     /// Historial cerrado (`NativeMessageLog`).
     LogClosed,
+    /// Enlaces Bluetooth cerrados (`NativeBleLinks`).
+    BleClosed,
     Jni(jni::errors::Error),
     Io(io::Error),
 }
@@ -470,6 +473,11 @@ fn raise_fault(env: &mut Env, class: &JClass, fault: Fault) -> jni::errors::Resu
             env,
             "java/lang/IllegalStateException",
             "NativeMessageLog cerrado",
+        ),
+        Fault::BleClosed => throw_new(
+            env,
+            "java/lang/IllegalStateException",
+            "NativeBleLinks cerrado",
         ),
         Fault::Io(e) => throw_new(env, "java/io/IOException", &e.to_string()),
         Fault::Node(NodeError::Mesh(m)) => {
@@ -897,6 +905,8 @@ export!(
     }
 );
 
-// Historial de conversaciones (NativeMessageLog); usa `export!` de arriba.
+// Enlaces Bluetooth (NativeBleLinks), historial (NativeMessageLog) y reglas del
+// servicio (NativeServiceRules); usan `export!` de arriba.
+mod ble;
 mod history;
 mod service;

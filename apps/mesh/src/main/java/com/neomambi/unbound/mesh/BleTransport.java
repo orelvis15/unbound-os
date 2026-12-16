@@ -24,7 +24,10 @@ import android.bluetooth.le.ScanCallback;
 import android.bluetooth.le.ScanFilter;
 import android.bluetooth.le.ScanResult;
 import android.bluetooth.le.ScanSettings;
+import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Handler;
@@ -32,6 +35,9 @@ import android.os.ParcelUuid;
 import android.os.SystemClock;
 import android.util.Log;
 
+import com.neomambi.unbound.meshcore.BleCommand;
+import com.neomambi.unbound.meshcore.BleEvent;
+import com.neomambi.unbound.meshcore.BleLinks;
 import com.neomambi.unbound.meshcore.transport.Link;
 import com.neomambi.unbound.meshcore.transport.Transport;
 import com.neomambi.unbound.meshcore.transport.TransportListener;
@@ -53,6 +59,11 @@ import java.util.UUID;
  * El anuncio solo lleva el UUID de servicio de 128 bits: sin nombre, sin
  * identificador de par y sin datos de fabricante.
  *
+ * Esta clase solo habla con Android: cada aviso se convierte en un
+ * {@link BleEvent} y cada {@link BleCommand}, en una llamada. A quién
+ * conectarse, los pasos, las colas, los plazos y los reintentos los decide
+ * {@link BleLinks} (en Rust, rust/mesh/src/ble.rs).
+ *
  * Todo el estado se manipula en el hilo del servicio de malla.
  */
 @SuppressLint("MissingPermission")
@@ -64,38 +75,34 @@ final class BleTransport implements Transport {
     static final UUID CCCD = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb");
 
     private static final String TAG = MeshService.TAG;
-    private static final int REQUESTED_MTU = 512;
-    private static final int DEFAULT_MTU = 23;
-    private static final long CONNECT_TIMEOUT_MS = 8_000L;
-    private static final long ACK_TIMEOUT_MS = 3_000L;
-    private static final long SCAN_RESTART_MS = 30_000L;
-    private static final long[] BACKOFF_MS = {1_000L, 2_000L, 4_000L, 5_000L};
-    private static final int MAX_QUEUED = 64;
-    private static final int MAX_CENTRAL_LINKS = 7;
 
     private final Context context;
     private final Handler handler;
+    private final BleLinks links;
+    private final Runnable tick = () -> on(BleEvent.tick());
     private TransportListener listener;
-    private boolean running;
+    private boolean listening;
+    private boolean released;
 
-    private BluetoothAdapter adapter;
-    private BluetoothGattServer server;
+    private volatile BluetoothGattServer server;
     private BluetoothGattCharacteristic serverTx;
     private BluetoothLeAdvertiser advertiser;
     private BluetoothLeScanner scanner;
 
-    private final Map<String, Central> centrals = new HashMap<>();
-    private final Map<String, Peripheral> peripherals = new HashMap<>();
-    private final Map<String, Integer> serverMtu = new HashMap<>();
-    private final Map<String, long[]> retryAt = new HashMap<>(); // {instante, intento}
+    /** Órdenes por ejecutar: ejecutar una puede dar lugar a otras. */
+    private final ArrayDeque<BleCommand> pending = new ArrayDeque<>();
+    private boolean executing;
+    /** El vecino del escaneo en curso, para la orden CONNECT que provoque. */
+    private BluetoothDevice scanned;
+    private final Map<Long, Client> clients = new HashMap<>();
+    /** Centrales suscritos al servidor propio, por dirección. */
+    private final Map<String, BluetoothDevice> subscribers = new HashMap<>();
+    private final Map<String, BleLink> live = new HashMap<>();
 
-    /** Notificaciones del servidor, en serie para todos los dispositivos. */
-    private final ArrayDeque<Object[]> notifyQueue = new ArrayDeque<>();
-    private boolean notifyInFlight;
-
-    BleTransport(Context context, Handler handler) {
+    BleTransport(Context context, Handler handler, BleLinks links) {
         this.context = context.getApplicationContext();
         this.handler = handler;
+        this.links = links;
     }
 
     static boolean hasPermissions(Context c) {
@@ -116,30 +123,16 @@ final class BleTransport implements Transport {
     @Override
     public void start(TransportListener l) {
         handler.post(() -> {
-            if (running) {
+            if (released) {
                 return;
             }
             listener = l;
-            BluetoothManager bm = context.getSystemService(BluetoothManager.class);
-            adapter = bm == null ? null : bm.getAdapter();
-            if (adapter == null || !adapter.isEnabled()) {
-                Log.i(TAG, "BLE no disponible o apagado");
-                return;
+            if (!listening) {
+                listening = true;
+                context.registerReceiver(radio, new IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED), null,
+                        handler);
             }
-            if (!hasPermissions(context)) {
-                Log.i(TAG, "BLE sin permisos de dispositivos cercanos");
-                return;
-            }
-            try {
-                openServer(bm);
-                startAdvertising();
-                startScan();
-                running = true;
-                Log.i(TAG, "BLE activo");
-            } catch (SecurityException | IllegalStateException e) {
-                Log.w(TAG, "BLE no arrancó: " + e.getClass().getSimpleName());
-                stopNow();
-            }
+            on(BleEvent.start(ready()));
         });
     }
 
@@ -148,50 +141,226 @@ final class BleTransport implements Transport {
         handler.post(this::stopNow);
     }
 
+    /** Como {@link #stop()}, y ya no se puede volver a arrancar. */
+    void release() {
+        handler.post(() -> {
+            stopNow();
+            released = true;
+            links.close();
+        });
+    }
+
     private void stopNow() {
-        handler.removeCallbacks(scanRestart);
+        if (listening) {
+            listening = false;
+            context.unregisterReceiver(radio);
+        }
+        on(BleEvent.stop());
+    }
+
+    /** Bluetooth se enciende o se apaga (también con el modo avión). */
+    private final BroadcastReceiver radio = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context c, Intent intent) {
+            on(BleEvent.radio(ready()));
+        }
+    };
+
+    private BluetoothAdapter adapter() {
+        BluetoothManager bm = context.getSystemService(BluetoothManager.class);
+        return bm == null ? null : bm.getAdapter();
+    }
+
+    private boolean ready() {
+        BluetoothAdapter a = adapter();
+        if (a == null || a.getState() != BluetoothAdapter.STATE_ON) {
+            Log.i(TAG, "BLE no disponible o apagado");
+            return false;
+        }
+        if (!hasPermissions(context)) {
+            Log.i(TAG, "BLE sin permisos de dispositivos cercanos");
+            return false;
+        }
+        return true;
+    }
+
+    // ------------------------------------------------------------ eventos y órdenes
+
+    private void post(BleEvent e) {
+        handler.post(() -> on(e));
+    }
+
+    private void on(BleEvent e) {
+        if (released) {
+            return;
+        }
+        pending.addAll(links.on(e, SystemClock.elapsedRealtime()));
+        if (executing) {
+            return; // las ejecuta, en su turno, quien ya está en el bucle
+        }
+        executing = true;
         try {
-            if (scanner != null) {
-                scanner.stopScan(scanCallback);
+            for (BleCommand c = pending.poll(); c != null; c = pending.poll()) {
+                execute(c);
             }
+        } finally {
+            executing = false;
+        }
+        handler.removeCallbacks(tick);
+        long at = links.deadline();
+        if (at >= 0) {
+            handler.postDelayed(tick, Math.max(0, at - SystemClock.elapsedRealtime()));
+        }
+    }
+
+    private void execute(BleCommand c) {
+        Client client = clients.get(c.conn);
+        switch (c.op) {
+            case BleCommand.OPEN:
+                open();
+                break;
+            case BleCommand.CLOSE:
+                close();
+                break;
+            case BleCommand.RESTART_SCAN:
+                stopScan();
+                try {
+                    startScan();
+                } catch (SecurityException | IllegalStateException e) {
+                    Log.w(TAG, "escaneo BLE no arrancó: " + e.getClass().getSimpleName());
+                }
+                break;
+            case BleCommand.CONNECT:
+                connect(c.conn);
+                break;
+            case BleCommand.DISCOVER:
+                if (!client.discover()) {
+                    on(BleEvent.services(c.conn, false));
+                }
+                break;
+            case BleCommand.REQUEST_MTU:
+                if (!client.requestMtu(c.value)) {
+                    on(BleEvent.clientState(c.conn, false));
+                }
+                break;
+            case BleCommand.SUBSCRIBE:
+                if (!client.subscribe()) {
+                    on(BleEvent.subscribed(c.conn, false));
+                }
+                break;
+            case BleCommand.WRITE:
+                if (!client.write(c.frame)) {
+                    on(BleEvent.written(c.conn, false));
+                }
+                break;
+            case BleCommand.DISCONNECT:
+                clients.remove(c.conn);
+                if (client != null) {
+                    client.close();
+                }
+                break;
+            case BleCommand.NOTIFY:
+                if (!notify(subscribers.get(c.id), c.frame)) {
+                    on(BleEvent.notified(false));
+                }
+                break;
+            case BleCommand.LINK_UP: {
+                BleLink link = new BleLink(c.id, c.value);
+                live.put(c.id, link);
+                listener.onLinkUp(link);
+                break;
+            }
+            case BleCommand.LINK_DOWN:
+                live.remove(c.id);
+                listener.onLinkDown(c.id);
+                break;
+            case BleCommand.LINK_MTU:
+                live.get(c.id).maxFrame = c.value;
+                break;
+            case BleCommand.FRAME:
+                listener.onFrame(c.id, c.frame);
+                break;
+            default:
+                throw new IllegalStateException(c.toString());
+        }
+    }
+
+    /** Un enlace en uso, visto por el nodo. */
+    private final class BleLink implements Link {
+        private final String id;
+        volatile int maxFrame;
+
+        BleLink(String id, int maxFrame) {
+            this.id = id;
+            this.maxFrame = maxFrame;
+        }
+
+        @Override
+        public String id() {
+            return id;
+        }
+
+        @Override
+        public int maxFrameSize() {
+            return maxFrame;
+        }
+
+        @Override
+        public boolean send(byte[] frame) {
+            if (frame == null || frame.length > maxFrame) {
+                return false;
+            }
+            post(BleEvent.send(id, frame.clone()));
+            return true;
+        }
+    }
+
+    // ------------------------------------------------------------ servidor, anuncio y escaneo
+
+    private void open() {
+        boolean ok = false;
+        try {
+            openServer();
+            startAdvertising();
+            startScan();
+            ok = true;
+            Log.i(TAG, "BLE activo");
+        } catch (SecurityException | IllegalStateException e) {
+            Log.w(TAG, "BLE no arrancó: " + e.getClass().getSimpleName());
+        }
+        on(BleEvent.opened(ok, scanner != null));
+    }
+
+    private void close() {
+        stopScan();
+        try {
             if (advertiser != null) {
                 advertiser.stopAdvertising(advertiseCallback);
             }
         } catch (SecurityException | IllegalStateException ignored) {
-            // adaptador apagado
+            // adaptador apagado o permisos retirados
         }
-        for (Central c : centrals.values().toArray(new Central[0])) {
-            c.close();
-        }
-        centrals.clear();
-        for (String id : peripherals.keySet().toArray(new String[0])) {
-            Peripheral p = peripherals.remove(id);
-            if (p != null && listener != null) {
-                listener.onLinkDown(p.id());
-            }
-        }
-        if (server != null) {
-            try {
+        try {
+            if (server != null) {
                 server.close();
-            } catch (SecurityException ignored) {
-                // permisos retirados
             }
+        } catch (SecurityException | IllegalStateException ignored) {
+            // adaptador apagado o permisos retirados
         }
         server = null;
         scanner = null;
         advertiser = null;
-        notifyQueue.clear();
-        notifyInFlight = false;
-        running = false;
+        subscribers.clear();
+        Log.i(TAG, "BLE parado");
     }
 
-    // ------------------------------------------------------------ periférico
-
-    private void openServer(BluetoothManager bm) {
-        server = bm.openGattServer(context, serverCallback);
-        if (server == null) {
+    private void openServer() {
+        BluetoothManager bm = context.getSystemService(BluetoothManager.class);
+        BluetoothGattServer s = bm.openGattServer(context, serverCallback);
+        if (s == null) {
             throw new IllegalStateException("sin servidor GATT");
         }
+        server = s;
         BluetoothGattService svc = new BluetoothGattService(SERVICE, BluetoothGattService.SERVICE_TYPE_PRIMARY);
         serverTx = new BluetoothGattCharacteristic(TX,
                 BluetoothGattCharacteristic.PROPERTY_READ | BluetoothGattCharacteristic.PROPERTY_NOTIFY,
@@ -203,11 +372,11 @@ final class BleTransport implements Transport {
                 BluetoothGattCharacteristic.PERMISSION_WRITE);
         svc.addCharacteristic(serverTx);
         svc.addCharacteristic(rx);
-        server.addService(svc);
+        s.addService(svc);
     }
 
     private void startAdvertising() {
-        advertiser = adapter.getBluetoothLeAdvertiser();
+        advertiser = LabTransports.canAdvertise(context) ? adapter().getBluetoothLeAdvertiser() : null;
         if (advertiser == null) {
             Log.i(TAG, "sin anunciante BLE: solo modo central");
             return;
@@ -232,25 +401,65 @@ final class BleTransport implements Transport {
         }
     };
 
-    private final BluetoothGattServerCallback serverCallback = new BluetoothGattServerCallback() {
+    private void startScan() {
+        scanner = adapter().getBluetoothLeScanner();
+        if (scanner == null) {
+            Log.i(TAG, "sin escáner BLE: solo modo periférico");
+            return;
+        }
+        ScanSettings settings = new ScanSettings.Builder()
+                .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
+                .setCallbackType(ScanSettings.CALLBACK_TYPE_ALL_MATCHES)
+                .build();
+        List<ScanFilter> filters = List.of(new ScanFilter.Builder()
+                .setServiceUuid(new ParcelUuid(SERVICE)).build());
+        scanner.startScan(filters, settings, scanCallback);
+    }
+
+    private void stopScan() {
+        try {
+            if (scanner != null) {
+                scanner.stopScan(scanCallback);
+            }
+        } catch (SecurityException | IllegalStateException ignored) {
+            // adaptador apagado
+        }
+    }
+
+    private final ScanCallback scanCallback = new ScanCallback() {
         @Override
-        public void onConnectionStateChange(BluetoothDevice device, int status, int newState) {
-            String addr = device.getAddress();
+        public void onScanResult(int callbackType, ScanResult result) {
+            BluetoothDevice device = result.getDevice();
             handler.post(() -> {
-                if (newState == BluetoothProfile.STATE_DISCONNECTED) {
-                    serverMtu.remove(addr);
-                    Peripheral p = peripherals.remove("p:" + addr);
-                    if (p != null && listener != null) {
-                        listener.onLinkDown(p.id());
-                    }
-                }
+                scanned = device;
+                on(BleEvent.scanHit(device.getAddress()));
+                scanned = null;
             });
         }
 
         @Override
+        public void onScanFailed(int errorCode) {
+            Log.w(TAG, "escaneo BLE falló: " + errorCode);
+        }
+    };
+
+    // ------------------------------------------------------------ periférico
+
+    private final BluetoothGattServerCallback serverCallback = new BluetoothGattServerCallback() {
+        @Override
+        public void onConnectionStateChange(BluetoothDevice device, int status, int newState) {
+            if (newState == BluetoothProfile.STATE_DISCONNECTED) {
+                String addr = device.getAddress();
+                handler.post(() -> {
+                    on(BleEvent.serverGone(addr));
+                    subscribers.remove(addr);
+                });
+            }
+        }
+
+        @Override
         public void onMtuChanged(BluetoothDevice device, int mtu) {
-            String addr = device.getAddress();
-            handler.post(() -> serverMtu.put(addr, mtu));
+            post(BleEvent.serverMtu(device.getAddress(), mtu));
         }
 
         @Override
@@ -281,17 +490,10 @@ final class BleTransport implements Transport {
             boolean enable = Arrays.equals(value, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE);
             String addr = device.getAddress();
             handler.post(() -> {
-                String id = "p:" + addr;
-                Peripheral existing = peripherals.get(id);
-                if (enable && existing == null && running) {
-                    Integer mtu = serverMtu.get(addr);
-                    Peripheral p = new Peripheral(id, device, (mtu == null ? DEFAULT_MTU : mtu) - 3);
-                    peripherals.put(id, p);
-                    listener.onLinkUp(p);
-                } else if (!enable && existing != null) {
-                    peripherals.remove(id);
-                    listener.onLinkDown(id);
+                if (enable) {
+                    subscribers.put(addr, device);
                 }
+                on(BleEvent.serverSubscribed(addr, enable));
             });
         }
 
@@ -303,25 +505,14 @@ final class BleTransport implements Transport {
             if (responseNeeded) {
                 respond(device, requestId, ok ? BluetoothGatt.GATT_SUCCESS : BluetoothGatt.GATT_FAILURE, null);
             }
-            if (!ok) {
-                return;
+            if (ok) {
+                post(BleEvent.serverFrame(device.getAddress(), value.clone()));
             }
-            String id = "p:" + device.getAddress();
-            byte[] frame = value.clone();
-            handler.post(() -> {
-                if (peripherals.containsKey(id)) {
-                    listener.onFrame(id, frame);
-                }
-            });
         }
 
         @Override
         public void onNotificationSent(BluetoothDevice device, int status) {
-            handler.post(() -> {
-                handler.removeCallbacks(notifyTimeout);
-                notifyInFlight = false;
-                pumpNotify();
-            });
+            post(BleEvent.notified(status == BluetoothGatt.GATT_SUCCESS));
         }
     };
 
@@ -336,378 +527,158 @@ final class BleTransport implements Transport {
         }
     }
 
-    private final Runnable notifyTimeout = () -> {
-        notifyInFlight = false;
-        pumpNotify();
-    };
-
     @SuppressWarnings("deprecation")
-    private void pumpNotify() {
-        while (!notifyInFlight && !notifyQueue.isEmpty() && server != null) {
-            Object[] item = notifyQueue.poll();
-            Peripheral p = (Peripheral) item[0];
-            byte[] frame = (byte[]) item[1];
-            if (!peripherals.containsKey(p.id())) {
-                continue;
-            }
-            boolean sent;
-            try {
-                if (Build.VERSION.SDK_INT >= 33) {
-                    sent = server.notifyCharacteristicChanged(p.device, serverTx, false, frame)
-                            == BluetoothStatusCodes.SUCCESS;
-                } else {
-                    serverTx.setValue(frame);
-                    sent = server.notifyCharacteristicChanged(p.device, serverTx, false);
-                }
-            } catch (SecurityException | IllegalArgumentException e) {
-                sent = false;
-            }
-            if (sent) {
-                notifyInFlight = true;
-                handler.postDelayed(notifyTimeout, ACK_TIMEOUT_MS);
-            }
+    private boolean notify(BluetoothDevice device, byte[] frame) {
+        if (device == null || server == null) {
+            return false;
         }
-    }
-
-    private final class Peripheral implements Link {
-        private final String id;
-        final BluetoothDevice device;
-        private final int maxFrame;
-
-        Peripheral(String id, BluetoothDevice device, int maxFrame) {
-            this.id = id;
-            this.device = device;
-            this.maxFrame = maxFrame;
-        }
-
-        @Override
-        public String id() {
-            return id;
-        }
-
-        @Override
-        public int maxFrameSize() {
-            return maxFrame;
-        }
-
-        @Override
-        public boolean send(byte[] frame) {
-            if (frame == null || frame.length > maxFrame) {
-                return false;
+        try {
+            if (Build.VERSION.SDK_INT >= 33) {
+                return server.notifyCharacteristicChanged(device, serverTx, false, frame)
+                        == BluetoothStatusCodes.SUCCESS;
             }
-            byte[] copy = frame.clone();
-            handler.post(() -> {
-                if (notifyQueue.size() < MAX_QUEUED * 4) {
-                    notifyQueue.add(new Object[] {this, copy});
-                    pumpNotify();
-                }
-            });
-            return true;
+            serverTx.setValue(frame);
+            return server.notifyCharacteristicChanged(device, serverTx, false);
+        } catch (SecurityException | IllegalArgumentException e) {
+            return false;
         }
     }
 
     // ------------------------------------------------------------ central
 
-    private void startScan() {
-        scanner = adapter.getBluetoothLeScanner();
-        if (scanner == null) {
-            Log.i(TAG, "sin escáner BLE: solo modo periférico");
-            return;
-        }
-        ScanSettings settings = new ScanSettings.Builder()
-                .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
-                .setCallbackType(ScanSettings.CALLBACK_TYPE_ALL_MATCHES)
-                .build();
-        List<ScanFilter> filters = List.of(new ScanFilter.Builder()
-                .setServiceUuid(new ParcelUuid(SERVICE)).build());
-        scanner.startScan(filters, settings, scanCallback);
-        handler.postDelayed(scanRestart, SCAN_RESTART_MS);
-    }
-
-    /** Android detiene escaneos largos; Neo Mambí reinicia cada 30 s. */
-    private final Runnable scanRestart = this::restartScan;
-
-    private void restartScan() {
-        if (scanner == null) {
-            return;
-        }
+    private void connect(long conn) {
+        Client c = new Client(conn);
         try {
-            scanner.stopScan(scanCallback);
-        } catch (SecurityException | IllegalStateException ignored) {
-            // adaptador apagado
-        }
-        startScan();
-    }
-
-    private final ScanCallback scanCallback = new ScanCallback() {
-        @Override
-        public void onScanResult(int callbackType, ScanResult result) {
-            BluetoothDevice device = result.getDevice();
-            handler.post(() -> maybeConnect(device));
-        }
-
-        @Override
-        public void onScanFailed(int errorCode) {
-            Log.w(TAG, "escaneo BLE falló: " + errorCode);
-        }
-    };
-
-    private void maybeConnect(BluetoothDevice device) {
-        if (!running) {
-            return;
-        }
-        String addr = device.getAddress();
-        if (centrals.containsKey(addr) || centrals.size() >= MAX_CENTRAL_LINKS) {
-            return;
-        }
-        long[] r = retryAt.get(addr);
-        if (r != null && SystemClock.elapsedRealtime() < r[0]) {
-            return;
-        }
-        Central c = new Central(addr);
-        centrals.put(addr, c);
-        try {
-            c.gatt = device.connectGatt(context, false, c, BluetoothDevice.TRANSPORT_LE);
+            c.gatt = scanned == null ? null
+                    : scanned.connectGatt(context, false, c, BluetoothDevice.TRANSPORT_LE);
         } catch (SecurityException e) {
             c.gatt = null;
         }
         if (c.gatt == null) {
-            c.fail();
+            on(BleEvent.clientState(conn, false));
             return;
         }
-        handler.postDelayed(c.connectTimeout, CONNECT_TIMEOUT_MS);
+        clients.put(conn, c);
     }
 
-    private final class Central extends BluetoothGattCallback implements Link {
-        final String addr;
-        final String id;
+    /** Conexión propia con el servidor GATT de un vecino. */
+    private final class Client extends BluetoothGattCallback {
+        final long conn;
         BluetoothGatt gatt;
-        BluetoothGattCharacteristic rx;
-        int maxFrame = DEFAULT_MTU - 3;
-        boolean linked;
-        boolean writeInFlight;
-        final ArrayDeque<byte[]> queue = new ArrayDeque<>();
+        private BluetoothGattCharacteristic rx;
+        private BluetoothGattCharacteristic tx;
 
-        final Runnable connectTimeout = this::fail;
-        final Runnable ackTimeout = this::fail;
-
-        Central(String addr) {
-            this.addr = addr;
-            this.id = "c:" + addr;
+        Client(long conn) {
+            this.conn = conn;
         }
 
-        @Override
-        public String id() {
-            return id;
-        }
-
-        @Override
-        public int maxFrameSize() {
-            return maxFrame;
-        }
-
-        @Override
-        public boolean send(byte[] frame) {
-            if (frame == null || frame.length > maxFrame) {
+        boolean discover() {
+            try {
+                return gatt.discoverServices();
+            } catch (SecurityException e) {
                 return false;
             }
-            byte[] copy = frame.clone();
-            handler.post(() -> {
-                if (linked && queue.size() < MAX_QUEUED) {
-                    queue.add(copy);
-                    pump();
-                }
-            });
-            return true;
+        }
+
+        boolean requestMtu(int mtu) {
+            try {
+                return gatt.requestMtu(mtu);
+            } catch (SecurityException e) {
+                return false;
+            }
         }
 
         @SuppressWarnings("deprecation")
-        private void pump() {
-            if (writeInFlight || queue.isEmpty() || gatt == null || rx == null) {
-                return;
+        boolean subscribe() {
+            BluetoothGattDescriptor cccd = tx.getDescriptor(CCCD);
+            if (cccd == null) {
+                return false;
             }
-            byte[] frame = queue.poll();
-            boolean ok;
             try {
+                gatt.setCharacteristicNotification(tx, true);
                 if (Build.VERSION.SDK_INT >= 33) {
-                    ok = gatt.writeCharacteristic(rx, frame, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT)
+                    return gatt.writeDescriptor(cccd, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE)
                             == BluetoothStatusCodes.SUCCESS;
-                } else {
-                    rx.setWriteType(BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT);
-                    rx.setValue(frame);
-                    ok = gatt.writeCharacteristic(rx);
                 }
+                cccd.setValue(BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE);
+                return gatt.writeDescriptor(cccd);
             } catch (SecurityException e) {
-                ok = false;
+                return false;
             }
-            if (!ok) {
-                fail();
-                return;
-            }
-            writeInFlight = true;
-            handler.postDelayed(ackTimeout, ACK_TIMEOUT_MS);
         }
 
-        /** Cierra y programa el reintento con espera 1, 2, 4, 5 s. */
-        void fail() {
-            long[] r = retryAt.get(addr);
-            int attempt = r == null ? 0 : (int) Math.min(r[1] + 1, BACKOFF_MS.length - 1);
-            retryAt.put(addr, new long[] {SystemClock.elapsedRealtime() + BACKOFF_MS[attempt], attempt});
-            close();
+        @SuppressWarnings("deprecation")
+        boolean write(byte[] frame) {
+            try {
+                if (Build.VERSION.SDK_INT >= 33) {
+                    return gatt.writeCharacteristic(rx, frame, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT)
+                            == BluetoothStatusCodes.SUCCESS;
+                }
+                rx.setWriteType(BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT);
+                rx.setValue(frame);
+                return gatt.writeCharacteristic(rx);
+            } catch (SecurityException | IllegalArgumentException e) {
+                return false;
+            }
         }
 
         void close() {
-            handler.removeCallbacks(connectTimeout);
-            handler.removeCallbacks(ackTimeout);
-            if (centrals.get(addr) == this) {
-                centrals.remove(addr);
-            }
-            if (linked) {
-                linked = false;
-                listener.onLinkDown(id);
-            }
-            queue.clear();
-            if (gatt != null) {
-                try {
-                    gatt.disconnect();
-                    gatt.close();
-                } catch (SecurityException ignored) {
-                    // permisos retirados
-                }
-                gatt = null;
+            try {
+                gatt.disconnect();
+                gatt.close();
+            } catch (SecurityException ignored) {
+                // permisos retirados
             }
         }
 
         @Override
         public void onConnectionStateChange(BluetoothGatt g, int status, int newState) {
-            handler.post(() -> {
-                if (gatt != g) {
-                    return;
-                }
-                if (newState == BluetoothProfile.STATE_CONNECTED && status == BluetoothGatt.GATT_SUCCESS) {
-                    try {
-                        g.discoverServices();
-                    } catch (SecurityException e) {
-                        fail();
-                    }
-                } else {
-                    fail();
-                }
-            });
+            post(BleEvent.clientState(conn,
+                    newState == BluetoothProfile.STATE_CONNECTED && status == BluetoothGatt.GATT_SUCCESS));
         }
 
         @Override
         public void onServicesDiscovered(BluetoothGatt g, int status) {
             handler.post(() -> {
-                if (gatt != g) {
-                    return;
-                }
-                BluetoothGattService svc = g.getService(SERVICE);
-                if (status != BluetoothGatt.GATT_SUCCESS || svc == null
-                        || svc.getCharacteristic(TX) == null || svc.getCharacteristic(RX) == null) {
-                    fail();
-                    return;
-                }
-                rx = svc.getCharacteristic(RX);
-                try {
-                    g.requestMtu(REQUESTED_MTU);
-                } catch (SecurityException e) {
-                    fail();
-                }
+                BluetoothGattService svc = status == BluetoothGatt.GATT_SUCCESS ? g.getService(SERVICE) : null;
+                tx = svc == null ? null : svc.getCharacteristic(TX);
+                rx = svc == null ? null : svc.getCharacteristic(RX);
+                on(BleEvent.services(conn, tx != null && rx != null));
             });
         }
 
         @Override
-        @SuppressWarnings("deprecation")
         public void onMtuChanged(BluetoothGatt g, int mtu, int status) {
-            handler.post(() -> {
-                if (gatt != g) {
-                    return;
-                }
-                maxFrame = (status == BluetoothGatt.GATT_SUCCESS ? mtu : DEFAULT_MTU) - 3;
-                BluetoothGattCharacteristic tx = g.getService(SERVICE).getCharacteristic(TX);
-                BluetoothGattDescriptor cccd = tx.getDescriptor(CCCD);
-                if (cccd == null) {
-                    fail();
-                    return;
-                }
-                try {
-                    g.setCharacteristicNotification(tx, true);
-                    boolean ok;
-                    if (Build.VERSION.SDK_INT >= 33) {
-                        ok = g.writeDescriptor(cccd, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE)
-                                == BluetoothStatusCodes.SUCCESS;
-                    } else {
-                        cccd.setValue(BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE);
-                        ok = g.writeDescriptor(cccd);
-                    }
-                    if (!ok) {
-                        fail();
-                    }
-                } catch (SecurityException e) {
-                    fail();
-                }
-            });
+            post(BleEvent.clientMtu(conn, mtu, status == BluetoothGatt.GATT_SUCCESS));
         }
 
         @Override
         public void onDescriptorWrite(BluetoothGatt g, BluetoothGattDescriptor d, int status) {
-            handler.post(() -> {
-                if (gatt != g) {
-                    return;
-                }
-                if (status != BluetoothGatt.GATT_SUCCESS) {
-                    fail();
-                    return;
-                }
-                handler.removeCallbacks(connectTimeout);
-                retryAt.remove(addr);
-                if (!linked) {
-                    linked = true;
-                    listener.onLinkUp(this);
-                }
-            });
+            post(BleEvent.subscribed(conn, status == BluetoothGatt.GATT_SUCCESS));
         }
 
         @Override
         public void onCharacteristicWrite(BluetoothGatt g, BluetoothGattCharacteristic c, int status) {
-            handler.post(() -> {
-                if (gatt != g) {
-                    return;
-                }
-                handler.removeCallbacks(ackTimeout);
-                writeInFlight = false;
-                if (status != BluetoothGatt.GATT_SUCCESS) {
-                    fail();
-                    return;
-                }
-                pump();
-            });
+            post(BleEvent.written(conn, status == BluetoothGatt.GATT_SUCCESS));
         }
 
         @Override
         public void onCharacteristicChanged(BluetoothGatt g, BluetoothGattCharacteristic c, byte[] value) {
-            deliver(g, c, value);
+            deliver(c, value);
         }
 
         @Override
         @SuppressWarnings("deprecation")
         public void onCharacteristicChanged(BluetoothGatt g, BluetoothGattCharacteristic c) {
             if (Build.VERSION.SDK_INT < 33) {
-                deliver(g, c, c.getValue());
+                deliver(c, c.getValue());
             }
         }
 
-        private void deliver(BluetoothGatt g, BluetoothGattCharacteristic c, byte[] value) {
-            if (!TX.equals(c.getUuid()) || value == null) {
-                return;
+        private void deliver(BluetoothGattCharacteristic c, byte[] value) {
+            if (TX.equals(c.getUuid()) && value != null) {
+                post(BleEvent.clientFrame(conn, value.clone()));
             }
-            byte[] frame = value.clone();
-            handler.post(() -> {
-                if (gatt == g && linked) {
-                    listener.onFrame(id, frame);
-                }
-            });
         }
     }
 }

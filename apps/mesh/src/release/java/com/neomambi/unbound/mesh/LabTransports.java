@@ -16,6 +16,10 @@ final class LabTransports {
         return null;
     }
 
+    static boolean canAdvertise(Context context) {
+        return true;
+    }
+
     static boolean bleAllowed(Context context) {
         return true;
     }

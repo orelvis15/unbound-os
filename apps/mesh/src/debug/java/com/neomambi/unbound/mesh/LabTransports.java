@@ -35,6 +35,12 @@ final class LabTransports {
         return o != null && o.optBoolean("ble", false);
     }
 
+    /** Con "advertise": false el nodo no se anuncia, como un teléfono sin modo periférico. */
+    static boolean canAdvertise(Context context) {
+        JSONObject o = config(context);
+        return o == null || o.optBoolean("advertise", true);
+    }
+
     private static JSONObject config(Context context) {
         File f = new File(context.getExternalFilesDir(null), "lab.json");
         if (!f.exists()) {
@@ -54,6 +60,9 @@ final class LabTransports {
         }
         try {
             JSONObject o = new JSONObject(new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8));
+            if (!o.has("node")) {
+                return List.of(); // solo ajustes de BLE
+            }
             String node = o.getString("node");
             int port = o.optInt("port", 7701);
             Log.i(MeshService.TAG, "adaptador de laboratorio: nodo " + node + " puerto " + port);

@@ -46,6 +46,13 @@ enum Impl {
         return NativeServiceRules.RUST;
     }
 
+    /** Enlaces Bluetooth LE de esta implementación. */
+    BleLinks bleLinks() {
+        if (this == JAVA) return new BleLinkTable();
+        assumeNative();
+        return new NativeBleLinks();
+    }
+
     /** Parámetros de JUnit (Parameterized): una ejecución por implementación. */
     static List<Object[]> parameters() {
         List<Object[]> out = new ArrayList<>();

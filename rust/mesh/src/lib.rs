@@ -10,6 +10,7 @@
 //! El núcleo no usa `unsafe`; solo la frontera JNI (`jni_api`) lo necesita.
 #![deny(unsafe_code)]
 
+pub mod ble;
 pub mod crypto;
 pub mod envelope;
 pub mod error;

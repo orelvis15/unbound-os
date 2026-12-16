@@ -27,6 +27,7 @@ import org.json.JSONObject;
  * adb shell am start -n com.neomambi.unbound.mesh/.LabMeshActivity --es cmd state --es id MSG
  * adb shell am start -n com.neomambi.unbound.mesh/.LabMeshActivity --es cmd queue
  * adb shell am start -n com.neomambi.unbound.mesh/.LabMeshActivity --es cmd inbox --es contact ID
+ * adb shell am start -n com.neomambi.unbound.mesh/.LabMeshActivity --es cmd stop
  * adb logcat -s UnboundMeshLab
  * </pre>
  * Solo datos sintéticos de laboratorio: el registro incluye textos de prueba.
@@ -116,6 +117,10 @@ public final class LabMeshActivity extends Activity {
                 case "purge":
                     node.purgeQueue();
                     Log.i(TAG, "purge ok");
+                    break;
+                case "stop":
+                    // Con enlaces abiertos: caen después de que el servicio termine.
+                    Log.i(TAG, "stop " + stopService(new Intent(this, MeshService.class)));
                     break;
                 default:
                     Log.i(TAG, "error orden desconocida " + cmd);

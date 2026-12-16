@@ -115,11 +115,11 @@ for abi in "${abis[@]}"; do
 
     # Comprobaciones: símbolos JNI exportados, alineación de 16 KB y dependencias.
     readelf="$toolchain/bin/llvm-readelf"
-    # Uno por cada método nativo de NativeMeshNode, NativeMessageLog y NativeServiceRules:
-    # con uno de menos, Java cargaría la biblioteca y fallaría al llamarlo.
+    # Uno por cada método nativo de NativeMeshNode, NativeMessageLog, NativeServiceRules y
+    # NativeBleLinks: con uno de menos, Java cargaría la biblioteca y fallaría al llamarlo.
     syms="$("$readelf" --dyn-syms --wide "$out")"
     exported=0
-    for cls in NativeMeshNode NativeMessageLog NativeServiceRules; do
+    for cls in NativeMeshNode NativeMessageLog NativeServiceRules NativeBleLinks; do
         have="$(grep -c "Java_com_neomambi_unbound_meshcore_${cls}_" <<<"$syms" || true)"
         want="$(grep -c ' native ' "$rust_dir/../apps/meshcore/src/main/java/com/neomambi/unbound/meshcore/$cls.java")"
         [[ "$have" -eq "$want" ]] || die "$abi: $have símbolos de $cls exportados; $cls.java declara $want"

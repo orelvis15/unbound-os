@@ -27,12 +27,15 @@ import android.util.Log;
 import com.neomambi.unbound.common.IUnboundMesh;
 import com.neomambi.unbound.common.IUnboundMeshListener;
 import com.neomambi.unbound.mesh.ui.MeshUiActivity;
+import com.neomambi.unbound.meshcore.BleLinkTable;
+import com.neomambi.unbound.meshcore.BleLinks;
 import com.neomambi.unbound.meshcore.MeshConfig;
 import com.neomambi.unbound.meshcore.MeshException;
 import com.neomambi.unbound.meshcore.MeshListener;
 import com.neomambi.unbound.meshcore.MeshNode;
 import com.neomambi.unbound.meshcore.MeshNodeApi;
 import com.neomambi.unbound.meshcore.MessageHistory;
+import com.neomambi.unbound.meshcore.NativeBleLinks;
 import com.neomambi.unbound.meshcore.NativeMeshNode;
 import com.neomambi.unbound.meshcore.NativeMessageLog;
 import com.neomambi.unbound.meshcore.NativeServiceRules;
@@ -40,7 +43,9 @@ import com.neomambi.unbound.meshcore.ServiceRuleSet;
 import com.neomambi.unbound.meshcore.ServiceRules;
 import com.neomambi.unbound.meshcore.crypto.RandomSource;
 import com.neomambi.unbound.meshcore.store.FileStore;
+import com.neomambi.unbound.meshcore.transport.Link;
 import com.neomambi.unbound.meshcore.transport.Transport;
+import com.neomambi.unbound.meshcore.transport.TransportListener;
 import com.neomambi.unbound.meshcore.util.Clock;
 
 import org.json.JSONException;
@@ -76,6 +81,9 @@ public final class MeshService extends Service {
     /** Reglas del servicio: en Rust con el protocolo en Rust (antes de enlazar). */
     private volatile ServiceRuleSet rules = ServiceRules.JAVA;
     private final List<Transport> transports = new ArrayList<>();
+    private BleTransport ble;
+    /** Solo en el hilo de la malla. */
+    private boolean nodeClosed;
     private final RemoteCallbackList<IUnboundMeshListener> listeners = new RemoteCallbackList<>();
     private boolean foreground;
     /** Hasta cuándo se pidió ser visible (0 si nunca): lo muestran las pantallas. */
@@ -184,11 +192,14 @@ public final class MeshService extends Service {
         // En laboratorio el simulador impone la topología (nunca A–C): BLE
         // (netsim une a todos los emuladores) solo si lab.json lo pide.
         if (lab.isEmpty() || LabTransports.bleAllowed(this)) {
-            transports.add(new BleTransport(this, handler));
+            BleLinks links = node instanceof NativeMeshNode ? new NativeBleLinks() : new BleLinkTable();
+            Log.i(TAG, "transporte Bluetooth " + (links instanceof NativeBleLinks ? "rust" : "java"));
+            ble = new BleTransport(this, handler, links);
+            transports.add(ble);
         }
         transports.addAll(lab);
         for (Transport t : transports) {
-            t.start(node);
+            t.start(gate);
         }
         registerReceiver(battery, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         handler.postDelayed(tick, TICK_MS);
@@ -218,12 +229,20 @@ public final class MeshService extends Service {
             } catch (IllegalArgumentException ignored) {
                 // no registrado
             }
+            node.shutdown();
             for (Transport t : transports) {
                 t.stop();
             }
-            node.shutdown();
-            node.close();
-            log.close();
+            if (ble != null) {
+                ble.release();
+            }
+            // Los enlaces caen en el hilo de la malla y avisan al nodo: se
+            // cierra en ese hilo, cuando ya no quede ninguno.
+            handler.post(() -> {
+                nodeClosed = true;
+                node.close();
+                log.close();
+            });
         }
         listeners.kill();
         thread.quitSafely();
@@ -235,7 +254,7 @@ public final class MeshService extends Service {
         handler.post(() -> {
             for (Transport t : transports) {
                 t.stop();
-                t.start(node);
+                t.start(gate);
             }
         });
     }
@@ -276,6 +295,34 @@ public final class MeshService extends Service {
                 .setShowWhen(false)
                 .build();
     }
+
+    /**
+     * Lo que los transportes entregan al nodo, en el hilo de la malla. Al
+     * terminar el servicio aún pueden avisar de una caída; el nodo cerrado
+     * lanzaría IllegalStateException.
+     */
+    private final TransportListener gate = new TransportListener() {
+        @Override
+        public void onLinkUp(Link link) {
+            if (!nodeClosed) {
+                node.onLinkUp(link);
+            }
+        }
+
+        @Override
+        public void onLinkDown(String linkId) {
+            if (!nodeClosed) {
+                node.onLinkDown(linkId);
+            }
+        }
+
+        @Override
+        public void onFrame(String linkId, byte[] frame) {
+            if (!nodeClosed) {
+                node.onFrame(linkId, frame);
+            }
+        }
+    };
 
     private final Runnable tick = new Runnable() {
         @Override
