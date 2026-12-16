@@ -19,7 +19,7 @@ public interface EngineCallbacks {
     boolean protect(int fd);
 
     /**
-     * Direcciones IP del servidor de un puente webtunnel, separadas por
+     * Direcciones IP de un servidor de un puente webtunnel o snowflake, separadas por
      * espacios, o null. Se resuelve por la red física: es la única consulta DNS
      * que sale fuera del túnel, y la red ya ve ese nombre en el saludo TLS.
      * Puede tardar lo que tarde el DNS del sistema. El nombre no se registra.

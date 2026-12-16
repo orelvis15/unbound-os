@@ -16,7 +16,7 @@ pub trait Callbacks: Send + Sync + 'static {
     /// Si devuelve `false` el motor cierra el socket sin enviar nada.
     fn protect(&self, fd: RawFd) -> bool;
 
-    /// Direcciones del servidor de un puente webtunnel, con el DNS de la red
+    /// Direcciones de un servidor de un puente webtunnel o snowflake, con el DNS de la red
     /// física. Es la única consulta que sale fuera del túnel. Puede bloquear
     /// lo que tarde el DNS del sistema; vacío si no hay respuesta.
     fn resolve(&self, _host: &str) -> Vec<IpAddr> {
